@@ -1,5 +1,6 @@
 import type { Item, SavedOutfit } from '../types';
 import { OutfitCard } from '../components/OutfitCard';
+import { PageHead } from '../components/PageHead';
 
 interface Props {
   outfits: SavedOutfit[];
@@ -25,6 +26,8 @@ export function Lookbook({ outfits, resolve, owned, onOpen, onWear, onRemove, on
     );
   }
   return (
+    <div>
+    <PageHead title="Lookbook" sub={`${outfits.length} saved ${outfits.length === 1 ? 'outfit' : 'outfits'}`} />
     <div className="outfit-grid">
       {outfits.map((o) => {
         const items = o.itemIds.map(resolve).filter((i): i is Item => !!i);
@@ -42,7 +45,7 @@ export function Lookbook({ outfits, resolve, owned, onOpen, onWear, onRemove, on
                   Try on
                 </button>
                 <button className="btn ghost small" onClick={() => onWear(o.id)}>
-                  Wore it {o.worn ? `· ${o.worn}×` : ''}
+                  {o.worn ? `Worn ${o.worn} ${o.worn === 1 ? 'time' : 'times'}` : 'Wore it'}
                 </button>
                 <button className="btn ghost small danger" onClick={() => onRemove(o.id)}>
                   Remove
@@ -52,6 +55,7 @@ export function Lookbook({ outfits, resolve, owned, onOpen, onWear, onRemove, on
           />
         );
       })}
+    </div>
     </div>
   );
 }

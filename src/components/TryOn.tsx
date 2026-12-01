@@ -5,6 +5,7 @@ import { composeOutfit, drawAvatar, garmentImageForAI, preparePhoto, type Body }
 import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { ItemArt } from './GarmentArt';
+import { Icon } from './Icon';
 
 const SKINS = ['#f1d3bd', '#e0b394', '#c99a76', '#a87452', '#7d5236', '#55372a'];
 const SWAP_ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
@@ -147,7 +148,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         <h2>Virtual try-on</h2>
         <div className="seg">
           <button className={mode === 'photo' ? 'on' : ''} onClick={() => setMode('photo')}>
-            On me
+            <Icon name="person" size={15} /> On me
           </button>
           <button className={mode === 'avatar' ? 'on' : ''} onClick={() => setMode('avatar')}>
             Avatar
@@ -157,7 +158,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         {mode === 'photo' ? (
           <div className="field">
             <label className="btn ghost small">
-              {body.photo ? 'Change my photo' : 'Add a full-body photo'}
+              <Icon name="camera" size={15} /> {body.photo ? 'Change my photo' : 'Add a full-body photo'}
               <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
             </label>
             <p className="muted tiny">Stand facing the camera, head to toe, plain background. Your photo stays on this device.</p>
@@ -190,11 +191,14 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
             return (
               <div key={c} className={`wear-slot ${swapCat === c ? 'on' : ''}`}>
                 <button className="wear-main" onClick={() => setSwapCat(swapCat === c ? null : c)}>
-                  {it ? <ItemArt item={it} className="mini" /> : <span className="mini add">+</span>}
-                  <span>
-                    <small>{CATEGORY_LABEL[c]}</small>
-                    {it ? it.name : 'Add'}
-                  </span>
+                  {it ? (
+                    <ItemArt item={it} className="mini" />
+                  ) : (
+                    <span className="mini add">
+                      <Icon name="plus" size={18} />
+                    </span>
+                  )}
+                  <span className={it ? '' : 'muted'}>{it ? it.name : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}</span>
                 </button>
                 {it && (
                   <button className="link small" onClick={() => remove(c)}>
@@ -225,12 +229,13 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         <div className="actions">
           {result && (
             <button className="btn ghost small" onClick={() => saveImage(ai.image ?? result)}>
-              {typeof navigator.share === 'function' ? 'Share / save' : 'Save image'}
+              <Icon name="share" size={15} /> {typeof navigator.share === 'function' ? 'Share' : 'Save image'}
             </button>
           )}
           {mode === 'photo' && body.photo && (
             <button className="btn primary small" onClick={runAi} disabled={ai.state === 'busy' || !aiAvailable} title={aiAvailable ? '' : 'Needs a FASHN API key on the server'}>
-              {ai.state === 'busy' ? 'Rendering (~30s)…' : '✨ Photoreal AI try-on'}
+              <Icon name="sparkle" size={15} />
+              {ai.state === 'busy' ? 'Rendering, about 30s' : 'Photoreal AI try-on'}
             </button>
           )}
         </div>

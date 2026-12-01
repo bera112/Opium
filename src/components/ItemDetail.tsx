@@ -5,6 +5,7 @@ import { colorName } from '../lib/colors';
 import { generateOutfits, matchStats } from '../lib/outfits';
 import { ItemArt } from './GarmentArt';
 import { OutfitCard } from './OutfitCard';
+import { Icon } from './Icon';
 
 interface Props {
   item: Item;
@@ -39,13 +40,13 @@ export function ItemDetail(p: Props) {
       <div className="detail-head">
         <ItemArt item={item} className="big" />
         <div>
-          <p className="eyebrow">
-            {SHAPES[item.shape].label} · {colorName(item.color)}
-            {item.store && ` · ${item.store}`}
-            {item.brand && ` · ${item.brand}`}
-          </p>
           <h2>{item.name}</h2>
-          {item.price != null && <p className="price">${item.price}</p>}
+          <p className="meta">
+            {item.price != null && <b>${item.price}</b>}
+            {item.store ?? item.brand ?? SHAPES[item.shape].label}
+            <span className="dot" style={{ background: item.color }} />
+            {colorName(item.color)}
+          </p>
           {item.imageCredit && (
             <p className="credit">
               Photo:{' '}
@@ -82,13 +83,14 @@ export function ItemDetail(p: Props) {
             </div>
           </div>
           {!isOwned && (
-            <p className="verdict">
+            <p className={`verdict ${stats.partners >= 6 ? 'good' : stats.partners >= 3 ? 'ok' : 'weak'}`}>
+              {stats.partners >= 6 && <Icon name="check" size={16} />}
               {stats.partners >= 6
-                ? '✓ Strong buy — it slots right into your wardrobe.'
+                ? 'Strong buy. It slots right into your wardrobe.'
                 : stats.partners >= 3
-                  ? 'Decent fit — works with a handful of your pieces.'
+                  ? 'Decent fit. Works with a handful of your pieces.'
                   : stats.partners > 0
-                    ? 'Limited fit — you would need more pieces to style it.'
+                    ? 'Limited fit. You would need more pieces to style it.'
                     : 'Hard to style with what you own right now.'}
             </p>
           )}
@@ -114,20 +116,20 @@ export function ItemDetail(p: Props) {
                   Try it on
                 </button>
                 <button className="btn ghost" onClick={() => p.onBuy(item)}>
-                  I bought it → wardrobe
+                  I bought it
                 </button>
                 {isWished ? (
                   <button className="btn ghost" onClick={() => p.onUnwish(item.id)}>
-                    ♥ On wishlist
+                    <Icon name="heart" filled size={16} /> On wishlist
                   </button>
                 ) : (
                   <button className="btn ghost" onClick={() => p.onWish(item)}>
-                    ♡ Wishlist
+                    <Icon name="heart" size={16} /> Wishlist
                   </button>
                 )}
                 {item.url && (
                   <a className="btn ghost" href={item.url} target="_blank" rel="noreferrer noopener">
-                    Open store ↗
+                    Open store <Icon name="external" size={15} />
                   </a>
                 )}
                 {item.id.startsWith('find-') && (
@@ -145,13 +147,13 @@ export function ItemDetail(p: Props) {
         <h3>{isOwned ? 'Outfits with this piece' : 'How you would wear it'}</h3>
         {outfits.length > 0 && (
           <button className="btn ghost small" onClick={() => setSeed((s) => s + 1)}>
-            ↻ Shuffle
+            <Icon name="shuffle" size={15} /> Shuffle
           </button>
         )}
       </div>
       {outfits.length === 0 ? (
         <p className="empty">
-          Not enough pieces yet to complete an outfit with this — add {item.category === 'bottom' ? 'some tops' : item.category === 'top' ? 'some bottoms' : 'tops and bottoms'} to your wardrobe.
+          Not enough pieces yet to complete an outfit with this. Add {item.category === 'bottom' ? 'some tops' : item.category === 'top' ? 'some bottoms' : 'tops and bottoms'} to your wardrobe.
         </p>
       ) : (
         <div className="outfit-grid compact">
@@ -169,7 +171,7 @@ export function ItemDetail(p: Props) {
                     Try on
                   </button>
                   <button className="btn ghost small" disabled={p.savedKeys.has(o.key)} onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
-                    {p.savedKeys.has(o.key) ? '✓ Saved' : '+ Save'}
+                    {p.savedKeys.has(o.key) ? 'Saved' : 'Save'}
                   </button>
                 </div>
               }

@@ -94,8 +94,8 @@ export function localStyleProfile(
   const recommendations = picked.map(({ c, stats, fit }) => ({
     itemId: c.id,
     reason:
-      `${fit > 0.8 ? `Right in your ${styleName.toLowerCase()} lane` : 'A small step outside your usual style'} — ` +
-      `works with ${stats.partners} of your pieces for ${stats.outfits} new outfits.`,
+      `${fit > 0.8 ? `Right in your ${styleName.toLowerCase()} lane` : 'A small step outside your usual style'}. ` +
+      `Works with ${stats.partners} of your pieces for ${stats.outfits} new outfits.`,
   }));
 
   // Outfit ideas: best looks that include one recommended piece.
@@ -106,7 +106,7 @@ export function localStyleProfile(
 
   const have = (cat: string) => wardrobe.some((i) => i.category === cat);
   const lookFor: StyleProfile['lookFor'] = [];
-  if (!have('outerwear')) lookFor.push({ name: `${s1 === 'formal' || s1 === 'smart' ? 'wool overcoat' : 'casual jacket'} in a neutral`, why: 'You have no outerwear yet — one layer opens up every cold-weather outfit.' });
+  if (!have('outerwear')) lookFor.push({ name: `${s1 === 'formal' || s1 === 'smart' ? 'wool overcoat' : 'casual jacket'} in a neutral`, why: 'You have no outerwear yet. One layer opens up every cold-weather outfit.' });
   if (accents.length === 0) lookFor.push({ name: `${KEYWORDS[s1][0]} knit in rust or forest green`, why: 'Your palette is all neutrals; one accent color will make outfits feel intentional.' });
   if (!wardrobe.some((i) => i.shape === 'dressShoes' || i.shape === 'boots')) lookFor.push({ name: 'leather boots or loafers', why: 'Smarter shoes instantly upgrade the casual outfits you already have.' });
   if (lookFor.length < 2) lookFor.push({ name: `${SHAPES[picked[0]?.c.shape ?? 'tee'].label.toLowerCase()} in ${accents[0]?.name.toLowerCase() ?? 'navy'}`, why: 'Matches the colors you reach for most.' });
@@ -114,8 +114,8 @@ export function localStyleProfile(
   const darkShare = wardrobe.length ? wardrobe.filter((i) => hexToHsl(i.color).l < 0.3).length / wardrobe.length : 0;
   const tips = [
     neutralShare > 0.75
-      ? 'Your closet is a strong neutral base — add one colored piece per outfit to give it a focal point.'
-      : 'You already use color — keep it to one or two colored pieces per outfit so they don\'t compete.',
+      ? 'Your closet is a strong neutral base. Add one colored piece per outfit to give it a focal point.'
+      : 'You already use color. Keep it to one or two colored pieces per outfit so they don\'t compete.',
     darkShare > 0.5 ? 'Lots of dark pieces: break them up with white sneakers or a light shirt.' : 'Repeat one color between your top and shoes to tie a look together.',
     `Your most-saved style is ${s1}; build around it and borrow from ${s2} for variety.`,
   ];

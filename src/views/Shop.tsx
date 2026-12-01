@@ -4,6 +4,8 @@ import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
 import { matchStats, type MatchStats } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
+import { Icon } from '../components/Icon';
+import { PageHead } from '../components/PageHead';
 
 interface Props {
   wardrobe: Item[];
@@ -60,15 +62,11 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
 
   return (
     <div>
-      <section className="shop-hero">
-        <div>
-          <h2>Shop smarter</h2>
-          <p>Every piece is ranked by how well it works with the clothes you already own. Tap one to see the outfits it unlocks.</p>
-        </div>
+      <PageHead title="Shop" sub="Ranked by how well each piece works with what you own.">
         <button className="btn primary" onClick={onAddFind}>
-          + Add a find from any store
+          <Icon name="plus" size={16} /> Add a find
         </button>
-      </section>
+      </PageHead>
 
       <div className="toolbar">
         <div className="chips">
@@ -81,11 +79,14 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
             </button>
           ))}
           <button className={`chip heart ${onlyWish ? 'on' : ''}`} onClick={() => setOnlyWish(!onlyWish)}>
-            ♥ Wishlist {wished.size ? `${[...wished].filter((id) => !owned.has(id)).length}` : ''}
+            <Icon name="heart" size={14} filled={onlyWish} /> Wishlist {wished.size ? `${[...wished].filter((id) => !owned.has(id)).length}` : ''}
             {onlyWish && wishTotal ? ` · $${wishTotal}` : ''}
           </button>
         </div>
-        <input className="search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="search">
+          <Icon name="search" size={16} />
+          <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           <option value="match">Best for my wardrobe</option>
           <option value="low">Price: low to high</option>
@@ -100,13 +101,13 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
           return (
             <div key={i.id} className={`item-card shop-card ${i === topPick ? 'top-pick' : ''}`}>
               <button className="card-hit" onClick={() => onOpen(i)} aria-label={`Open ${i.name}`} />
-              {i === topPick && <span className="ribbon">Top pick for you</span>}
+              {i === topPick && <span className="ribbon">Best match</span>}
               <button
                 className={`heart-btn ${wished.has(i.id) ? 'on' : ''}`}
                 onClick={() => onToggleWish(i)}
                 aria-label={wished.has(i.id) ? 'Remove from wishlist' : 'Add to wishlist'}
               >
-                {wished.has(i.id) ? '♥' : '♡'}
+                <Icon name="heart" size={17} filled={wished.has(i.id)} />
               </button>
               <ItemArt item={i} />
               <span className="name">{i.name}</span>

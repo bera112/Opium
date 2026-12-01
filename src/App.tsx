@@ -11,18 +11,19 @@ import { Outfits } from './views/Outfits';
 import { Lookbook } from './views/Lookbook';
 import { Stylist } from './views/Stylist';
 import { TryOn } from './components/TryOn';
+import { Icon, type IconName } from './components/Icon';
 import { getCapabilities, type Capabilities } from './lib/ai';
 import { generateOutfits } from './lib/outfits';
 
 type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
 type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | null;
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'wardrobe', label: 'Wardrobe', icon: '🧺' },
-  { id: 'stylist', label: 'Stylist', icon: '🪄' },
-  { id: 'shop', label: 'Shop', icon: '🛍' },
-  { id: 'outfits', label: 'Outfits', icon: '✨' },
-  { id: 'lookbook', label: 'Lookbook', icon: '📖' },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'wardrobe', label: 'Wardrobe', icon: 'hanger' },
+  { id: 'stylist', label: 'Stylist', icon: 'wand' },
+  { id: 'shop', label: 'Shop', icon: 'bag' },
+  { id: 'outfits', label: 'Outfits', icon: 'layers' },
+  { id: 'lookbook', label: 'Lookbook', icon: 'book' },
 ];
 
 export default function App() {
@@ -80,15 +81,15 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
+          <span className="logo-mark">
+            <Icon name="hanger" size={20} />
+          </span>
           <span className="logo">Opium</span>
-          <span className="tagline">shop & style from your wardrobe</span>
         </div>
         <nav className="tabs">
           {TABS.map((t) => (
             <button key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>
-              <span className="icon" aria-hidden>
-                {t.icon}
-              </span>
+              <Icon name={t.icon} size={19} />
               {t.label}
               {t.id === 'lookbook' && state.outfits.length > 0 && <span className="count">{state.outfits.length}</span>}
             </button>

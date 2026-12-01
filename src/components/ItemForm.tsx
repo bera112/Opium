@@ -76,7 +76,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel }: Props) {
     >
       <h2>{initial ? 'Edit item' : mode === 'find' ? 'Add a find from any store' : 'Add to your wardrobe'}</h2>
       {mode === 'find' && !initial && (
-        <p className="muted">Spotted something online or in a shop? Add it here and see how many outfits it makes with what you already own — before you buy.</p>
+        <p className="muted">Spotted something online or in a shop? Add it here and see how many outfits it makes with what you already own, before you buy.</p>
       )}
       <div className="form-grid">
         <div className="form-preview">

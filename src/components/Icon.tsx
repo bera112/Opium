@@ -1,0 +1,46 @@
+import type { SVGProps } from 'react';
+
+/** One consistent line-icon set (24px grid, 1.75 stroke, currentColor). */
+const PATHS = {
+  hanger: 'M12 7.5a2 2 0 1 1 2-2M12 7.5v1.5L3.4 15.2c-.9.6-.5 1.8.6 1.8h16c1.1 0 1.5-1.2.6-1.8L12 9',
+  wand: 'M5 19 15.5 8.5M14 4v3M12.5 5.5h3M19 9v2M18 10h2M8 3.5v2M7 4.5h2',
+  bag: 'M5 8h14l-1 12H6L5 8ZM9 8V6.5a3 3 0 0 1 6 0V8',
+  layers: 'm12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5',
+  book: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15ZM5 19.5A1.5 1.5 0 0 0 6.5 21H19',
+  heart: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z',
+  shuffle: 'M4 7h3.5c2 0 3 1 4 2.5L13 12l1.5 2.5c1 1.5 2 2.5 4 2.5H20M17 14l3 3-3 3M4 17h3.5c1.2 0 2-.4 2.7-1M17 4l3 3-3 3M20 7h-1.5c-1.2 0-2 .4-2.7 1',
+  check: 'm5 12.5 4.5 4.5L19 7.5',
+  arrowRight: 'M5 12h14M13 6l6 6-6 6',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  close: 'M6 6l12 12M18 6 6 18',
+  plus: 'M12 5v14M5 12h14',
+  sparkle: 'M12 3.5 13.8 10l6.7 2-6.7 2L12 20.5 10.2 14 3.5 12l6.7-2L12 3.5Z',
+  camera: 'M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9ZM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  person: 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5',
+  share: 'M12 15V4M8 8l4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
+  trash: 'M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13',
+  edit: 'M4 20h4L19 9l-4-4L4 16v4Z',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 18, filled, ...rest }: { name: IconName; size?: number; filled?: boolean } & SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="icon"
+      {...rest}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

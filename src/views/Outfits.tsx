@@ -4,6 +4,8 @@ import { SEASONS, STYLES } from '../types';
 import { generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
+import { Icon } from '../components/Icon';
+import { PageHead } from '../components/PageHead';
 
 interface Props {
   wardrobe: Item[];
@@ -40,41 +42,36 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
 
   return (
     <div>
-      <section className="builder-controls">
-        <div className="control">
-          <span>Occasion</span>
-          <div className="chips">
-            {(['any', ...STYLES] as const).map((s) => (
-              <button key={s} className={`chip ${occasion === s ? 'on' : ''}`} onClick={() => setOccasion(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
+      <PageHead title="Outfits" sub="Generated from your wardrobe, scored on color, style and season.">
+        <button className="btn primary" onClick={() => setSeed((s) => s + 1)}>
+          <Icon name="shuffle" size={16} /> Shuffle
+        </button>
+      </PageHead>
+
+      <section className="toolbar builder">
+        <div className="chips">
+          {(['any', ...STYLES] as const).map((s) => (
+            <button key={s} className={`chip ${occasion === s ? 'on' : ''}`} onClick={() => setOccasion(s)}>
+              {s === 'any' ? 'Any' : s}
+            </button>
+          ))}
         </div>
-        <div className="control">
-          <span>Season</span>
-          <div className="chips">
-            {(['any', ...SEASONS] as const).map((s) => (
-              <button key={s} className={`chip ${season === s ? 'on' : ''}`} onClick={() => setSeason(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="control row-end">
-          <label className="switch">
-            <input type="checkbox" checked={mixWishlist} onChange={(e) => setMixWishlist(e.target.checked)} />
-            <span />
-            Mix in wishlist pieces {extra.length ? `(${extra.length})` : ''}
-          </label>
-          <button className="btn primary" onClick={() => setSeed((s) => s + 1)}>
-            ↻ Shuffle
-          </button>
-        </div>
+        <select value={season} onChange={(e) => setSeason(e.target.value as Season | 'any')} aria-label="Season">
+          {(['any', ...SEASONS] as const).map((s) => (
+            <option key={s} value={s}>
+              {s === 'any' ? 'Any season' : s[0].toUpperCase() + s.slice(1)}
+            </option>
+          ))}
+        </select>
+        <label className="switch">
+          <input type="checkbox" checked={mixWishlist} onChange={(e) => setMixWishlist(e.target.checked)} />
+          <span />
+          Include wishlist{extra.length ? ` (${extra.length})` : ''}
+        </label>
       </section>
 
       <section className="lock-strip">
-        <span className="label">{lock.length ? 'Building around:' : 'Build around a piece (optional):'}</span>
+        <span className="label">{lock.length ? 'Built around' : 'Build around'}</span>
         <div className="strip">
           {pickable.map((i) => {
             const on = lock.some((l) => l.id === i.id);
@@ -117,7 +114,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
                     Try on
                   </button>
                   <button className="btn ghost small" disabled={savedKeys.has(o.key)} onClick={() => onSave(o.items, o.score, o.reasons, occasion)}>
-                    {savedKeys.has(o.key) ? '✓ Saved' : '+ Save'}
+                    {savedKeys.has(o.key) ? 'Saved' : 'Save'}
                   </button>
                 </div>
               }

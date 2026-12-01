@@ -6,6 +6,8 @@ import { processPhoto } from '../lib/image';
 import { scoreOutfit, sortBySlot } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
+import { Icon } from '../components/Icon';
+import { PageHead } from '../components/PageHead';
 
 interface Props {
   wardrobe: Item[];
@@ -45,7 +47,7 @@ export function Stylist(p: Props) {
     } catch (e) {
       setError(
         e instanceof NotConfigured
-          ? 'The AI stylist isn’t connected yet. It needs the Opium server running with an Anthropic API key — until then you’re seeing the on-device profile.'
+          ? 'The AI stylist isn’t connected yet. It needs the Opium server running with an Anthropic API key. Until then you’re seeing the on-device profile.'
           : (e as Error).message,
       );
     } finally {
@@ -70,12 +72,12 @@ export function Stylist(p: Props) {
 
   return (
     <div className="stylist">
+      <PageHead
+        title="Stylist"
+        sub={profile.source === 'ai' ? `Your AI style read from ${new Date(profile.createdAt).toLocaleDateString()}.` : 'Your style, learned from what you own, save and wishlist.'}
+      />
       <section className="style-card">
         <div className="style-main">
-          <p className="eyebrow">
-            Your style · {profile.source === 'ai' ? 'AI stylist' : 'learned on this device'}
-            {profile.source === 'ai' && ` · ${new Date(profile.createdAt).toLocaleDateString()}`}
-          </p>
           <h2>{profile.styleName}</h2>
           <p>{profile.summary}</p>
           <div className="chips static">
@@ -106,15 +108,17 @@ export function Stylist(p: Props) {
             ))}
             {inspo.length < 4 && (
               <label className="inspo-thumb add" title="Add looks you love">
-                + Looks you love
+                <Icon name="plus" size={18} />
+                Looks you love
                 <input type="file" accept="image/*" multiple hidden onChange={(e) => addInspo(e.target.files)} />
               </label>
             )}
           </div>
           <button className="btn primary" onClick={analyze} disabled={busy}>
-            {busy ? 'Studying your style…' : profile.source === 'ai' ? '↻ Re-analyze my style' : '✨ Find my style'}
+            <Icon name="sparkle" size={16} />
+            {busy ? 'Studying your style…' : profile.source === 'ai' ? 'Analyze again' : 'Find my style'}
           </button>
-          {!p.aiAvailable && !error && <p className="muted tiny">AI server not detected — the profile above is computed on your device.</p>}
+          {!p.aiAvailable && !error && <p className="muted tiny">AI server not connected. The profile on the left is worked out on your device.</p>}
           {error && <p className="error">{error}</p>}
           {p.style?.source === 'ai' && (
             <button className="link small" onClick={() => p.onStyle(local)}>
@@ -144,7 +148,8 @@ export function Stylist(p: Props) {
                   Try on
                 </button>
                 <button className="btn ghost small" onClick={() => p.onToggleWish(item)}>
-                  {p.wished.has(item.id) ? '♥ Saved' : '♡ Wishlist'}
+                  <Icon name="heart" size={15} filled={p.wished.has(item.id)} />
+                  {p.wished.has(item.id) ? 'Saved' : 'Wishlist'}
                 </button>
               </div>
             </div>
@@ -173,7 +178,7 @@ export function Stylist(p: Props) {
                       Try it on
                     </button>
                     <button className="btn ghost small" onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
-                      + Save
+                      Save
                     </button>
                   </div>
                 }
@@ -191,7 +196,7 @@ export function Stylist(p: Props) {
               {profile.lookFor.map((l) => (
                 <li key={l.name}>
                   <a href={`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(l.name)}`} target="_blank" rel="noreferrer noopener">
-                    {l.name} ↗
+                    {l.name} <Icon name="external" size={14} />
                   </a>
                   <span>{l.why}</span>
                 </li>

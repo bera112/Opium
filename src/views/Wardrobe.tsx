@@ -3,6 +3,8 @@ import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { GOOD, generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
+import { Icon } from '../components/Icon';
+import { PageHead } from '../components/PageHead';
 
 interface Props {
   wardrobe: Item[];
@@ -25,14 +27,14 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
     const ranked = [...wardrobe].sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0));
     const count = (c: Category) => wardrobe.filter((i) => i.category === c).length;
     const gaps: { c: Category; text: string }[] = [];
-    if (!count('top') && !count('dress')) gaps.push({ c: 'top', text: 'No tops yet — everything starts here.' });
+    if (!count('top') && !count('dress')) gaps.push({ c: 'top', text: 'No tops yet. Everything starts here.' });
     if (!count('bottom') && !count('dress')) gaps.push({ c: 'bottom', text: 'Add bottoms to start making outfits.' });
-    if (!count('shoes')) gaps.push({ c: 'shoes', text: 'No shoes yet — outfits feel unfinished.' });
+    if (!count('shoes')) gaps.push({ c: 'shoes', text: 'No shoes yet, so outfits feel unfinished.' });
     if (!count('outerwear')) gaps.push({ c: 'outerwear', text: 'A jacket or coat would unlock cold-weather looks.' });
     if (count('top') && count('bottom') && count('top') > count('bottom') * 2.5)
-      gaps.push({ c: 'bottom', text: 'Lots of tops, few bottoms — one more pair multiplies your outfits.' });
+      gaps.push({ c: 'bottom', text: 'Lots of tops, few bottoms. One more pair multiplies your outfits.' });
     if (count('bottom') && count('top') && count('bottom') > count('top') * 2)
-      gaps.push({ c: 'top', text: 'More bottoms than tops — a versatile top goes a long way.' });
+      gaps.push({ c: 'top', text: 'More bottoms than tops. A versatile top goes a long way.' });
     const unused = wardrobe.filter((i) => i.category !== 'accessory' && !uses.get(i.id));
     return { outfits: good.length, mvp: ranked[0] && uses.get(ranked[0].id) ? ranked[0] : undefined, mvpUses: ranked[0] ? uses.get(ranked[0].id) ?? 0 : 0, gaps, unused };
   }, [wardrobe]);
@@ -45,10 +47,10 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
     return (
       <div className="empty-state">
         <h2>Your wardrobe is empty</h2>
-        <p>Add the clothes you own — snap a photo or pick a type and color. Then Opium builds outfits from them and tells you which new pieces are worth buying.</p>
+        <p>Add the clothes you own. Snap a photo or pick a type and color, and Opium builds outfits from them and tells you which new pieces are worth buying.</p>
         <div className="actions center">
           <button className="btn primary" onClick={onAdd}>
-            + Add your first piece
+            <Icon name="plus" size={16} /> Add your first piece
           </button>
           <button className="btn ghost" onClick={onLoadStarter}>
             Load a sample wardrobe
@@ -60,33 +62,39 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
 
   return (
     <div>
-      <section className="insights">
-        <div className="insight big">
-          <b>{wardrobe.length}</b>
-          <span>pieces</span>
-        </div>
-        <div className="insight big">
-          <b>{insights.outfits.toLocaleString()}</b>
-          <span>great outfit combos</span>
-        </div>
-        {insights.mvp && (
-          <button className="insight mvp" onClick={() => onOpen(insights.mvp!)}>
-            <ItemArt item={insights.mvp} className="mini" />
-            <span>
-              <small>Most versatile</small>
-              {insights.mvp.name}
-              <small>in {insights.mvpUses} combos</small>
-            </span>
-          </button>
-        )}
-        {insights.gaps.slice(0, 2).map((g) => (
-          <button key={g.text} className="insight gap" onClick={() => onShopCategory(g.c)}>
-            <small>Wardrobe gap</small>
-            {g.text}
-            <small className="link">Shop {CATEGORY_LABEL[g.c].toLowerCase()} →</small>
-          </button>
-        ))}
-      </section>
+      <PageHead
+        title="Wardrobe"
+        sub={
+          <>
+            {wardrobe.length} pieces that make <b>{insights.outfits.toLocaleString()}</b> great outfits
+          </>
+        }
+      >
+        <button className="btn primary" onClick={onAdd}>
+          <Icon name="plus" size={16} /> Add item
+        </button>
+      </PageHead>
+
+      {(insights.mvp || insights.gaps.length > 0) && (
+        <section className="insights">
+          {insights.mvp && (
+            <button className="insight mvp" onClick={() => onOpen(insights.mvp!)}>
+              <ItemArt item={insights.mvp} className="mini" />
+              <span>
+                <b>{insights.mvp.name}</b> is your most versatile piece, in {insights.mvpUses} combos.
+              </span>
+            </button>
+          )}
+          {insights.gaps.slice(0, 2).map((g) => (
+            <button key={g.text} className="insight gap" onClick={() => onShopCategory(g.c)}>
+              <span>{g.text}</span>
+              <span className="go">
+                Shop {CATEGORY_LABEL[g.c].toLowerCase()} <Icon name="arrowRight" size={15} />
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
 
       <div className="toolbar">
         <div className="chips">
@@ -102,10 +110,10 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
             ) : null;
           })}
         </div>
-        <input className="search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn primary" onClick={onAdd}>
-          + Add item
-        </button>
+        <label className="search">
+          <Icon name="search" size={16} />
+          <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
       </div>
 
       <div className="item-grid">
