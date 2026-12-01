@@ -1,0 +1,213 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { Item, SavedOutfit, StyleProfile } from '../types';
+import { askStylist, NotConfigured } from '../lib/ai';
+import { localStyleProfile } from '../lib/style';
+import { processPhoto } from '../lib/image';
+import { scoreOutfit, sortBySlot } from '../lib/outfits';
+import { ItemArt } from '../components/GarmentArt';
+import { OutfitCard } from '../components/OutfitCard';
+
+interface Props {
+  wardrobe: Item[];
+  wishlist: Item[];
+  saved: SavedOutfit[];
+  catalog: Item[];
+  owned: Set<string>;
+  wished: Set<string>;
+  style?: StyleProfile;
+  aiAvailable: boolean;
+  lookup: (id: string) => Item | undefined;
+  onStyle: (s: StyleProfile) => void;
+  onOpen: (item: Item) => void;
+  onToggleWish: (item: Item) => void;
+  onTryOn: (items: Item[]) => void;
+  onSaveOutfit: (items: Item[], score: number, reasons: string[]) => void;
+}
+
+export function Stylist(p: Props) {
+  const { wardrobe, wishlist, saved, catalog, owned, lookup } = p;
+  const [note, setNote] = useState('');
+  const [inspo, setInspo] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const local = useMemo(() => localStyleProfile(wardrobe, wishlist, saved, catalog, lookup), [wardrobe, wishlist, saved, catalog, lookup]);
+  // Show the last AI analysis if there is one; otherwise the live on-device profile.
+  const profile = p.style?.source === 'ai' ? p.style : local;
+
+  useEffect(() => setError(undefined), [note, inspo]);
+
+  async function analyze() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      p.onStyle(await askStylist({ wardrobe, catalog: catalog.filter((c) => !owned.has(c.id)), wishlist, saved, note, inspiration: inspo }));
+    } catch (e) {
+      setError(
+        e instanceof NotConfigured
+          ? 'The AI stylist isn’t connected yet. It needs the Opium server running with an Anthropic API key — until then you’re seeing the on-device profile.'
+          : (e as Error).message,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addInspo(files: FileList | null) {
+    if (!files) return;
+    const next = [...inspo];
+    for (const f of Array.from(files).slice(0, 4 - inspo.length)) next.push((await processPhoto(f, 768)).dataUrl);
+    setInspo(next);
+  }
+
+  const recs = profile.recommendations.map((r) => ({ ...r, item: lookup(r.itemId) })).filter((r): r is typeof r & { item: Item } => !!r.item && !owned.has(r.item.id));
+  const outfits = profile.outfits
+    .map((o) => {
+      const items = sortBySlot(o.itemIds.map(lookup).filter((i): i is Item => !!i));
+      return { ...o, items, ...scoreOutfit(items) };
+    })
+    .filter((o) => o.items.length >= 2);
+
+  return (
+    <div className="stylist">
+      <section className="style-card">
+        <div className="style-main">
+          <p className="eyebrow">
+            Your style · {profile.source === 'ai' ? 'AI stylist' : 'learned on this device'}
+            {profile.source === 'ai' && ` · ${new Date(profile.createdAt).toLocaleDateString()}`}
+          </p>
+          <h2>{profile.styleName}</h2>
+          <p>{profile.summary}</p>
+          <div className="chips static">
+            {profile.keywords.map((k) => (
+              <span key={k} className="chip">
+                {k}
+              </span>
+            ))}
+          </div>
+          <div className="palette">
+            {profile.palette.map((c) => (
+              <span key={c.hex + c.name} title={c.name}>
+                <i style={{ background: c.hex }} />
+                {c.name}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="style-ask">
+          <h3>Ask the AI stylist</h3>
+          <p className="muted tiny">It reads your wardrobe, saved outfits and wishlist{inspo.length ? ', plus your inspiration photos' : ''}.</p>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional: “I want to dress sharper for work”, “packing for Lisbon in May”…" rows={2} />
+          <div className="inspo">
+            {inspo.map((src, i) => (
+              <button key={i} className="inspo-thumb" onClick={() => setInspo(inspo.filter((_, j) => j !== i))} title="Remove">
+                <img src={src} alt="" />
+              </button>
+            ))}
+            {inspo.length < 4 && (
+              <label className="inspo-thumb add" title="Add looks you love">
+                + Looks you love
+                <input type="file" accept="image/*" multiple hidden onChange={(e) => addInspo(e.target.files)} />
+              </label>
+            )}
+          </div>
+          <button className="btn primary" onClick={analyze} disabled={busy}>
+            {busy ? 'Studying your style…' : profile.source === 'ai' ? '↻ Re-analyze my style' : '✨ Find my style'}
+          </button>
+          {!p.aiAvailable && !error && <p className="muted tiny">AI server not detected — the profile above is computed on your device.</p>}
+          {error && <p className="error">{error}</p>}
+          {p.style?.source === 'ai' && (
+            <button className="link small" onClick={() => p.onStyle(local)}>
+              Show the on-device profile instead
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div className="section-head">
+        <h3>Picked for you</h3>
+      </div>
+      <div className="rec-grid">
+        {recs.map(({ item, reason }) => (
+          <div key={item.id} className="rec">
+            <button className="rec-art" onClick={() => p.onOpen(item)}>
+              <ItemArt item={item} />
+            </button>
+            <div>
+              <b>{item.name}</b>
+              <span className="sub">
+                {item.store} {item.price != null && `· $${item.price}`}
+              </span>
+              <p>{reason}</p>
+              <div className="actions">
+                <button className="btn ghost small" onClick={() => p.onTryOn([item])}>
+                  Try on
+                </button>
+                <button className="btn ghost small" onClick={() => p.onToggleWish(item)}>
+                  {p.wished.has(item.id) ? '♥ Saved' : '♡ Wishlist'}
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {outfits.length > 0 && (
+        <>
+          <div className="section-head">
+            <h3>Outfit ideas</h3>
+          </div>
+          <div className="outfit-grid">
+            {outfits.map((o) => (
+              <OutfitCard
+                key={o.title}
+                items={o.items}
+                score={o.score}
+                reasons={[o.title]}
+                owned={owned}
+                onItemClick={p.onOpen}
+                footer={
+                  <div className="actions">
+                    <p className="piece-names why">{o.why}</p>
+                    <button className="btn primary small" onClick={() => p.onTryOn(o.items)}>
+                      Try it on
+                    </button>
+                    <button className="btn ghost small" onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
+                      + Save
+                    </button>
+                  </div>
+                }
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="two-col">
+        {profile.lookFor.length > 0 && (
+          <section>
+            <h3>Worth looking for</h3>
+            <ul className="lookfor">
+              {profile.lookFor.map((l) => (
+                <li key={l.name}>
+                  <a href={`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(l.name)}`} target="_blank" rel="noreferrer noopener">
+                    {l.name} ↗
+                  </a>
+                  <span>{l.why}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section>
+          <h3>Styling tips</h3>
+          <ul className="tips">
+            {profile.tips.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}

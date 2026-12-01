@@ -19,6 +19,7 @@ interface Props {
   onRemove: (item: Item) => void;
   onBuildAround: (item: Item) => void;
   onSaveOutfit: (items: Item[], score: number, reasons: string[]) => void;
+  onTryOn: (items: Item[]) => void;
 }
 
 export function ItemDetail(p: Props) {
@@ -45,6 +46,18 @@ export function ItemDetail(p: Props) {
           </p>
           <h2>{item.name}</h2>
           {item.price != null && <p className="price">${item.price}</p>}
+          {item.imageCredit && (
+            <p className="credit">
+              Photo:{' '}
+              <a href={item.imageCredit.url} target="_blank" rel="noreferrer noopener">
+                {item.imageCredit.name}
+              </a>{' '}
+              on{' '}
+              <a href="https://unsplash.com/?utm_source=opium&utm_medium=referral" target="_blank" rel="noreferrer noopener">
+                Unsplash
+              </a>
+            </p>
+          )}
           <div className="chips static">
             {item.styles.map((s) => (
               <span key={s} className="chip on">
@@ -85,6 +98,9 @@ export function ItemDetail(p: Props) {
                 <button className="btn primary" onClick={() => p.onBuildAround(item)}>
                   Build outfits around it
                 </button>
+                <button className="btn ghost" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
+                  Try it on
+                </button>
                 <button className="btn ghost" onClick={() => p.onEdit(item)}>
                   Edit
                 </button>
@@ -94,7 +110,10 @@ export function ItemDetail(p: Props) {
               </>
             ) : (
               <>
-                <button className="btn primary" onClick={() => p.onBuy(item)}>
+                <button className="btn primary" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
+                  Try it on
+                </button>
+                <button className="btn ghost" onClick={() => p.onBuy(item)}>
                   I bought it → wardrobe
                 </button>
                 {isWished ? (
@@ -145,9 +164,14 @@ export function ItemDetail(p: Props) {
               owned={owned}
               highlightId={item.id}
               footer={
-                <button className="btn ghost small" disabled={p.savedKeys.has(o.key)} onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
-                  {p.savedKeys.has(o.key) ? '✓ Saved' : '+ Save to lookbook'}
-                </button>
+                <div className="actions">
+                  <button className="btn primary small" onClick={() => p.onTryOn(o.items)}>
+                    Try on
+                  </button>
+                  <button className="btn ghost small" disabled={p.savedKeys.has(o.key)} onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
+                    {p.savedKeys.has(o.key) ? '✓ Saved' : '+ Save'}
+                  </button>
+                </div>
               }
             />
           ))}

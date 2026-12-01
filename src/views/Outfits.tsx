@@ -14,6 +14,7 @@ interface Props {
   savedKeys: Set<string>;
   onSave: (items: Item[], score: number, reasons: string[], occasion: Style | 'any') => void;
   onOpen: (item: Item) => void;
+  onTryOn: (items: Item[]) => void;
 }
 
 function currentSeason(): Season {
@@ -21,7 +22,7 @@ function currentSeason(): Season {
   return m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'fall';
 }
 
-export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen }: Props) {
+export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
@@ -111,9 +112,14 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
               owned={owned}
               onItemClick={onOpen}
               footer={
-                <button className="btn ghost small" disabled={savedKeys.has(o.key)} onClick={() => onSave(o.items, o.score, o.reasons, occasion)}>
-                  {savedKeys.has(o.key) ? '✓ Saved' : '+ Save to lookbook'}
-                </button>
+                <div className="actions">
+                  <button className="btn primary small" onClick={() => onTryOn(o.items)}>
+                    Try on
+                  </button>
+                  <button className="btn ghost small" disabled={savedKeys.has(o.key)} onClick={() => onSave(o.items, o.score, o.reasons, occasion)}>
+                    {savedKeys.has(o.key) ? '✓ Saved' : '+ Save'}
+                  </button>
+                </div>
               }
             />
           ))}

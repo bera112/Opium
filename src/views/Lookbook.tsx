@@ -9,9 +9,10 @@ interface Props {
   onWear: (id: string) => void;
   onRemove: (id: string) => void;
   onBrowse: () => void;
+  onTryOn: (items: Item[]) => void;
 }
 
-export function Lookbook({ outfits, resolve, owned, onOpen, onWear, onRemove, onBrowse }: Props) {
+export function Lookbook({ outfits, resolve, owned, onOpen, onWear, onRemove, onBrowse, onTryOn }: Props) {
   if (!outfits.length) {
     return (
       <div className="empty-state">
@@ -37,6 +38,9 @@ export function Lookbook({ outfits, resolve, owned, onOpen, onWear, onRemove, on
             onItemClick={onOpen}
             footer={
               <div className="actions">
+                <button className="btn primary small" onClick={() => onTryOn(items)}>
+                  Try on
+                </button>
                 <button className="btn ghost small" onClick={() => onWear(o.id)}>
                   Wore it {o.worn ? `· ${o.worn}×` : ''}
                 </button>

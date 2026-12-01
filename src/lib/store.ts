@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import type { Item, SavedOutfit } from '../types';
+import type { BodyProfile, Item, SavedOutfit, StyleProfile } from '../types';
 import { STARTER_WARDROBE } from './data';
 
 export interface State {
@@ -7,6 +7,8 @@ export interface State {
   /** Shop items you're considering: catalog picks or finds from any store. */
   wishlist: Item[];
   outfits: SavedOutfit[];
+  body: BodyProfile;
+  style?: StyleProfile;
 }
 
 export type Action =
@@ -19,12 +21,15 @@ export type Action =
   | { type: 'saveOutfit'; outfit: SavedOutfit }
   | { type: 'removeOutfit'; id: string }
   | { type: 'wearOutfit'; id: string }
-  | { type: 'replace'; state: State };
+  | { type: 'replace'; state: State }
+  | { type: 'body'; body: Partial<BodyProfile> }
+  | { type: 'style'; style: StyleProfile };
 
 const KEY = 'opium.v1';
 
-export const EMPTY: State = { wardrobe: [], wishlist: [], outfits: [] };
-export const STARTER: State = { wardrobe: STARTER_WARDROBE, wishlist: [], outfits: [] };
+const BODY: BodyProfile = { skin: '#c99a76', build: 'regular' };
+export const EMPTY: State = { wardrobe: [], wishlist: [], outfits: [], body: BODY };
+export const STARTER: State = { wardrobe: STARTER_WARDROBE, wishlist: [], outfits: [], body: BODY };
 
 export function uid(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -62,13 +67,23 @@ export function reducer(state: State, action: Action): State {
       return { ...state, outfits: state.outfits.map((o) => (o.id === action.id ? { ...o, worn: o.worn + 1 } : o)) };
     case 'replace':
       return action.state;
+    case 'body':
+      return { ...state, body: { ...state.body, ...action.body } };
+    case 'style':
+      return { ...state, style: action.style };
   }
 }
 
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...EMPTY, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = { ...EMPTY, ...JSON.parse(raw) } as State;
+      // Older saves predate stock photos: pick them up for the starter pieces.
+      const starter = new Map(STARTER_WARDROBE.map((i) => [i.id, i]));
+      saved.wardrobe = saved.wardrobe.map((i) => (!i.image && starter.get(i.id)?.image ? { ...i, image: starter.get(i.id)!.image, imageCredit: starter.get(i.id)!.imageCredit } : i));
+      return saved;
+    }
   } catch {
     /* ignore corrupt storage */
   }

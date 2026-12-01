@@ -23,8 +23,10 @@ export interface Item {
   store?: string;
   price?: number;
   url?: string;
-  /** Resized photo as a data URL */
+  /** Photo: a data URL (your own upload) or an https URL (stock / store photo). */
   image?: string;
+  /** Attribution for stock photos, e.g. the Unsplash photographer. */
+  imageCredit?: { name: string; url: string };
   addedAt: number;
 }
 
@@ -72,3 +74,23 @@ export const SHAPES: Record<Shape, { label: string; category: Category }> = {
   beanie: { label: 'Beanie', category: 'accessory' },
   scarf: { label: 'Scarf', category: 'accessory' },
 };
+
+export interface StyleProfile {
+  styleName: string;
+  summary: string;
+  keywords: string[];
+  palette: { name: string; hex: string }[];
+  recommendations: { itemId: string; reason: string }[];
+  outfits: { title: string; itemIds: string[]; why: string }[];
+  lookFor: { name: string; why: string }[];
+  tips: string[];
+  source: 'ai' | 'device';
+  createdAt: number;
+}
+
+export interface BodyProfile {
+  /** Full-body photo used for try-on (data URL). Stays on this device unless you use AI try-on. */
+  photo?: string;
+  skin: string;
+  build: 'slim' | 'regular' | 'broad';
+}

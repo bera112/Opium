@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Category, Item, Style } from './types';
 import { CATALOG } from './lib/data';
 import { EMPTY, STARTER, uid, useStore } from './lib/store';
@@ -9,12 +9,17 @@ import { Wardrobe } from './views/Wardrobe';
 import { Shop } from './views/Shop';
 import { Outfits } from './views/Outfits';
 import { Lookbook } from './views/Lookbook';
+import { Stylist } from './views/Stylist';
+import { TryOn } from './components/TryOn';
+import { getCapabilities, type Capabilities } from './lib/ai';
+import { generateOutfits } from './lib/outfits';
 
-type Tab = 'wardrobe' | 'shop' | 'outfits' | 'lookbook';
-type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | null;
+type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
+type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | null;
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'wardrobe', label: 'Wardrobe', icon: '🧺' },
+  { id: 'stylist', label: 'Stylist', icon: '🪄' },
   { id: 'shop', label: 'Shop', icon: '🛍' },
   { id: 'outfits', label: 'Outfits', icon: '✨' },
   { id: 'lookbook', label: 'Lookbook', icon: '📖' },
@@ -27,6 +32,10 @@ export default function App() {
   const [lock, setLock] = useState<Item[]>([]);
   const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
   const [toast, setToast] = useState<string | null>(null);
+  const [caps, setCaps] = useState<Capabilities>({ stylist: false, tryon: false });
+  useEffect(() => {
+    getCapabilities().then(setCaps);
+  }, []);
 
   const owned = useMemo(() => new Set(state.wardrobe.map((i) => i.id)), [state.wardrobe]);
   const wished = useMemo(() => new Set(state.wishlist.map((i) => i.id)), [state.wishlist]);
@@ -35,6 +44,16 @@ export default function App() {
     for (const i of [...CATALOG, ...state.wishlist, ...state.wardrobe]) m.set(i.id, i);
     return m;
   }, [state.wardrobe, state.wishlist]);
+  const find = useCallback((id: string) => lookup.get(id), [lookup]);
+  const tryCandidates = useMemo(() => {
+    const seen = new Set<string>();
+    return [...state.wardrobe, ...state.wishlist, ...CATALOG].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  }, [state.wardrobe, state.wishlist]);
+  const tryOn = (items: Item[]) => {
+    // A single piece: dress it with the best matching pieces you own.
+    const full = items.length === 1 ? generateOutfits(state.wardrobe, { lock: items, limit: 1 })[0]?.items : undefined;
+    setModal({ kind: 'tryon', items: full ?? items });
+  };
   const savedKeys = useMemo(() => new Set(state.outfits.map((o) => [...o.itemIds].sort().join('|'))), [state.outfits]);
 
   const flash = (msg: string) => {
@@ -91,6 +110,24 @@ export default function App() {
             onClear={() => dispatch({ type: 'replace', state: EMPTY })}
           />
         )}
+        {tab === 'stylist' && (
+          <Stylist
+            wardrobe={state.wardrobe}
+            wishlist={state.wishlist}
+            saved={state.outfits}
+            catalog={CATALOG}
+            owned={owned}
+            wished={wished}
+            style={state.style}
+            aiAvailable={caps.stylist}
+            lookup={find}
+            onStyle={(style) => dispatch({ type: 'style', style })}
+            onOpen={open}
+            onToggleWish={toggleWish}
+            onTryOn={tryOn}
+            onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
+          />
+        )}
         {tab === 'shop' && (
           <Shop
             wardrobe={state.wardrobe}
@@ -114,6 +151,7 @@ export default function App() {
             savedKeys={savedKeys}
             onSave={saveOutfit}
             onOpen={open}
+            onTryOn={tryOn}
           />
         )}
         {tab === 'lookbook' && (
@@ -124,6 +162,7 @@ export default function App() {
             onOpen={open}
             onWear={(id) => dispatch({ type: 'wearOutfit', id })}
             onRemove={(id) => dispatch({ type: 'removeOutfit', id })}
+            onTryOn={tryOn}
             onBrowse={() => setTab('outfits')}
           />
         )}
@@ -156,6 +195,7 @@ export default function App() {
               close();
             }}
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
+            onTryOn={tryOn}
           />
         </Modal>
       )}
@@ -172,6 +212,19 @@ export default function App() {
               else dispatch({ type: 'addItem', item });
               setModal({ kind: 'detail', id: item.id });
             }}
+          />
+        </Modal>
+      )}
+
+      {modal?.kind === 'tryon' && (
+        <Modal onClose={close} wide>
+          <TryOn
+            initial={modal.items}
+            candidates={tryCandidates}
+            owned={owned}
+            body={state.body}
+            aiAvailable={caps.tryon}
+            onBody={(body) => dispatch({ type: 'body', body })}
           />
         </Modal>
       )}
