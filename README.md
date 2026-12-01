@@ -19,6 +19,14 @@ shop by showing how every new piece would work with the clothes you already own.
   season filters, "build around this piece", shuffle, and a *mix in wishlist* toggle so you can
   see outfits that combine what you own with what you're thinking of buying.
 - **Lookbook** – saved outfits, with a "wore it" counter.
+- **Stylist** – learns your style from your wardrobe, saved outfits and wishlist (and, with the
+  AI stylist, photos of looks you love), then names your style, shows your palette, picks shop
+  items for you, suggests outfits and tells you what else to look for. It works on-device out of
+  the box; with a server key it uses Claude for a much richer read.
+- **Virtual try-on** – "Try on" on any outfit, recommendation or shop item. It dresses a full-body
+  photo of you (pose detection runs on your device with MediaPipe; the photo never leaves it) or an
+  adjustable avatar, and you can swap pieces from your wardrobe, wishlist or the shop while trying
+  things on. With a FASHN API key on the server, **Photoreal AI try-on** renders the outfit on you.
 
 Everything is stored in your browser (localStorage). A sample wardrobe is loaded on first
 open; "Clear everything" at the bottom of the Wardrobe tab starts fresh.
@@ -36,6 +44,33 @@ outerwear and accessory) and scores each one on:
 - **Season** – layering in cold seasons, no coats in summer, no shorts with wool coats.
 
 Results are diversified so you don't get ten versions of the same look.
+
+## AI features (optional server keys)
+
+The app talks to two small serverless functions in `api/` (Vercel-style; also served by
+`npm run dev`). Keys live only on the server:
+
+| Feature | Env var | Notes |
+|---|---|---|
+| AI stylist | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with structured output (`server/stylist.ts`) |
+| Photoreal try-on | `FASHN_API_KEY` | FASHN try-on API (`server/tryon.ts`); optional `FASHN_MODEL` |
+
+For local development put them in `.env.local`. Without keys everything still works: the stylist
+falls back to the on-device profile and try-on to the on-device version.
+
+## iPhone app
+
+The iOS app is a native Capacitor wrapper around the same code (`ios/`). On a Mac with Xcode:
+
+```bash
+npm install
+VITE_API_BASE=https://your-deployment.vercel.app npm run ios   # builds, syncs and opens Xcode
+```
+
+Then pick your iPhone or a simulator and press Run (set your signing team under
+*Signing & Capabilities* the first time). `VITE_API_BASE` points the app at your deployed
+backend for the AI features; leave it out to use the on-device features only. The web app is
+also installable from Safari via *Share → Add to Home Screen*.
 
 ## Run it
 

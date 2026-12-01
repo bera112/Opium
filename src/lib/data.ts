@@ -1,5 +1,6 @@
 import type { Item, Season, Shape, Style } from '../types';
 import { SHAPES } from '../types';
+import { PHOTOS } from './photos';
 
 const ALL: Season[] = ['spring', 'summer', 'fall', 'winter'];
 const WARM: Season[] = ['spring', 'summer'];
@@ -8,7 +9,9 @@ const COOL: Season[] = ['fall', 'winter'];
 const NOT_SUMMER: Season[] = ['spring', 'fall', 'winter'];
 
 function make(id: string, name: string, shape: Shape, color: string, styles: Style[], seasons: Season[], extra: Partial<Item> = {}): Item {
-  return { id, name, shape, category: SHAPES[shape].category, color, styles, seasons, addedAt: 0, ...extra };
+  const photo = PHOTOS[id];
+  const image = photo ? { image: photo.url, imageCredit: { name: photo.name, url: `${photo.profile}?utm_source=opium&utm_medium=referral` } } : {};
+  return { id, name, shape, category: SHAPES[shape].category, color, styles, seasons, addedAt: 0, ...image, ...extra };
 }
 
 /** A small starter closet so the app is useful on first open. Users can clear it. */
