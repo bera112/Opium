@@ -1,0 +1,241 @@
+import type { Category, Item, Season, Style } from '../types';
+import { STYLES } from '../types';
+import { colorName, harmony, isNeutral, type HarmonyKind } from './colors';
+
+export interface ScoredOutfit {
+  key: string;
+  items: Item[];
+  /** 0..1 */
+  score: number;
+  reasons: string[];
+}
+
+export interface GenerateOptions {
+  occasion?: Style | 'any';
+  season?: Season | 'any';
+  /** Items that must appear in every outfit (max one per category). */
+  lock?: Item[];
+  limit?: number;
+  seed?: number;
+  includeAccessories?: boolean;
+  /** Drop near-duplicate outfits so results feel varied. Default true. */
+  diverse?: boolean;
+}
+
+const SLOT_ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
+const MAX_COMBOS = 12000;
+
+export function sortBySlot(items: Item[]): Item[] {
+  return [...items].sort((a, b) => SLOT_ORDER.indexOf(a.category) - SLOT_ORDER.indexOf(b.category));
+}
+
+export function outfitKey(items: Item[]): string {
+  return items.map((i) => i.id).sort().join('|');
+}
+
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const KIND_LABEL: Partial<Record<HarmonyKind, string>> = {
+  monochrome: 'Tonal color story',
+  analogous: 'Analogous colors',
+  complementary: 'Complementary contrast',
+};
+
+const isOnly = (i: Item, s: Style, others: Style[]) => i.styles.includes(s) && !others.some((o) => i.styles.includes(o));
+
+export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: Style | 'any'): { score: number; reasons: string[] } {
+  const reasons: string[] = [];
+
+  // 1. Color harmony across every pair of pieces.
+  let sum = 0;
+  let pairs = 0;
+  let worst = 1;
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const h = harmony(items[i].color, items[j].color);
+      sum += h.score;
+      pairs++;
+      worst = Math.min(worst, h.score);
+    }
+  }
+  const color = pairs ? sum / pairs : 0.8;
+
+  // 2. How many "loud" colors are competing.
+  const chroma = items.filter((i) => !isNeutral(i.color));
+  let bold: number;
+  if (chroma.length === 0) {
+    bold = 0.75;
+    reasons.push('Neutral palette');
+  } else if (chroma.length === 1) {
+    bold = 1;
+    reasons.push(`${colorName(chroma[0].color)} as the statement`);
+  } else if (chroma.length === 2) {
+    bold = 0.8;
+    const k = harmony(chroma[0].color, chroma[1].color).kind;
+    if (KIND_LABEL[k]) reasons.push(KIND_LABEL[k]!);
+  } else {
+    bold = 0.4;
+  }
+
+  // 3. Style coherence.
+  let best: Style = 'casual';
+  let bestCount = 0;
+  for (const s of STYLES) {
+    const c = items.filter((i) => i.styles.includes(s)).length;
+    if (c > bestCount || (c === bestCount && s === occasion)) {
+      best = s;
+      bestCount = c;
+    }
+  }
+  const coherence = items.length ? bestCount / items.length : 0;
+  if (coherence === 1) reasons.push(`Cohesive ${best} look`);
+  else if (coherence >= 0.75) reasons.push(`Mostly ${best}`);
+
+  let penalty = 0;
+  const formalOnly = items.some((i) => isOnly(i, 'formal', ['casual', 'street', 'sporty']));
+  const sportyOnly = items.some((i) => isOnly(i, 'sporty', ['smart', 'formal']));
+  if (formalOnly && sportyOnly) penalty += 0.25;
+
+  // 4. Season / completeness.
+  const hasOuter = items.some((i) => i.category === 'outerwear');
+  if (season === 'summer' && hasOuter) penalty += 0.12;
+  if (season === 'winter' && !hasOuter) penalty += 0.08;
+  if ((season === 'fall' || season === 'winter') && hasOuter) reasons.push('Layered for the cold');
+  if (!items.some((i) => i.category === 'shoes')) penalty += 0.1;
+  // Pieces from opposite seasons (shorts + wool coat, sandals + beanie…) look off.
+  const seasonal = items.filter((i) => i.seasons.length && i.seasons.length < 4);
+  const shared = seasonal.reduce<Season[] | null>((acc, i) => (acc ? acc.filter((s) => i.seasons.includes(s)) : [...i.seasons]), null);
+  const hasShorts = items.some((i) => i.shape === 'shorts');
+  if ((shared && shared.length === 0) || (hasShorts && items.some((i) => i.shape === 'coat' || i.shape === 'beanie' || i.shape === 'scarf'))) {
+    penalty += 0.18;
+    reasons.push('Mixed seasons');
+  }
+
+  if (worst < 0.45 || chroma.length >= 3) reasons.push('Colors compete a bit');
+
+  const score = Math.max(0, Math.min(1, 0.45 * color + 0.2 * bold + 0.35 * coherence - penalty));
+  return { score, reasons };
+}
+
+export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
+  const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true } = opts;
+  const lockIds = new Set(lock.map((i) => i.id));
+  const fits = (i: Item) =>
+    lockIds.has(i.id) ||
+    ((season === 'any' || i.seasons.length === 0 || i.seasons.includes(season)) &&
+      (occasion === 'any' || i.styles.includes(occasion)));
+
+  const seen = new Set<string>();
+  const all: Item[] = [];
+  for (const i of [...lock, ...pool]) {
+    if (seen.has(i.id) || !fits(i)) continue;
+    seen.add(i.id);
+    all.push(i);
+  }
+
+  const lockedBy = (c: Category) => lock.find((i) => i.category === c);
+  const slot = (c: Category) => {
+    const l = lockedBy(c);
+    return l ? [l] : all.filter((i) => i.category === c);
+  };
+
+  const tops = slot('top');
+  const bottoms = slot('bottom');
+  const dresses = slot('dress');
+  const bases: Item[][] = [];
+  const lockedDress = lockedBy('dress');
+  const lockedSeparates = lockedBy('top') || lockedBy('bottom');
+  if (!lockedDress) for (const t of tops) for (const b of bottoms) bases.push([t, b]);
+  if (!lockedSeparates) for (const d of dresses) bases.push([d]);
+  if (!bases.length) return [];
+
+  const opt = (c: Category, optional: boolean): (Item | null)[] => {
+    const l = lockedBy(c);
+    if (l) return [l];
+    const list = all.filter((i) => i.category === c);
+    return optional || !list.length ? [null, ...list] : list;
+  };
+  const outers = opt('outerwear', true);
+  const shoes = opt('shoes', false);
+  const accs = includeAccessories || lockedBy('accessory') ? opt('accessory', true) : [null];
+
+  const total = bases.length * outers.length * shoes.length * accs.length;
+  const rand = mulberry32(seed);
+  const results = new Map<string, ScoredOutfit>();
+
+  const consider = (b: Item[], o: Item | null, s: Item | null, a: Item | null) => {
+    const items = sortBySlot([...b, o, s, a].filter((x): x is Item => !!x));
+    const key = outfitKey(items);
+    if (results.has(key)) return;
+    const { score, reasons } = scoreOutfit(items, season, occasion);
+    results.set(key, { key, items, score, reasons });
+  };
+
+  if (total <= MAX_COMBOS) {
+    for (const b of bases) for (const o of outers) for (const s of shoes) for (const a of accs) consider(b, o, s, a);
+  } else {
+    const pick = <T,>(arr: T[]) => arr[Math.floor(rand() * arr.length)];
+    for (let n = 0; n < MAX_COMBOS; n++) consider(pick(bases), pick(outers), pick(shoes), pick(accs));
+  }
+
+  // Small seeded jitter so "shuffle" surfaces different, still-good outfits.
+  const ranked = [...results.values()]
+    .map((o) => ({ o, r: o.score + rand() * 0.09 }))
+    .sort((x, y) => y.r - x.r)
+    .map((x) => x.o);
+
+  if (!diverse) return ranked.slice(0, limit);
+
+  const picked: ScoredOutfit[] = [];
+  const pickedSets: Set<string>[] = [];
+  const pass = (maxShared: (free: number) => number) => {
+    for (const o of ranked) {
+      if (picked.length >= limit) return;
+      if (picked.includes(o)) continue;
+      const free = o.items.filter((i) => !lockIds.has(i.id));
+      const limitShared = maxShared(free.length);
+      const clash = pickedSets.some((set) => free.filter((i) => set.has(i.id)).length > limitShared);
+      if (clash) continue;
+      picked.push(o);
+      pickedSets.push(new Set(o.items.map((i) => i.id)));
+    }
+  };
+  pass((free) => Math.max(1, Math.floor(free * 0.5)));
+  pass((free) => free - 1); // top up with anything that isn't an exact repeat
+  return picked;
+}
+
+export interface MatchStats {
+  /** Distinct owned pieces that make a good outfit with the item. */
+  partners: number;
+  /** Count of good core outfits (no accessories) the item creates. */
+  outfits: number;
+  best: number;
+}
+
+export const GOOD = 0.78;
+
+export function matchStats(item: Item, wardrobe: Item[]): MatchStats {
+  const pool = wardrobe.filter((w) => w.id !== item.id);
+  const all = generateOutfits(pool, { lock: [item], includeAccessories: false, diverse: false, limit: Infinity });
+  const good = all.filter((o) => o.score >= GOOD);
+  const partners = new Set<string>();
+  for (const o of good) for (const i of o.items) if (i.id !== item.id && i.category !== 'accessory') partners.add(i.id);
+  return { partners: partners.size, outfits: good.length, best: all.reduce((m, o) => Math.max(m, o.score), 0) };
+}
+
+export function scoreLabel(score: number): string {
+  if (score >= 0.9) return 'Excellent';
+  if (score >= 0.82) return 'Great';
+  if (score >= 0.72) return 'Good';
+  return 'Daring';
+}

@@ -1,0 +1,158 @@
+import { useMemo, useState } from 'react';
+import type { Item } from '../types';
+import { SHAPES } from '../types';
+import { colorName } from '../lib/colors';
+import { generateOutfits, matchStats } from '../lib/outfits';
+import { ItemArt } from './GarmentArt';
+import { OutfitCard } from './OutfitCard';
+
+interface Props {
+  item: Item;
+  wardrobe: Item[];
+  owned: Set<string>;
+  wished: Set<string>;
+  savedKeys: Set<string>;
+  onWish: (item: Item) => void;
+  onUnwish: (id: string) => void;
+  onBuy: (item: Item) => void;
+  onEdit: (item: Item) => void;
+  onRemove: (item: Item) => void;
+  onBuildAround: (item: Item) => void;
+  onSaveOutfit: (items: Item[], score: number, reasons: string[]) => void;
+}
+
+export function ItemDetail(p: Props) {
+  const { item, wardrobe, owned, wished } = p;
+  const isOwned = owned.has(item.id);
+  const isWished = wished.has(item.id);
+  const [seed, setSeed] = useState(1);
+
+  const outfits = useMemo(
+    () => generateOutfits(wardrobe.filter((w) => w.id !== item.id), { lock: [item], limit: 6, seed }),
+    [item, wardrobe, seed],
+  );
+  const stats = useMemo(() => matchStats(item, wardrobe), [item, wardrobe]);
+
+  return (
+    <div className="detail">
+      <div className="detail-head">
+        <ItemArt item={item} className="big" />
+        <div>
+          <p className="eyebrow">
+            {SHAPES[item.shape].label} · {colorName(item.color)}
+            {item.store && ` · ${item.store}`}
+            {item.brand && ` · ${item.brand}`}
+          </p>
+          <h2>{item.name}</h2>
+          {item.price != null && <p className="price">${item.price}</p>}
+          <div className="chips static">
+            {item.styles.map((s) => (
+              <span key={s} className="chip on">
+                {s}
+              </span>
+            ))}
+            {item.seasons.length < 4 &&
+              item.seasons.map((s) => (
+                <span key={s} className="chip">
+                  {s}
+                </span>
+              ))}
+          </div>
+          <div className="stat-line">
+            <div>
+              <b>{stats.partners}</b>
+              <span>{isOwned ? 'pieces it pairs with' : 'of your pieces it pairs with'}</span>
+            </div>
+            <div>
+              <b>{stats.outfits}</b>
+              <span>great outfits</span>
+            </div>
+          </div>
+          {!isOwned && (
+            <p className="verdict">
+              {stats.partners >= 6
+                ? '✓ Strong buy — it slots right into your wardrobe.'
+                : stats.partners >= 3
+                  ? 'Decent fit — works with a handful of your pieces.'
+                  : stats.partners > 0
+                    ? 'Limited fit — you would need more pieces to style it.'
+                    : 'Hard to style with what you own right now.'}
+            </p>
+          )}
+          <div className="actions">
+            {isOwned ? (
+              <>
+                <button className="btn primary" onClick={() => p.onBuildAround(item)}>
+                  Build outfits around it
+                </button>
+                <button className="btn ghost" onClick={() => p.onEdit(item)}>
+                  Edit
+                </button>
+                <button className="btn ghost danger" onClick={() => p.onRemove(item)}>
+                  Remove
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="btn primary" onClick={() => p.onBuy(item)}>
+                  I bought it → wardrobe
+                </button>
+                {isWished ? (
+                  <button className="btn ghost" onClick={() => p.onUnwish(item.id)}>
+                    ♥ On wishlist
+                  </button>
+                ) : (
+                  <button className="btn ghost" onClick={() => p.onWish(item)}>
+                    ♡ Wishlist
+                  </button>
+                )}
+                {item.url && (
+                  <a className="btn ghost" href={item.url} target="_blank" rel="noreferrer noopener">
+                    Open store ↗
+                  </a>
+                )}
+                {item.id.startsWith('find-') && (
+                  <button className="btn ghost" onClick={() => p.onEdit(item)}>
+                    Edit
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="section-head">
+        <h3>{isOwned ? 'Outfits with this piece' : 'How you would wear it'}</h3>
+        {outfits.length > 0 && (
+          <button className="btn ghost small" onClick={() => setSeed((s) => s + 1)}>
+            ↻ Shuffle
+          </button>
+        )}
+      </div>
+      {outfits.length === 0 ? (
+        <p className="empty">
+          Not enough pieces yet to complete an outfit with this — add {item.category === 'bottom' ? 'some tops' : item.category === 'top' ? 'some bottoms' : 'tops and bottoms'} to your wardrobe.
+        </p>
+      ) : (
+        <div className="outfit-grid compact">
+          {outfits.map((o) => (
+            <OutfitCard
+              key={o.key}
+              items={o.items}
+              score={o.score}
+              reasons={o.reasons}
+              owned={owned}
+              highlightId={item.id}
+              footer={
+                <button className="btn ghost small" disabled={p.savedKeys.has(o.key)} onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
+                  {p.savedKeys.has(o.key) ? '✓ Saved' : '+ Save to lookbook'}
+                </button>
+              }
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
