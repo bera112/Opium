@@ -9,15 +9,15 @@ const OUT = path.resolve(__dirname, '../appstore/screenshots');
 const URL = process.env.APP_URL || 'http://localhost:4173/';
 
 const SHOTS = [
-  { id: '1-today', title: 'Know what to wear', sub: 'A fresh outfit every day from your own clothes', go: async (p) => {} },
-  { id: '2-outfits', title: 'Outfits that work', sub: 'Every look scored on color, style and season', go: async (p) => { await p.click('nav >> text=Outfits'); } },
-  { id: '3-tryon', title: 'Try it on first', sub: 'See any outfit on you or on an avatar', go: async (p) => { await p.click('nav >> text=Outfits'); await p.click('.outfit >> nth=0 >> text=Try on'); await p.waitForTimeout(2200); } },
+  { id: '1-today', title: 'Know what to wear', sub: 'Your daily outfit, picked for the weather', go: async (p) => {} },
+  { id: '2-mix', title: 'Mix & match', sub: 'Swipe each layer, then shuffle the rest', go: async (p) => { await p.click('nav >> text=Outfits'); await p.waitForTimeout(900); } },
+  { id: '3-tryon', title: 'Try it on first', sub: 'See any outfit on you or on an avatar', go: async (p) => { await p.click('nav >> text=Outfits'); await p.click('.scroll-seg >> text=Ideas'); await p.click('.outfit >> nth=0 >> text=Try on'); await p.waitForTimeout(2200); } },
   { id: '4-stylist', title: 'Your own stylist', sub: 'Ask anything about your wardrobe', go: async (p) => {
       await p.click('nav >> text=Stylist'); await p.waitForTimeout(400);
       await p.fill('.chat-input input', 'What should I wear to a garden wedding in May?'); await p.click('.chat-input .btn'); await p.waitForTimeout(900);
       await p.evaluate(() => document.querySelector('.chat').scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -90)); } },
   { id: '5-shop', title: 'Shop smarter', sub: 'Know what a piece adds before you buy it', go: async (p) => { await p.click('nav >> text=Shop'); } },
-  { id: '6-pack', title: 'Pack light', sub: 'The fewest pieces for a different outfit every day', go: async (p) => { await p.click('nav >> text=Outfits'); await p.click('text=Pack for a trip'); } },
+  { id: '6-planner', title: 'Plan your week', sub: 'Plan ahead and look back at what you wore', go: async (p) => { await p.click('nav >> text=Outfits'); await p.click('.scroll-seg >> text=Planner'); } },
 ];
 
 async function capture(device, suffix, frameW, frameH, scale) {
@@ -26,6 +26,8 @@ async function capture(device, suffix, frameW, frameH, scale) {
   const files = [];
   for (const s of SHOTS) {
     const p = await ctx.newPage();
+    // Sample weather for the store images.
+    await p.route('**/api.open-meteo.com/**', (r) => r.fulfill({ json: { daily: { weather_code: [2], temperature_2m_max: [18], temperature_2m_min: [11], precipitation_probability_max: [10] } } }));
     await p.route('**/api/health', (r) => r.fulfill({ json: { stylist: true, describe: true, finds: true, tryon: false } }));
     await p.route('**/api/chat', (r) => r.fulfill({ json: {
       reply: 'Go light and polished: your sky oxford with the beige chinos feels right for a garden, and the loafers keep it smart. Add the camel coat if the evening gets cool.',
@@ -37,7 +39,8 @@ async function capture(device, suffix, frameW, frameH, scale) {
       const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
       const base = raw || {};
       const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-      localStorage.setItem(KEY, JSON.stringify({ ...base, welcomed: true, sampleNoticeHidden: true, aiConsent: 'granted', wearLog: [{ day: day(1), itemIds: ['own-oxford', 'own-chinos', 'own-loafers'] }] }));
+      localStorage.removeItem('hanger.weather');
+      localStorage.setItem(KEY, JSON.stringify({ ...base, weatherPlace: { name: 'London, England, United Kingdom', lat: 51.51, lon: -0.13 }, welcomed: true, sampleNoticeHidden: true, aiConsent: 'granted', wearLog: [{ day: day(1), itemIds: ['own-oxford', 'own-chinos', 'own-loafers'] }, { day: day(2), itemIds: ['own-black-tee', 'own-jeans', 'own-white-sneakers'] }, { day: day(4), itemIds: ['own-grey-knit', 'own-black-trousers', 'own-loafers', 'own-camel-coat'] }], plans: { [day(-1)]: ['own-denim-jacket', 'own-white-tee', 'own-chinos', 'own-white-sneakers'], [day(-3)]: ['own-hoodie', 'own-jeans', 'own-brown-boots'] } }));
     });
     await p.reload();
     await p.waitForTimeout(900);

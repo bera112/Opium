@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { BodyProfile, Item } from '../types';
 import { GarmentSvg } from '../components/GarmentArt';
 import { IS_ARTIFACT } from './platform';
+import { cropToContent, cutOut } from './cutout';
 
 async function loadBase64(url: string): Promise<Uint8Array> {
   const text = (await (await fetch(url)).text()).trim();
@@ -186,88 +187,14 @@ export function drawAvatar(profile: BodyProfile): { canvas: HTMLCanvasElement; b
 
 // ---------- Garment cut-outs ----------
 
-function cropToContent(src: HTMLCanvasElement): HTMLCanvasElement {
-  const g = src.getContext('2d')!;
-  const { data, width, height } = g.getImageData(0, 0, src.width, src.height);
-  let x0 = width;
-  let y0 = height;
-  let x1 = -1;
-  let y1 = -1;
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++)
-      if (data[(y * width + x) * 4 + 3] > 24) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-  if (x1 < 0) return src;
-  const out = document.createElement('canvas');
-  out.width = x1 - x0 + 1;
-  out.height = y1 - y0 + 1;
-  out.getContext('2d')!.drawImage(src, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
-  return out;
-}
-
-/**
- * Removes a plain studio-style background by flood-filling from the image border.
- * Returns null when the background is too busy to separate (e.g. a lifestyle photo).
- */
+/** Cut a garment out of its photo (shared with photo upload). */
 function removeBackground(img: HTMLImageElement): HTMLCanvasElement | null {
   const scale = Math.min(1, 420 / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
-  const g = c.getContext('2d', { willReadFrequently: true })!;
-  g.drawImage(img, 0, 0, c.width, c.height);
-  let px: ImageData;
-  try {
-    px = g.getImageData(0, 0, c.width, c.height);
-  } catch {
-    return null; // cross-origin image without CORS
-  }
-  const { data, width: w, height: h } = px;
-  const bg = new Uint8Array(w * h);
-  const queue: number[] = [];
-  const near = (i: number, r: number, gg: number, b: number) => {
-    const dr = data[i * 4] - r;
-    const dg = data[i * 4 + 1] - gg;
-    const db = data[i * 4 + 2] - b;
-    return dr * dr + dg * dg + db * db < 34 * 34;
-  };
-  const seed = (i: number) => {
-    if (!bg[i]) {
-      bg[i] = 1;
-      queue.push(i);
-    }
-  };
-  for (let x = 0; x < w; x++) {
-    seed(x);
-    seed((h - 1) * w + x);
-  }
-  for (let y = 0; y < h; y++) {
-    seed(y * w);
-    seed(y * w + w - 1);
-  }
-  while (queue.length) {
-    const i = queue.pop()!;
-    const r = data[i * 4];
-    const gg = data[i * 4 + 1];
-    const b = data[i * 4 + 2];
-    const x = i % w;
-    const y = (i - x) / w;
-    const nbrs = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
-    for (const n of nbrs) if (n >= 0 && !bg[n] && near(n, r, gg, b)) seed(n);
-  }
-  let kept = 0;
-  for (let i = 0; i < w * h; i++) {
-    if (bg[i]) data[i * 4 + 3] = 0;
-    else kept++;
-  }
-  const share = kept / (w * h);
-  if (share < 0.08 || share > 0.85) return null;
-  g.putImageData(px, 0, 0);
-  return cropToContent(c);
+  c.getContext('2d', { willReadFrequently: true })!.drawImage(img, 0, 0, c.width, c.height);
+  return cutOut(c);
 }
 
 async function illustration(item: Item): Promise<HTMLCanvasElement> {

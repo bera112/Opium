@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Item, Season, Style } from '../types';
 import { SEASONS, STYLES } from '../types';
 import { currentSeason, generateOutfits } from '../lib/outfits';
@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
 import { shareOutfit } from '../lib/share';
 import { PackPlanner } from '../components/PackPlanner';
-import { OutfitMaker } from '../components/OutfitMaker';
+import { MixMatch } from '../components/MixMatch';
 
 interface Props {
   wardrobe: Item[];
@@ -20,15 +20,26 @@ interface Props {
   onSave: (items: Item[], score: number, reasons: string[], occasion: Style | 'any') => void;
   onOpen: (item: Item) => void;
   onTryOn: (items: Item[]) => void;
+  planner: ReactNode;
+  view: OutfitsView;
+  setView: (v: OutfitsView) => void;
 }
 
+export type OutfitsView = 'mix' | 'ideas' | 'planner' | 'pack';
 
-export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn }: Props) {
+const SUBS: Record<OutfitsView, string> = {
+  mix: 'Swipe through your clothes layer by layer. Lock what you love, shuffle the rest.',
+  ideas: 'Generated from your wardrobe, scored on color, style and season.',
+  planner: 'Plan the week ahead and see what you wore.',
+  pack: 'The fewest pieces that give you a different outfit every day.',
+};
+
+
+export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn, planner, view, setView }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
   const [seed, setSeed] = useState(1);
-  const [view, setView] = useState<'ideas' | 'make' | 'pack'>('ideas');
 
   const extra = useMemo(() => wishlist.filter((w) => !owned.has(w.id)), [wishlist, owned]);
   const pool = useMemo(() => (mixWishlist ? [...wardrobe, ...extra] : wardrobe), [wardrobe, extra, mixWishlist]);
@@ -44,7 +55,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
     <div>
       <PageHead
         title="Outfits"
-        sub={view === 'pack' ? 'The fewest pieces that give you a different outfit every day.' : view === 'make' ? 'Put an outfit together yourself and see how it scores.' : 'Generated from your wardrobe, scored on color, style and season.'}
+        sub={SUBS[view]}
       >
         {view === 'ideas' && (
           <button className="btn primary" onClick={() => setSeed((s) => s + 1)}>
@@ -53,22 +64,27 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
         )}
       </PageHead>
 
-      <div className="seg shop-seg">
-        <button className={view === 'ideas' ? 'on' : ''} onClick={() => setView('ideas')}>
-          Ideas
-        </button>
-        <button className={view === 'make' ? 'on' : ''} onClick={() => setView('make')}>
-          Make your own
-        </button>
-        <button className={view === 'pack' ? 'on' : ''} onClick={() => setView('pack')}>
-          Pack for a trip
-        </button>
+      <div className="seg shop-seg scroll-seg" role="tablist">
+        {(
+          [
+            ['mix', 'Mix & match'],
+            ['ideas', 'Ideas'],
+            ['planner', 'Planner'],
+            ['pack', 'Pack'],
+          ] as [OutfitsView, string][]
+        ).map(([v, label]) => (
+          <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
+            {label}
+          </button>
+        ))}
       </div>
 
       {view === 'pack' ? (
         <PackPlanner wardrobe={wardrobe} onOpen={onOpen} onTryOn={onTryOn} />
-      ) : view === 'make' ? (
-        <OutfitMaker wardrobe={wardrobe} extra={extra} owned={owned} savedKeys={savedKeys} onSave={onSave} onTryOn={onTryOn} onOpen={onOpen} />
+      ) : view === 'mix' ? (
+        <MixMatch wardrobe={[...wardrobe, ...(mixWishlist ? extra : [])]} owned={owned} savedKeys={savedKeys} onSave={onSave} onTryOn={onTryOn} />
+      ) : view === 'planner' ? (
+        planner
       ) : (
       <>
 

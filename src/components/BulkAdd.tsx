@@ -43,7 +43,7 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
       const prepared: Row[] = [];
       for (const f of files.slice(0, 24)) {
         try {
-          const { dataUrl, color } = await processPhoto(f);
+          const { dataUrl, color } = await processPhoto(f, 420, { cutout: true });
           prepared.push({ key: uid('row'), image: dataUrl, color, shape: 'tee', name: '', styles: DEFAULT_STYLES.tee, seasons: [...SEASONS], brand: '', status: autoFill ? 'reading' : 'ready', touched: false });
         } catch {
           /* skip unreadable files */

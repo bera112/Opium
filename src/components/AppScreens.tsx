@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { findPlace, weatherAvailable, type Place } from '../lib/weather';
 import type { State } from '../lib/store';
 import { IS_ARTIFACT } from '../lib/platform';
 import { IS_NATIVE } from '../lib/native';
@@ -120,13 +121,14 @@ export function Welcome({ onDone }: { onDone: (start: 'own' | 'sample') => void 
 interface SettingsProps {
   state: State;
   onTheme: (t: 'system' | 'light' | 'dark') => void;
+  onPlace: (p: Place | undefined) => void;
   onConsent: (v: 'granted' | 'denied') => void;
   onBackup: () => void;
   onDeleteAll: () => void;
   onShowWelcome: () => void;
 }
 
-export function Settings({ state, onTheme, onConsent, onBackup, onDeleteAll, onShowWelcome }: SettingsProps) {
+export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome }: SettingsProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const theme = state.theme ?? 'system';
   return (
@@ -143,6 +145,8 @@ export function Settings({ state, onTheme, onConsent, onBackup, onDeleteAll, onS
           ))}
         </div>
       </section>
+
+      {weatherAvailable && <WeatherSetting place={state.weatherPlace} onPlace={onPlace} />}
 
       {!IS_ARTIFACT && (
         <section>
@@ -205,5 +209,61 @@ export function Settings({ state, onTheme, onConsent, onBackup, onDeleteAll, onS
         </p>
       </section>
     </div>
+  );
+}
+
+function WeatherSetting({ place, onPlace }: { place?: Place; onPlace: (p: Place | undefined) => void }) {
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [error, setError] = useState<string>();
+  async function search(e: React.FormEvent) {
+    e.preventDefault();
+    if (!q.trim()) return;
+    setError(undefined);
+    try {
+      const r = await findPlace(q.trim());
+      setResults(r);
+      if (!r.length) setError('No place found with that name.');
+    } catch {
+      setError('Couldn’t look that up. Check your connection.');
+    }
+  }
+  return (
+    <section>
+      <h3>Weather</h3>
+      {place ? (
+        <p className="place-now">
+          Outfits follow the weather in <b>{place.name}</b>.{' '}
+          <button className="link small" onClick={() => onPlace(undefined)}>
+            Remove
+          </button>
+        </p>
+      ) : (
+        <p className="muted tiny">Add your city and today’s outfit takes the forecast into account. Only the city is used, never your location.</p>
+      )}
+      <form className="place-form" onSubmit={search}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={place ? 'Change city' : 'City, e.g. Istanbul'} aria-label="City" />
+        <button className="btn ghost small">Search</button>
+      </form>
+      {error && <p className="error">{error}</p>}
+      {results && results.length > 0 && (
+        <ul className="place-results">
+          {results.map((r) => (
+            <li key={`${r.lat},${r.lon}`}>
+              <button
+                className="link"
+                onClick={() => {
+                  onPlace(r);
+                  setResults(null);
+                  setQ('');
+                }}
+              >
+                {r.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

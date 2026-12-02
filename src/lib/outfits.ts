@@ -253,15 +253,27 @@ const DAY = 24 * 3600 * 1000;
  * Today's outfit: a strong, seasonal look that favours pieces you haven't worn lately.
  * Stable for the whole day; `offset` gives another option.
  */
-export function todaysOutfit(wardrobe: Item[], offset = 0): ScoredOutfit | undefined {
-  const seed = Number(dayKey().replace(/-/g, '')) + offset * 7919;
-  let pool = generateOutfits(wardrobe, { season: currentSeason(), seed, limit: 10 });
+export function todaysOutfit(
+  wardrobe: Item[],
+  offset = 0,
+  weather?: { season: Season; needsLayer: boolean; wet: boolean },
+  day = dayKey(),
+): ScoredOutfit | undefined {
+  const seed = Number(day.replace(/-/g, '')) + offset * 7919;
+  const season = weather?.season ?? currentSeason();
+  let pool = generateOutfits(wardrobe, { season, seed, limit: 10 });
   if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 10 });
   const now = Date.now();
   const rank = (o: ScoredOutfit) => {
     const worn = o.items.reduce((s, i) => s + (i.worn ?? 0), 0) / o.items.length;
     const recent = o.items.filter((i) => i.lastWorn && now - i.lastWorn < 3 * DAY).length;
-    return o.score - 0.03 * worn - 0.08 * recent;
+    const layered = o.items.some((i) => i.category === 'outerwear');
+    // Weather: a layer when it's cool or wet, none when it's hot; no suede-and-shorts in the rain.
+    let w = 0;
+    if (weather?.needsLayer) w += layered ? 0.08 : -0.1;
+    if (weather && !weather.needsLayer && weather.season === 'summer' && layered) w -= 0.1;
+    if (weather?.wet && o.items.some((i) => i.shape === 'shorts' || i.shape === 'dressShoes')) w -= 0.05;
+    return o.score - 0.03 * worn - 0.08 * recent + w;
   };
   return pool.sort((a, b) => rank(b) - rank(a))[0];
 }

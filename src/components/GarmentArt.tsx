@@ -113,8 +113,8 @@ export function GarmentSvg({ shape, color, size = '100%' }: { shape: Shape; colo
 
 export function ItemArt({ item, className = '' }: { item: Item; className?: string }) {
   return (
-    <div className={`art ${className}`}>
-      {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : <GarmentSvg shape={item.shape} color={item.color} />}
+    <div className={`art ${className} ${item.image ? (item.image.startsWith('data:image/png') ? 'cut' : 'photo') : 'drawn'}`}>
+      {item.image ? <img src={item.image} alt={item.name} loading="lazy" draggable={false} /> : <GarmentSvg shape={item.shape} color={item.color} />}
     </div>
   );
 }

@@ -26,6 +26,10 @@ export interface State {
   aiConsent?: 'granted' | 'denied';
   theme?: 'system' | 'light' | 'dark';
   welcomed?: boolean;
+  /** Outfits planned for upcoming days: day (YYYY-MM-DD) -> item ids. */
+  plans?: Record<string, string[]>;
+  /** City for weather-aware outfits (app only; the artifact can't reach weather services). */
+  weatherPlace?: { name: string; lat: number; lon: number };
 }
 
 /** Adds pieces to a day's entry in the wear log (one entry per day). */
@@ -56,7 +60,8 @@ export type Action =
   | { type: 'restoreItem'; item: Item; index: number }
   | { type: 'hideSampleNotice' }
   | { type: 'setAway'; ids: string[]; away: boolean }
-  | { type: 'prefs'; prefs: Partial<Pick<State, 'aiConsent' | 'theme' | 'welcomed'>> }
+  | { type: 'prefs'; prefs: Partial<Pick<State, 'aiConsent' | 'theme' | 'welcomed' | 'weatherPlace'>> }
+  | { type: 'plan'; day: string; itemIds: string[] | null }
   | { type: 'findsChecked' }
   | { type: 'findsViewed' }
   | { type: 'findDismiss'; id: string }
@@ -131,6 +136,12 @@ export function reducer(state: State, action: Action): State {
     }
     case 'prefs':
       return { ...state, ...action.prefs };
+    case 'plan': {
+      const plans = { ...(state.plans ?? {}) };
+      if (action.itemIds?.length) plans[action.day] = action.itemIds;
+      else delete plans[action.day];
+      return { ...state, plans };
+    }
     case 'setAway': {
       const ids = new Set(action.ids);
       return { ...state, wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, away: action.away || undefined } : i)) };

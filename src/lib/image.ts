@@ -1,7 +1,8 @@
 import { hexToHsl, rgbToHex } from './colors';
+import { cutOut } from './cutout';
 
 /** Resize a photo for storage and estimate the garment's main color. */
-export async function processPhoto(file: File, max = 480): Promise<{ dataUrl: string; color: string }> {
+export async function processPhoto(file: File, max = 480, opts: { cutout?: boolean } = {}): Promise<{ dataUrl: string; color: string; cutout?: boolean }> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -14,7 +15,17 @@ export async function processPhoto(file: File, max = 480): Promise<{ dataUrl: st
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    if (opts.cutout) {
+      // Clothing photos: remove a plain background so the piece sits cleanly on its tile.
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const cut = cutOut(canvas);
+      if (cut) {
+        const color = dominantColor(cut.getContext('2d')!, cut.width, cut.height, true);
+        return { dataUrl: cut.toDataURL('image/png'), color, cutout: true };
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -24,19 +35,20 @@ export async function processPhoto(file: File, max = 480): Promise<{ dataUrl: st
   }
 }
 
-function dominantColor(ctx: CanvasRenderingContext2D, w: number, h: number): string {
+function dominantColor(ctx: CanvasRenderingContext2D, w: number, h: number, whole = false): string {
   // Look at the central area, where the garment usually is, and skip
   // background-looking pixels (very light, near-white studio backdrops).
-  const x0 = Math.floor(w * 0.25);
-  const y0 = Math.floor(h * 0.25);
-  const cw = Math.max(1, Math.floor(w * 0.5));
-  const ch = Math.max(1, Math.floor(h * 0.5));
+  const x0 = whole ? 0 : Math.floor(w * 0.25);
+  const y0 = whole ? 0 : Math.floor(h * 0.25);
+  const cw = whole ? w : Math.max(1, Math.floor(w * 0.5));
+  const ch = whole ? h : Math.max(1, Math.floor(h * 0.5));
   const { data } = ctx.getImageData(x0, y0, cw, ch);
   const buckets = new Map<string, { r: number; g: number; b: number; n: number }>();
   for (let i = 0; i < data.length; i += 16) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
+    if (data[i + 3] < 128) continue; // transparent (cut-out background)
     if (r > 238 && g > 238 && b > 238) continue;
     const k = `${r >> 5},${g >> 5},${b >> 5}`;
     const e = buckets.get(k) ?? { r: 0, g: 0, b: 0, n: 0 };

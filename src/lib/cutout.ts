@@ -1,0 +1,101 @@
+/**
+ * Background removal for clothing photos, done on the device.
+ * Flood-fills from the image border through similar colors (a plain wall, a bed, a
+ * studio backdrop) and makes it transparent. Busy backgrounds can't be separated
+ * this way; then it returns null and the photo is kept as it is.
+ */
+
+/** True when the image already has a transparent border (it's a cut-out). */
+function alreadyCut(data: Uint8ClampedArray, w: number, h: number): boolean {
+  const corners = [0, w - 1, (h - 1) * w, h * w - 1];
+  return corners.every((i) => data[i * 4 + 3] < 16);
+}
+
+export function cropToContent(src: HTMLCanvasElement, pad = 0): HTMLCanvasElement {
+  const g = src.getContext('2d')!;
+  const { data, width, height } = g.getImageData(0, 0, src.width, src.height);
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if (data[(y * width + x) * 4 + 3] > 24) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  if (x1 < 0) return src;
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const out = document.createElement('canvas');
+  out.width = w + pad * 2;
+  out.height = h + pad * 2;
+  out.getContext('2d')!.drawImage(src, x0, y0, w, h, pad, pad, w, h);
+  return out;
+}
+
+/** Removes a plain background from a canvas, in place. Returns the cropped cut-out, or null. */
+export function cutOut(c: HTMLCanvasElement): HTMLCanvasElement | null {
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  let px: ImageData;
+  try {
+    px = g.getImageData(0, 0, c.width, c.height);
+  } catch {
+    return null; // cross-origin image without CORS
+  }
+  const { data, width: w, height: h } = px;
+  if (alreadyCut(data, w, h)) return cropToContent(c);
+
+  const bg = new Uint8Array(w * h);
+  const queue: number[] = [];
+  const near = (i: number, r: number, gg: number, b: number) => {
+    const dr = data[i * 4] - r;
+    const dg = data[i * 4 + 1] - gg;
+    const db = data[i * 4 + 2] - b;
+    return dr * dr + dg * dg + db * db < 30 * 30;
+  };
+  const seed = (i: number) => {
+    if (!bg[i]) {
+      bg[i] = 1;
+      queue.push(i);
+    }
+  };
+  for (let x = 0; x < w; x++) {
+    seed(x);
+    seed((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    seed(y * w);
+    seed(y * w + w - 1);
+  }
+  while (queue.length) {
+    const i = queue.pop()!;
+    const r = data[i * 4];
+    const gg = data[i * 4 + 1];
+    const b = data[i * 4 + 2];
+    const x = i % w;
+    const y = (i - x) / w;
+    const nbrs = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+    for (const n of nbrs) if (n >= 0 && !bg[n] && near(n, r, gg, b)) seed(n);
+  }
+  let kept = 0;
+  for (let i = 0; i < w * h; i++) if (!bg[i]) kept++;
+  const share = kept / (w * h);
+  if (share < 0.08 || share > 0.85) return null;
+
+  // Soften the edge: pixels next to the background get partial transparency.
+  for (let i = 0; i < w * h; i++) {
+    if (bg[i]) {
+      data[i * 4 + 3] = 0;
+      continue;
+    }
+    const x = i % w;
+    const y = (i - x) / w;
+    const edge = (x > 0 && bg[i - 1]) || (x < w - 1 && bg[i + 1]) || (y > 0 && bg[i - w]) || (y < h - 1 && bg[i + w]);
+    if (edge) data[i * 4 + 3] = 150;
+  }
+  g.putImageData(px, 0, 0);
+  return cropToContent(c);
+}

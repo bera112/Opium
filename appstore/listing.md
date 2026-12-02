@@ -33,10 +33,10 @@ Hosted with the web app (see `docs/APP_STORE.md`, step 2). Replace the domain wi
 > Hanger turns the clothes you already own into outfits you'll actually wear.
 >
 > ADD YOUR WARDROBE IN MINUTES
-> Snap a photo or add a whole batch at once. Hanger reads each photo and fills in the type, name, color, style and seasons for you to check. Or pick a type and color by hand: no photos needed.
+> Snap a photo or add a whole batch at once. Backgrounds are removed automatically, and Hanger reads each photo and fills in the type, name, color, style and seasons for you to check. Or pick a type and color by hand: no photos needed.
 >
 > A NEW OUTFIT EVERY DAY
-> "What to wear today" picks a strong, seasonal look from your closet and favours pieces you haven't worn in a while. Every outfit is scored on color harmony, style and season, with a short reason why it works. Shuffle for more, build around one piece, or put a look together yourself and watch the score change.
+> "Today's outfit" picks a strong look from your closet for today's weather and favours pieces you haven't worn in a while. Plan the week ahead on a calendar and look back at what you wore. Every outfit is scored on color harmony, style and season, with a short reason why it works. Mix & match lets you swipe through each layer, lock the pieces you love and shuffle the rest.
 >
 > TRY IT ON FIRST
 > See any outfit on an adjustable avatar, or on a full-body photo of you. The try-on runs on your phone, and your photo never leaves it.
@@ -70,10 +70,10 @@ wardrobe,outfit,closet,stylist,fashion,clothes,style,planner,try on,packing,caps
 
 In `appstore/screenshots/`, already at Apple's required sizes:
 
-- iPhone 6.9" (1320 × 2868): `iphone-1-today.png` … `iphone-6-pack.png`
-- iPad 13" (2064 × 2752): `ipad-1-today.png` … `ipad-6-pack.png`
+- iPhone 6.9" (1320 × 2868): `iphone-1-today.png` … `iphone-6-planner.png`
+- iPad 13" (2064 × 2752): `ipad-1-today.png` … `ipad-6-planner.png`
 
-Upload them in this order. Regenerate after UI changes with `node scripts/screenshots.cjs` (see the script header). The stylist answer shown in screenshot 4 is sample content.
+Upload them in this order. Regenerate after UI changes with `node scripts/screenshots.cjs` (see the script header). The stylist answer (screenshot 4) and the weather (screenshot 1) are sample content.
 
 ## App Privacy (the "nutrition label")
 
@@ -111,8 +111,9 @@ Free, all countries (or as you prefer). No in-app purchases.
 > Hanger needs no account. On first launch, choose "Explore with a sample closet" to start with 16 sample pieces.
 >
 > Things to try:
-> 1. Wardrobe tab: "What to wear" shows today's outfit. Tap "Try on" to see it on the avatar.
-> 2. Outfits tab: generated outfits, "Make your own", and "Pack for a trip".
+> 1. Closet tab: "Today's outfit" (Settings → Weather adds a city for weather-aware picks). Tap "Try on" to see it on the avatar.
+> 2. Outfits tab: Mix & match (swipe each row, Shuffle), Ideas, Planner (calendar) and Pack.
+> The "+" in the tab bar adds clothes.
 > 3. Stylist tab: ask a question in "Ask the stylist". The first time, Hanger asks permission before sending your clothing list to Anthropic (Claude). Tapping "Not now" keeps everything on the device.
 > 4. Shop tab: each idea shows how many outfits it would add to your wardrobe. "Search stores" opens a web search; Hanger sells nothing.
 > 5. Settings (gear, top right): theme, AI on/off, back up, delete all data, privacy policy.

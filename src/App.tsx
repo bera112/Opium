@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import type { Category, Item, Style } from './types';
 import { CATALOG } from './lib/data';
 import { EMPTY, STARTER, uid, useStore } from './lib/store';
@@ -8,7 +8,9 @@ import { ItemDetail } from './components/ItemDetail';
 import { Wardrobe } from './views/Wardrobe';
 import { Shop } from './views/Shop';
 import { Outfits } from './views/Outfits';
-import { Lookbook } from './views/Lookbook';
+import { Planner } from './components/Planner';
+import { AddSheet } from './components/AddSheet';
+import type { OutfitsView } from './views/Outfits';
 import { Stylist } from './views/Stylist';
 import { TryOn } from './components/TryOn';
 import { BulkAdd } from './components/BulkAdd';
@@ -25,15 +27,14 @@ import { hasAiConsent, registerConsentAsker, setConsentState } from './lib/conse
 import { hideSplash, syncStatusBar, tap } from './lib/native';
 import { IS_ARTIFACT } from './lib/platform';
 
-type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
-type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | null;
+type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits';
+type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | { kind: 'add' } | null;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'wardrobe', label: 'Wardrobe', icon: 'hanger' },
-  { id: 'stylist', label: 'Stylist', icon: 'wand' },
-  { id: 'shop', label: 'Shop', icon: 'bag' },
+  { id: 'wardrobe', label: 'Closet', icon: 'hanger' },
   { id: 'outfits', label: 'Outfits', icon: 'layers' },
-  { id: 'lookbook', label: 'Lookbook', icon: 'book' },
+  { id: 'shop', label: 'Shop', icon: 'bag' },
+  { id: 'stylist', label: 'Stylist', icon: 'wand' },
 ];
 
 export default function App() {
@@ -51,6 +52,7 @@ export default function App() {
   const [restoring, setRestoring] = useState<State | null>(null);
   const [consentAsk, setConsentAsk] = useState<((ok: boolean) => void) | null>(null);
   const [welcome, setWelcome] = useState(false);
+  const [outfitsView, setOutfitsView] = useState<OutfitsView>('mix');
 
   // ---------- App shell: consent, theme, status bar, splash, first launch ----------
   useEffect(() => setConsentState(state.aiConsent), [state.aiConsent]);
@@ -185,13 +187,21 @@ export default function App() {
           <span className="logo">Hanger</span>
         </div>
         <nav className="tabs">
-          {TABS.map((t) => (
-            <button key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>
-              <Icon name={t.icon} size={19} />
-              {t.label}
-              {t.id === 'lookbook' && state.outfits.length > 0 && <span className="count">{state.outfits.length}</span>}
-              {t.id === 'shop' && liveNew > 0 && <span className="count">{liveNew}</span>}
-            </button>
+          {TABS.map((t, n) => (
+            <Fragment key={t.id}>
+              {n === 2 && (
+                <button className="tab add-tab" onClick={() => setModal({ kind: 'add' })} aria-label="Add clothes">
+                  <span className="add-dot">
+                    <Icon name="plus" size={22} />
+                  </span>
+                </button>
+              )}
+              <button className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+                <Icon name={t.icon} size={19} />
+                {t.label}
+                {t.id === 'shop' && liveNew > 0 && <span className="count">{liveNew}</span>}
+              </button>
+            </Fragment>
           ))}
         </nav>
         <button className="gear" onClick={() => setModal({ kind: 'settings' })} aria-label="Settings">
@@ -228,6 +238,9 @@ export default function App() {
             onTryOn={tryOn}
             onHideSample={() => dispatch({ type: 'hideSampleNotice' })}
             onBulk={(files) => setModal({ kind: 'bulk', files })}
+            plannedToday={(state.plans?.[dayKey()] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
+            weatherPlace={state.weatherPlace}
+            onSetupWeather={() => setModal({ kind: 'settings' })}
             onAllBack={() => {
               dispatch({ type: 'setAway', ids: state.wardrobe.map((i) => i.id), away: false });
               flash('Everything is back in the closet');
@@ -330,26 +343,37 @@ export default function App() {
             onSave={saveOutfit}
             onOpen={open}
             onTryOn={tryOn}
-          />
-        )}
-        {tab === 'lookbook' && (
-          <Lookbook
-            outfits={state.outfits}
-            wearLog={state.wearLog ?? []}
-            resolve={(id) => lookup.get(id)}
-            owned={owned}
-            onOpen={open}
-            onWear={(id) => dispatch({ type: 'wearOutfit', id })}
-            onRemove={(id) => {
-              const before = state.outfits;
-              dispatch({ type: 'removeOutfit', id });
-              flash('Outfit removed', () => {
-                dispatch({ type: 'replace', state: { ...state, outfits: before } });
-                setToast(null);
-              });
-            }}
-            onTryOn={tryOn}
-            onBrowse={() => setTab('outfits')}
+            view={outfitsView}
+            setView={setOutfitsView}
+            planner={
+              <Planner
+                wardrobe={available}
+                outfits={state.outfits}
+                wearLog={state.wearLog ?? []}
+                plans={state.plans ?? {}}
+                owned={owned}
+                resolve={(id) => lookup.get(id)}
+                onPlan={(day, itemIds) => {
+                  dispatch({ type: 'plan', day, itemIds });
+                  if (itemIds) flash('Planned');
+                }}
+                onWear={(ids) => {
+                  dispatch({ type: 'wearItems', ids, day: dayKey() });
+                  flash('Logged. Enjoy the outfit');
+                }}
+                onOpen={open}
+                onTryOn={tryOn}
+                onWearOutfit={(id) => dispatch({ type: 'wearOutfit', id })}
+                onRemoveOutfit={(id) => {
+                  const before = state.outfits;
+                  dispatch({ type: 'removeOutfit', id });
+                  flash('Outfit removed', () => {
+                    dispatch({ type: 'replace', state: { ...state, outfits: before } });
+                    setToast(null);
+                  });
+                }}
+              />
+            }
           />
         )}
       </main>
@@ -382,6 +406,7 @@ export default function App() {
             onBuildAround={(item) => {
               setLock([item]);
               setTab('outfits');
+              setOutfitsView('ideas');
               close();
             }}
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
@@ -444,11 +469,22 @@ export default function App() {
         </Modal>
       )}
 
+      {modal?.kind === 'add' && (
+        <Modal onClose={close}>
+          <AddSheet
+            onPhotos={(files) => setModal({ kind: 'bulk', files })}
+            onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
+            onFind={() => setModal({ kind: 'form', mode: 'find' })}
+          />
+        </Modal>
+      )}
+
       {modal?.kind === 'settings' && (
         <Modal onClose={close}>
           <Settings
             state={state}
             onTheme={(theme) => dispatch({ type: 'prefs', prefs: { theme } })}
+            onPlace={(weatherPlace) => dispatch({ type: 'prefs', prefs: { weatherPlace } })}
             onConsent={(aiConsent) => dispatch({ type: 'prefs', prefs: { aiConsent } })}
             onBackup={async () => {
               if ((await exportBackup(state)) === 'saved') flash('Backup saved');

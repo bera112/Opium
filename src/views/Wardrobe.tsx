@@ -9,6 +9,7 @@ import { PageHead } from '../components/PageHead';
 import type { CloudStatus } from '../lib/cloud';
 import { TodayCard } from '../components/TodayCard';
 import { WardrobeStats } from '../components/WardrobeStats';
+import type { Place } from '../lib/weather';
 import { STARTER_WARDROBE } from '../lib/data';
 
 interface Props {
@@ -26,6 +27,9 @@ interface Props {
   onHideSample: () => void;
   onBulk: (files: File[]) => void;
   onAllBack: () => void;
+  plannedToday?: Item[];
+  weatherPlace?: Place;
+  onSetupWeather: () => void;
   onBackup: () => void;
   onRestore: (file: File) => void;
   restorePending?: { count: number; confirm: () => void; cancel: () => void };
@@ -34,7 +38,7 @@ interface Props {
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onAllBack, onBackup, onRestore, restorePending }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onAllBack, plannedToday, weatherPlace, onSetupWeather, onBackup, onRestore, restorePending }: Props) {
   const away = wardrobe.filter((i) => i.away);
   const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
   const [q, setQ] = useState('');
@@ -76,7 +80,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
   if (!wardrobe.length) {
     return (
       <div className="empty-state">
-        <h2>Your wardrobe is empty</h2>
+        <h2>Your closet is empty</h2>
         <p>Add the clothes you own. Snap a photo or pick a type and color, and Hanger builds outfits from them and tells you which new pieces are worth buying.</p>
         <div className="actions center">
           <button className="btn primary" onClick={onAdd}>
@@ -97,7 +101,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
   return (
     <div>
       <PageHead
-        title="Wardrobe"
+        title="Closet"
         sub={
           <>
             {wardrobe.length} pieces that make <b>{insights.outfits.toLocaleString()}</b> great outfits
@@ -132,7 +136,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         </div>
       )}
 
-      <TodayCard wardrobe={wardrobe.filter((i) => !i.away)} wornToday={wornToday} onWear={onWear} onTryOn={onTryOn} onOpen={onOpen} />
+      <TodayCard planned={plannedToday} place={weatherPlace} onSetupWeather={onSetupWeather} wardrobe={wardrobe.filter((i) => !i.away)} wornToday={wornToday} onWear={onWear} onTryOn={onTryOn} onOpen={onOpen} />
 
       {(insights.mvp || insights.gaps.length > 0 || insights.idle.length > 0) && (
         <section className="insights">

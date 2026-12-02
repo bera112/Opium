@@ -71,7 +71,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
     if (!file) return;
     setBusy(true);
     try {
-      const { dataUrl, color: detected } = await processPhoto(file);
+      const { dataUrl, color: detected } = await processPhoto(file, 420, { cutout: true });
       setImage(dataUrl);
       setColor(detected);
       if (autoFill) void readPhoto(dataUrl);

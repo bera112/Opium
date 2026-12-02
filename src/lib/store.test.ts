@@ -68,3 +68,16 @@ describe('in the wash & duplicates', () => {
     expect(similarOwned(pinkTee, STARTER.wardrobe)).toHaveLength(0);
   });
 });
+
+import { dressFor } from './weather';
+
+describe('weather-aware outfit', () => {
+  it('adds a layer on a cold rainy day and skips it on a hot one', () => {
+    const cold = dressFor({ high: 9, low: 4, code: 61, rainChance: 90, label: 'Rain' });
+    expect(cold.needsLayer && cold.wet).toBe(true);
+    expect(todaysOutfit(STARTER.wardrobe, 0, cold)!.items.some((i) => i.category === 'outerwear')).toBe(true);
+    const hot = dressFor({ high: 31, low: 24, code: 0, rainChance: 0, label: 'Clear' });
+    expect(hot.season).toBe('summer');
+    expect(todaysOutfit(STARTER.wardrobe, 0, hot)!.items.some((i) => i.category === 'outerwear')).toBe(false);
+  });
+});
