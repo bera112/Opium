@@ -22,6 +22,11 @@ export interface Item {
   /** Shop-only fields */
   store?: string;
   price?: number;
+  /** ISO currency code; USD when missing. */
+  currency?: string;
+  /** Live web finds: why it was picked, and when. */
+  why?: string;
+  foundAt?: number;
   url?: string;
   /** Photo: a data URL (your own upload) or an https URL (stock / store photo). */
   image?: string;
@@ -86,6 +91,16 @@ export interface StyleProfile {
   tips: string[];
   source: 'ai' | 'device';
   createdAt: number;
+}
+
+export interface FindsSettings {
+  /** Look for new finds automatically. */
+  enabled: boolean;
+  every: 'day' | '3days' | 'week';
+  notify: boolean;
+  maxPrice?: number;
+  currency: string;
+  region?: string;
 }
 
 export interface BodyProfile {

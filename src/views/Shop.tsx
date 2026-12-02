@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { price, total } from '../lib/money';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
@@ -17,11 +18,15 @@ interface Props {
   onOpen: (item: Item) => void;
   onAddFind: () => void;
   onToggleWish: (item: Item) => void;
+  view: 'catalog' | 'live';
+  setView: (v: 'catalog' | 'live') => void;
+  liveNew: number;
+  live: ReactNode;
 }
 
 type Sort = 'match' | 'low' | 'high';
 
-export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onAddFind, onToggleWish }: Props) {
+export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onAddFind, onToggleWish, view, setView, liveNew, live }: Props) {
   const [sort, setSort] = useState<Sort>('match');
   const [onlyWish, setOnlyWish] = useState(false);
   const [q, setQ] = useState('');
@@ -57,16 +62,33 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
       return sb.rel * w(b) - sa.rel * w(a) || sb.partners - sa.partners;
     });
 
-  const wishTotal = wishlist.filter((w) => !owned.has(w.id)).reduce((s, i) => s + (i.price ?? 0), 0);
+  const wishTotal = total(wishlist.filter((w) => !owned.has(w.id)));
   const topPick = sort === 'match' && !onlyWish && !q ? shown[0] : undefined;
 
   return (
     <div>
-      <PageHead title="Shop" sub="Ranked by how well each piece works with what you own.">
+      <PageHead
+        title="Shop"
+        sub={view === 'live' ? 'New pieces from around the web, picked for your style.' : 'Ranked by how well each piece works with what you own.'}
+      >
         <button className="btn primary" onClick={onAddFind}>
           <Icon name="plus" size={16} /> Add a find
         </button>
       </PageHead>
+
+      <div className="seg shop-seg">
+        <button className={view === 'catalog' ? 'on' : ''} onClick={() => setView('catalog')}>
+          Catalog
+        </button>
+        <button className={view === 'live' ? 'on' : ''} onClick={() => setView('live')}>
+          Live finds {liveNew > 0 && <span className="count">{liveNew}</span>}
+        </button>
+      </div>
+
+      {view === 'live' ? (
+        live
+      ) : (
+      <>
 
       <div className="toolbar">
         <div className="chips">
@@ -80,7 +102,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
           ))}
           <button className={`chip heart ${onlyWish ? 'on' : ''}`} onClick={() => setOnlyWish(!onlyWish)}>
             <Icon name="heart" size={14} filled={onlyWish} /> Wishlist {wished.size ? `${[...wished].filter((id) => !owned.has(id)).length}` : ''}
-            {onlyWish && wishTotal ? ` · $${wishTotal}` : ''}
+            {onlyWish && wishTotal ? ` · ${wishTotal}` : ''}
           </button>
         </div>
         <label className="search">
@@ -113,7 +135,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               <span className="name">{i.name}</span>
               <span className="sub">
                 {i.store}
-                {i.price != null && <b> · ${i.price}</b>}
+                {i.price != null && <b> · {price(i)}</b>}
               </span>
               <span className={`match ${!s.outfits ? 'lo' : s.rel >= 0.8 ? 'hi' : s.rel >= 0.45 ? 'mid' : 'lo'}`}>
                 {s.outfits ? `+${s.outfits} outfits · ${s.partners} pieces` : 'Hard to style yet'}
@@ -122,6 +144,8 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
           );
         })}
       </div>
+      </>
+      )}
     </div>
   );
 }

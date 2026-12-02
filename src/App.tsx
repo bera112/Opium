@@ -12,7 +12,9 @@ import { Lookbook } from './views/Lookbook';
 import { Stylist } from './views/Stylist';
 import { TryOn } from './components/TryOn';
 import { Icon, type IconName } from './components/Icon';
-import { getCapabilities, type Capabilities } from './lib/ai';
+import { fetchFinds, getCapabilities, NotConfigured, type Capabilities } from './lib/ai';
+import { LiveFinds } from './components/LiveFinds';
+import { notify } from './lib/notify';
 import { generateOutfits } from './lib/outfits';
 
 type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
@@ -33,7 +35,10 @@ export default function App() {
   const [lock, setLock] = useState<Item[]>([]);
   const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
   const [toast, setToast] = useState<string | null>(null);
-  const [caps, setCaps] = useState<Capabilities>({ stylist: false, tryon: false });
+  const [caps, setCaps] = useState<Capabilities>({ stylist: false, finds: false, tryon: false });
+  const [shopView, setShopView] = useState<'catalog' | 'live'>('catalog');
+  const [checking, setChecking] = useState(false);
+  const [findsError, setFindsError] = useState<string>();
   useEffect(() => {
     getCapabilities().then(setCaps);
   }, []);
@@ -42,19 +47,66 @@ export default function App() {
   const wished = useMemo(() => new Set(state.wishlist.map((i) => i.id)), [state.wishlist]);
   const lookup = useMemo(() => {
     const m = new Map<string, Item>();
-    for (const i of [...CATALOG, ...state.wishlist, ...state.wardrobe]) m.set(i.id, i);
+    for (const i of [...CATALOG, ...state.finds, ...state.wishlist, ...state.wardrobe]) m.set(i.id, i);
     return m;
-  }, [state.wardrobe, state.wishlist]);
+  }, [state.wardrobe, state.wishlist, state.finds]);
   const find = useCallback((id: string) => lookup.get(id), [lookup]);
   const tryCandidates = useMemo(() => {
     const seen = new Set<string>();
-    return [...state.wardrobe, ...state.wishlist, ...CATALOG].filter((i) => !seen.has(i.id) && seen.add(i.id));
-  }, [state.wardrobe, state.wishlist]);
+    return [...state.wardrobe, ...state.wishlist, ...state.finds, ...CATALOG].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  }, [state.wardrobe, state.wishlist, state.finds]);
   const tryOn = (items: Item[]) => {
     // A single piece: dress it with the best matching pieces you own.
     const full = items.length === 1 ? generateOutfits(state.wardrobe, { lock: items, limit: 1 })[0]?.items : undefined;
     setModal({ kind: 'tryon', items: full ?? items });
   };
+  // ---------- Live finds ----------
+  const checkFinds = useCallback(
+    async (auto = false) => {
+      if (checking) return;
+      setChecking(true);
+      setFindsError(undefined);
+      try {
+        const items = (
+          await fetchFinds({ wardrobe: state.wardrobe, style: state.style, settings: state.findsSettings, seen: state.findsSeen })
+        ).filter((f) => !state.wardrobe.some((w) => w.url && w.url === f.url));
+        dispatch(items.length ? { type: 'findsAdd', items } : { type: 'findsChecked' });
+        if (items.length) {
+          const title = `${items.length} new ${items.length === 1 ? 'find' : 'finds'} for you`;
+          const body = items.slice(0, 3).map((i) => i.name).join(', ');
+          if (state.findsSettings.notify) notify(title, body, () => (setTab('shop'), setShopView('live')));
+          if (!auto) flash(title);
+        } else if (!auto) flash('Nothing new right now. I’ll keep looking.');
+      } catch (e) {
+        if (!auto) setFindsError(e instanceof NotConfigured ? undefined : (e as Error).message);
+      } finally {
+        setChecking(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [checking, state.wardrobe, state.style, state.findsSettings, state.findsSeen],
+  );
+
+  // Check automatically when the app opens or comes back to the foreground, if it's due.
+  useEffect(() => {
+    const due = () => {
+      const s = state.findsSettings;
+      if (!caps.finds || !s.enabled || checking) return;
+      const every = { day: 1, '3days': 3, week: 7 }[s.every] * 24 * 3600 * 1000;
+      if (!state.findsCheckedAt || Date.now() - state.findsCheckedAt >= every) checkFinds(true);
+    };
+    due();
+    const onVis = () => document.visibilityState === 'visible' && due();
+    document.addEventListener('visibilitychange', onVis);
+    const timer = window.setInterval(due, 30 * 60 * 1000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.clearInterval(timer);
+    };
+  }, [caps.finds, state.findsSettings, state.findsCheckedAt, checking, checkFinds]);
+
+  const liveNew = state.finds.filter((f) => (f.foundAt ?? 0) > (state.findsViewedAt ?? 0)).length;
+
   const savedKeys = useMemo(() => new Set(state.outfits.map((o) => [...o.itemIds].sort().join('|'))), [state.outfits]);
 
   const flash = (msg: string) => {
@@ -92,6 +144,7 @@ export default function App() {
               <Icon name={t.icon} size={19} />
               {t.label}
               {t.id === 'lookbook' && state.outfits.length > 0 && <span className="count">{state.outfits.length}</span>}
+              {t.id === 'shop' && liveNew > 0 && <span className="count">{liveNew}</span>}
             </button>
           ))}
         </nav>
@@ -140,6 +193,29 @@ export default function App() {
             onOpen={open}
             onAddFind={() => setModal({ kind: 'form', mode: 'find' })}
             onToggleWish={toggleWish}
+            view={shopView}
+            setView={setShopView}
+            liveNew={liveNew}
+            live={
+              <LiveFinds
+                finds={state.finds.filter((f) => !owned.has(f.id))}
+                wardrobe={state.wardrobe}
+                settings={state.findsSettings}
+                available={caps.finds}
+                checkedAt={state.findsCheckedAt}
+                viewedAt={state.findsViewedAt}
+                checking={checking}
+                error={findsError}
+                wished={wished}
+                onCheck={() => checkFinds(false)}
+                onSettings={(settings) => dispatch({ type: 'findsSettings', settings })}
+                onViewed={() => dispatch({ type: 'findsViewed' })}
+                onOpen={open}
+                onToggleWish={toggleWish}
+                onTryOn={tryOn}
+                onDismiss={(id) => dispatch({ type: 'findDismiss', id })}
+              />
+            }
           />
         )}
         {tab === 'outfits' && (

@@ -1,3 +1,4 @@
+import { price, total } from '../lib/money';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Category, Item } from '../types';
 import { ItemArt } from './GarmentArt';
@@ -24,7 +25,7 @@ interface Props {
 
 export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, highlightId }: Props) {
   const toBuy = items.filter((i) => !owned.has(i.id));
-  const cost = toBuy.reduce((s, i) => s + (i.price ?? 0), 0);
+  const cost = total(toBuy);
   const has = (c: Category) => items.some((i) => i.category === c);
   const layout = [has('dress') ? 'dress' : 'sep', has('outerwear') ? 'outer' : 'noouter', has('accessory') ? 'acc' : 'noacc'].join('-');
   const pct = Math.round(score * 100);
@@ -39,7 +40,7 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
             title={item.name}
           >
             <ItemArt item={item} />
-            {!owned.has(item.id) && <span className="tag-buy">{item.price ? `$${item.price}` : 'Shop'}</span>}
+            {!owned.has(item.id) && <span className="tag-buy">{item.price ? price(item) : 'Shop'}</span>}
           </button>
         ))}
       </div>
@@ -51,7 +52,7 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
           <strong>{scoreLabel(score)}</strong>
           {toBuy.length > 0 && (
             <span className="buy-note">
-              {toBuy.length} to buy{cost ? ` · $${cost}` : ''}
+              {toBuy.length} to buy{cost ? ` · ${cost}` : ''}
             </span>
           )}
         </div>

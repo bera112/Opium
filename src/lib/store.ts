@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import type { BodyProfile, Item, SavedOutfit, StyleProfile } from '../types';
+import type { BodyProfile, FindsSettings, Item, SavedOutfit, StyleProfile } from '../types';
 import { STARTER_WARDROBE } from './data';
 
 export interface State {
@@ -9,6 +9,13 @@ export interface State {
   outfits: SavedOutfit[];
   body: BodyProfile;
   style?: StyleProfile;
+  /** Live web finds, newest first. */
+  finds: Item[];
+  findsSettings: FindsSettings;
+  /** Every product URL ever shown, so the shopper never repeats itself. */
+  findsSeen: string[];
+  findsCheckedAt?: number;
+  findsViewedAt?: number;
 }
 
 export type Action =
@@ -23,13 +30,19 @@ export type Action =
   | { type: 'wearOutfit'; id: string }
   | { type: 'replace'; state: State }
   | { type: 'body'; body: Partial<BodyProfile> }
-  | { type: 'style'; style: StyleProfile };
+  | { type: 'style'; style: StyleProfile }
+  | { type: 'findsAdd'; items: Item[] }
+  | { type: 'findsChecked' }
+  | { type: 'findsViewed' }
+  | { type: 'findDismiss'; id: string }
+  | { type: 'findsSettings'; settings: Partial<FindsSettings> };
 
 const KEY = 'opium.v1';
 
 const BODY: BodyProfile = { skin: '#c99a76', build: 'regular' };
-export const EMPTY: State = { wardrobe: [], wishlist: [], outfits: [], body: BODY };
-export const STARTER: State = { wardrobe: STARTER_WARDROBE, wishlist: [], outfits: [], body: BODY };
+const FINDS: FindsSettings = { enabled: true, every: 'day', notify: true, currency: 'USD' };
+export const EMPTY: State = { wardrobe: [], wishlist: [], outfits: [], body: BODY, finds: [], findsSettings: FINDS, findsSeen: [] };
+export const STARTER: State = { ...EMPTY, wardrobe: STARTER_WARDROBE };
 
 export function uid(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -71,6 +84,24 @@ export function reducer(state: State, action: Action): State {
       return { ...state, body: { ...state.body, ...action.body } };
     case 'style':
       return { ...state, style: action.style };
+    case 'findsAdd': {
+      const known = new Set(state.finds.map((f) => f.id));
+      const fresh = action.items.filter((i) => !known.has(i.id));
+      return {
+        ...state,
+        finds: [...fresh, ...state.finds].slice(0, 60),
+        findsSeen: [...state.findsSeen, ...fresh.map((f) => f.url!).filter(Boolean)].slice(-500),
+        findsCheckedAt: Date.now(),
+      };
+    }
+    case 'findsChecked':
+      return { ...state, findsCheckedAt: Date.now() };
+    case 'findsViewed':
+      return { ...state, findsViewedAt: Date.now() };
+    case 'findDismiss':
+      return { ...state, finds: state.finds.filter((f) => f.id !== action.id) };
+    case 'findsSettings':
+      return { ...state, findsSettings: { ...state.findsSettings, ...action.settings } };
   }
 }
 
@@ -78,7 +109,8 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const saved = { ...EMPTY, ...JSON.parse(raw) } as State;
+      const parsed = JSON.parse(raw);
+      const saved = { ...EMPTY, ...parsed, findsSettings: { ...EMPTY.findsSettings, ...parsed.findsSettings } } as State;
       // Older saves predate stock photos: pick them up for the starter pieces.
       const starter = new Map(STARTER_WARDROBE.map((i) => [i.id, i]));
       saved.wardrobe = saved.wardrobe.map((i) => (!i.image && starter.get(i.id)?.image ? { ...i, image: starter.get(i.id)!.image, imageCredit: starter.get(i.id)!.imageCredit } : i));

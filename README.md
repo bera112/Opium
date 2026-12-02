@@ -23,6 +23,11 @@ shop by showing how every new piece would work with the clothes you already own.
   AI stylist, photos of looks you love), then names your style, shows your palette, picks shop
   items for you, suggests outfits and tells you what else to look for. It works on-device out of
   the box; with a server key it uses Claude for a much richer read.
+- **Live finds** – in Shop → *Live finds*, the server searches the live web for new pieces that fit
+  your style, palette and wardrobe gaps (Claude with web search), within your budget and country.
+  It checks automatically (daily, every 3 days or weekly) whenever the app is open or comes back to
+  the foreground, never repeats a find, and sends you a notification when something new turns up.
+  Finds work like any shop item: match stats, outfits, try-on and wishlist.
 - **Virtual try-on** – "Try on" on any outfit, recommendation or shop item. It dresses a full-body
   photo of you (pose detection runs on your device with MediaPipe; the photo never leaves it) or an
   adjustable avatar, and you can swap pieces from your wardrobe, wishlist or the shop while trying
@@ -53,6 +58,7 @@ The app talks to two small serverless functions in `api/` (Vercel-style; also se
 | Feature | Env var | Notes |
 |---|---|---|
 | AI stylist | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with structured output (`server/stylist.ts`) |
+| Live finds | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with web search + web fetch (`server/finds.ts`) |
 | Photoreal try-on | `FASHN_API_KEY` | FASHN try-on API (`server/tryon.ts`); optional `FASHN_MODEL` |
 
 For local development put them in `.env.local`. Without keys everything still works: the stylist

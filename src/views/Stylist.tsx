@@ -1,3 +1,4 @@
+import { price } from '../lib/money';
 import { useEffect, useMemo, useState } from 'react';
 import type { Item, SavedOutfit, StyleProfile } from '../types';
 import { askStylist, NotConfigured } from '../lib/ai';
@@ -140,7 +141,7 @@ export function Stylist(p: Props) {
             <div>
               <b>{item.name}</b>
               <span className="sub">
-                {item.store} {item.price != null && `· $${item.price}`}
+                {item.store} {item.price != null && `· ${price(item)}`}
               </span>
               <p>{reason}</p>
               <div className="actions">

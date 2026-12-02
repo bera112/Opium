@@ -1,3 +1,4 @@
+import { price } from '../lib/money';
 import { useMemo, useState } from 'react';
 import type { Item } from '../types';
 import { SHAPES } from '../types';
@@ -42,7 +43,7 @@ export function ItemDetail(p: Props) {
         <div>
           <h2>{item.name}</h2>
           <p className="meta">
-            {item.price != null && <b>${item.price}</b>}
+            {item.price != null && <b>{price(item)}</b>}
             {item.store ?? item.brand ?? SHAPES[item.shape].label}
             <span className="dot" style={{ background: item.color }} />
             {colorName(item.color)}

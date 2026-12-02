@@ -1,3 +1,4 @@
+import { price, total } from '../lib/money';
 import { useEffect, useMemo, useState } from 'react';
 import type { BodyProfile, Category, Item } from '../types';
 import { CATEGORY_LABEL } from '../types';
@@ -129,7 +130,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
     }
   }
 
-  const cost = items.filter((i) => !owned.has(i.id)).reduce((s, i) => s + (i.price ?? 0), 0);
+  const cost = total(items.filter((i) => !owned.has(i.id)));
 
   return (
     <div className="tryon">
@@ -183,7 +184,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         {error && <p className="error">{error}</p>}
         {note && !error && <p className="muted tiny">{note}</p>}
 
-        <h3>Wearing {cost > 0 && <span className="buy-note">${cost} to buy</span>}</h3>
+        <h3>Wearing {cost && <span className="buy-note">{cost} to buy</span>}</h3>
         <div className="wearing">
           {SWAP_ORDER.map((c) => {
             const it = items.find((i) => i.category === c);
@@ -218,9 +219,9 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         {swapCat && (
           <div className="swap-strip">
             {swapOptions.map((o) => (
-              <button key={o.id} className={`strip-item ${items.some((i) => i.id === o.id) ? 'on' : ''}`} title={`${o.name}${owned.has(o.id) ? '' : o.price ? ` · $${o.price}` : ''}`} onClick={() => swap(o)}>
+              <button key={o.id} className={`strip-item ${items.some((i) => i.id === o.id) ? 'on' : ''}`} title={`${o.name}${owned.has(o.id) ? '' : o.price ? ` · ${price(o)}` : ''}`} onClick={() => swap(o)}>
                 <ItemArt item={o} className="mini" />
-                {!owned.has(o.id) && <span className="strip-price">{o.price ? `$${o.price}` : 'shop'}</span>}
+                {!owned.has(o.id) && <span className="strip-price">{o.price ? price(o) : 'shop'}</span>}
               </button>
             ))}
           </div>
