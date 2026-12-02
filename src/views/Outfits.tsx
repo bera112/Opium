@@ -6,7 +6,9 @@ import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
+import { shareOutfit } from '../lib/share';
 import { PackPlanner } from '../components/PackPlanner';
+import { OutfitMaker } from '../components/OutfitMaker';
 
 interface Props {
   wardrobe: Item[];
@@ -26,7 +28,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
   const [seed, setSeed] = useState(1);
-  const [view, setView] = useState<'ideas' | 'pack'>('ideas');
+  const [view, setView] = useState<'ideas' | 'make' | 'pack'>('ideas');
 
   const extra = useMemo(() => wishlist.filter((w) => !owned.has(w.id)), [wishlist, owned]);
   const pool = useMemo(() => (mixWishlist ? [...wardrobe, ...extra] : wardrobe), [wardrobe, extra, mixWishlist]);
@@ -42,7 +44,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
     <div>
       <PageHead
         title="Outfits"
-        sub={view === 'pack' ? 'The fewest pieces that give you a different outfit every day.' : 'Generated from your wardrobe, scored on color, style and season.'}
+        sub={view === 'pack' ? 'The fewest pieces that give you a different outfit every day.' : view === 'make' ? 'Put an outfit together yourself and see how it scores.' : 'Generated from your wardrobe, scored on color, style and season.'}
       >
         {view === 'ideas' && (
           <button className="btn primary" onClick={() => setSeed((s) => s + 1)}>
@@ -55,6 +57,9 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
         <button className={view === 'ideas' ? 'on' : ''} onClick={() => setView('ideas')}>
           Ideas
         </button>
+        <button className={view === 'make' ? 'on' : ''} onClick={() => setView('make')}>
+          Make your own
+        </button>
         <button className={view === 'pack' ? 'on' : ''} onClick={() => setView('pack')}>
           Pack for a trip
         </button>
@@ -62,6 +67,8 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
 
       {view === 'pack' ? (
         <PackPlanner wardrobe={wardrobe} onOpen={onOpen} onTryOn={onTryOn} />
+      ) : view === 'make' ? (
+        <OutfitMaker wardrobe={wardrobe} extra={extra} owned={owned} savedKeys={savedKeys} onSave={onSave} onTryOn={onTryOn} onOpen={onOpen} />
       ) : (
       <>
 
@@ -125,6 +132,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
               reasons={o.reasons}
               owned={owned}
               onItemClick={onOpen}
+              onShare={() => shareOutfit(o.items, o.score)}
               footer={
                 <div className="actions">
                   <button className="btn primary small" onClick={() => onTryOn(o.items)}>

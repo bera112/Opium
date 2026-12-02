@@ -9,6 +9,7 @@ import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
+import { StylistChat } from '../components/StylistChat';
 import { IS_ARTIFACT } from '../lib/platform';
 
 interface Props {
@@ -39,7 +40,9 @@ export function Stylist(p: Props) {
   // Show the last AI analysis if there is one; otherwise the live on-device profile.
   const profile = p.style?.source === 'ai' ? p.style : local;
 
-  useEffect(() => setError(undefined), [note, inspo]);
+  useEffect(() => {
+    setError(undefined);
+  }, [note, inspo]);
 
   async function analyze() {
     setBusy(true);
@@ -131,6 +134,18 @@ export function Stylist(p: Props) {
         </div>
       </section>
 
+      <StylistChat
+        wardrobe={wardrobe.filter((i) => !i.away)}
+        catalog={catalog.filter((c) => !owned.has(c.id))}
+        styleName={profile.styleName}
+        available={p.aiAvailable}
+        lookup={lookup}
+        wished={p.wished}
+        onOpen={p.onOpen}
+        onTryOn={p.onTryOn}
+        onSaveOutfit={p.onSaveOutfit}
+        onToggleWish={p.onToggleWish}
+      />
       <div className="section-head">
         <h3>Picked for you</h3>
       </div>

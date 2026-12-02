@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { Category, Item } from '../types';
 import { ItemArt } from './GarmentArt';
 import { scoreLabel } from '../lib/outfits';
+import { Icon } from './Icon';
 
 const AREA: Record<Category, string> = {
   outerwear: 'outer',
@@ -21,9 +22,10 @@ interface Props {
   onItemClick?: (item: Item) => void;
   footer?: ReactNode;
   highlightId?: string;
+  onShare?: () => void;
 }
 
-export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, highlightId }: Props) {
+export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, highlightId, onShare }: Props) {
   const toBuy = items.filter((i) => !owned.has(i.id));
   const cost = total(toBuy);
   const has = (c: Category) => items.some((i) => i.category === c);
@@ -50,6 +52,11 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
             {pct}
           </span>
           <strong>{scoreLabel(score)}</strong>
+          {onShare && (
+            <button className="share-btn" onClick={onShare} aria-label="Save as image" title="Save as image">
+              <Icon name="share" size={16} />
+            </button>
+          )}
           {toBuy.length > 0 && (
             <span className="buy-note">
               {toBuy.length} to buy{cost ? ` · ${cost}` : ''}

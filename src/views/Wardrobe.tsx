@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { Category, Item } from '../types';
-import { CATEGORIES, CATEGORY_LABEL } from '../types';
+import { CATEGORIES, CATEGORY_LABEL, SHAPES } from '../types';
+import { colorName } from '../lib/colors';
 import { GOOD, generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
 import type { CloudStatus } from '../lib/cloud';
 import { TodayCard } from '../components/TodayCard';
+import { WardrobeStats } from '../components/WardrobeStats';
 import { STARTER_WARDROBE } from '../lib/data';
 
 interface Props {
@@ -23,6 +25,7 @@ interface Props {
   onTryOn: (items: Item[]) => void;
   onHideSample: () => void;
   onBulk: (files: File[]) => void;
+  onAllBack: () => void;
   onBackup: () => void;
   onRestore: (file: File) => void;
   restorePending?: { count: number; confirm: () => void; cancel: () => void };
@@ -31,10 +34,12 @@ interface Props {
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onBackup, onRestore, restorePending }: Props) {
-  const [filter, setFilter] = useState<Category | 'all'>('all');
+export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onAllBack, onBackup, onRestore, restorePending }: Props) {
+  const away = wardrobe.filter((i) => i.away);
+  const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
   const [q, setQ] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showStats, setShowStats] = useState(false);
 
   const insights = useMemo(() => {
     const all = generateOutfits(wardrobe, { includeAccessories: false, diverse: false, limit: Infinity });
@@ -65,7 +70,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
   }, [wardrobe]);
 
   const shown = wardrobe.filter(
-    (i) => (filter === 'all' || i.category === filter) && (!q || `${i.name} ${i.brand ?? ''}`.toLowerCase().includes(q.toLowerCase())),
+    (i) => (filter === 'all' || (filter === 'away' ? i.away : i.category === filter)) && (!q || q.toLowerCase().split(/\s+/).every((w) => `${i.name} ${i.brand ?? ''} ${colorName(i.color)} ${SHAPES[i.shape].label} ${CATEGORY_LABEL[i.category]} ${i.styles.join(' ')}`.toLowerCase().includes(w))),
   );
 
   if (!wardrobe.length) {
@@ -127,7 +132,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         </div>
       )}
 
-      <TodayCard wardrobe={wardrobe} wornToday={wornToday} onWear={onWear} onTryOn={onTryOn} onOpen={onOpen} />
+      <TodayCard wardrobe={wardrobe.filter((i) => !i.away)} wornToday={wornToday} onWear={onWear} onTryOn={onTryOn} onOpen={onOpen} />
 
       {(insights.mvp || insights.gaps.length > 0 || insights.idle.length > 0) && (
         <section className="insights">
@@ -162,6 +167,13 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         </section>
       )}
 
+      <div className="stats-toggle">
+        <button className="link" onClick={() => setShowStats(!showStats)} aria-expanded={showStats}>
+          {showStats ? 'Hide wardrobe stats' : 'Show wardrobe stats'}
+        </button>
+      </div>
+      {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}
+
       <div className="toolbar">
         <div className="chips">
           <button className={`chip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
@@ -175,6 +187,16 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
               </button>
             ) : null;
           })}
+          {away.length > 0 && (
+            <button className={`chip ${filter === 'away' ? 'on' : ''}`} onClick={() => setFilter('away')}>
+              In the wash {away.length}
+            </button>
+          )}
+          {filter === 'away' && (
+            <button className="chip" onClick={() => (onAllBack(), setFilter('all'))}>
+              All clean
+            </button>
+          )}
         </div>
         <label className="search">
           <Icon name="search" size={16} />
@@ -188,7 +210,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
             <ItemArt item={i} />
             <span className="name">{i.name}</span>
             <span className="sub">{i.brand ?? CATEGORY_LABEL[i.category]}</span>
-            {insights.unused.includes(i) && <span className="flag">No matches yet</span>}
+            {i.away ? <span className="flag away">In the wash</span> : insights.unused.includes(i) && <span className="flag">No matches yet</span>}
           </button>
         ))}
       </div>

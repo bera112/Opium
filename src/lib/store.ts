@@ -51,6 +51,7 @@ export type Action =
   | { type: 'wearItems'; ids: string[]; day?: string }
   | { type: 'restoreItem'; item: Item; index: number }
   | { type: 'hideSampleNotice' }
+  | { type: 'setAway'; ids: string[]; away: boolean }
   | { type: 'findsChecked' }
   | { type: 'findsViewed' }
   | { type: 'findDismiss'; id: string }
@@ -121,6 +122,10 @@ export function reducer(state: State, action: Action): State {
       const wardrobe = [...state.wardrobe];
       wardrobe.splice(Math.min(action.index, wardrobe.length), 0, action.item);
       return { ...state, wardrobe };
+    }
+    case 'setAway': {
+      const ids = new Set(action.ids);
+      return { ...state, wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, away: action.away || undefined } : i)) };
     }
     case 'hideSampleNotice':
       return { ...state, sampleNoticeHidden: true };

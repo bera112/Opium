@@ -13,7 +13,7 @@ function devApi(): Plugin {
       const env = loadEnv(server.config.mode, process.cwd(), '');
       for (const k of ['ANTHROPIC_API_KEY', 'FASHN_API_KEY', 'FASHN_MODEL']) if (env[k] && !process.env[k]) process.env[k] = env[k];
       server.middlewares.use(async (req, res, next) => {
-        const m = /^\/api\/(stylist|tryon|finds|describe|health)\b/.exec(req.url ?? '');
+        const m = /^\/api\/(stylist|tryon|finds|describe|chat|health)\b/.exec(req.url ?? '');
         if (!m) return next();
         const mod = await server.ssrLoadModule(`/api/${m[1]}.ts`);
         await mod.default(req, res);

@@ -7,6 +7,7 @@ import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 import { describeGarment, NotConfigured } from '../lib/ai';
+import { similarOwned } from '../lib/outfits';
 
 interface Props {
   mode: 'wardrobe' | 'find';
@@ -15,6 +16,8 @@ interface Props {
   onCancel: () => void;
   /** Claude can read the photo and fill the form. */
   autoFill?: boolean;
+  /** What you own, to warn about duplicates. */
+  wardrobe?: Item[];
 }
 
 export const DEFAULT_STYLES: Record<Shape, Style[]> = {
@@ -29,7 +32,7 @@ function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
-export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill }: Props) {
+export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe = [] }: Props) {
   const [reading, setReading] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
   const [nameTouched, setNameTouched] = useState(!!initial);
   const [seasonsTouched, setSeasonsTouched] = useState(!!initial);
@@ -61,6 +64,8 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill }: Props)
     image,
     addedAt: initial?.addedAt ?? Date.now(),
   };
+
+  const similar = similarOwned(draft, wardrobe);
 
   async function onPhoto(file?: File) {
     if (!file) return;
@@ -226,6 +231,12 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill }: Props)
           )}
         </div>
       </div>
+      {!initial && similar.length > 0 && (
+        <p className="similar">
+          {mode === 'find' ? 'Before you buy: you already own ' : 'Looks like you already have '}
+          {similar.slice(0, 3).map((s) => s.name).join(', ')}.
+        </p>
+      )}
       <div className="form-actions">
         <button type="button" className="btn ghost" onClick={onCancel}>
           Cancel

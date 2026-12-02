@@ -49,6 +49,8 @@ export default function App() {
     getCapabilities().then(setCaps);
   }, []);
 
+  /** Pieces in the closet right now (not in the wash). */
+  const available = useMemo(() => state.wardrobe.filter((i) => !i.away), [state.wardrobe]);
   const owned = useMemo(() => new Set(state.wardrobe.map((i) => i.id)), [state.wardrobe]);
   const wished = useMemo(() => new Set(state.wishlist.map((i) => i.id)), [state.wishlist]);
   const lookup = useMemo(() => {
@@ -63,7 +65,7 @@ export default function App() {
   }, [state.wardrobe, state.wishlist, state.finds]);
   const tryOn = (items: Item[]) => {
     // A single piece: dress it with the best matching pieces you own.
-    const full = items.length === 1 ? generateOutfits(state.wardrobe, { lock: items, limit: 1 })[0]?.items : undefined;
+    const full = items.length === 1 ? generateOutfits(available, { lock: items, limit: 1 })[0]?.items : undefined;
     setModal({ kind: 'tryon', items: full ?? items });
   };
   // ---------- Live finds ----------
@@ -168,7 +170,14 @@ export default function App() {
               setTab('shop');
             }}
             onLoadStarter={() => dispatch({ type: 'replace', state: { ...STARTER, outfits: state.outfits } })}
-            onClear={() => dispatch({ type: 'replace', state: EMPTY })}
+            onClear={() => {
+              const before = state;
+              dispatch({ type: 'replace', state: { ...EMPTY, body: state.body, findsSettings: state.findsSettings } });
+              flash('Wardrobe cleared', () => {
+                dispatch({ type: 'replace', state: before });
+                setToast(null);
+              });
+            }}
             cloud={cloud}
             wornToday={state.wornToday}
             sampleNoticeHidden={state.sampleNoticeHidden}
@@ -179,6 +188,10 @@ export default function App() {
             onTryOn={tryOn}
             onHideSample={() => dispatch({ type: 'hideSampleNotice' })}
             onBulk={(files) => setModal({ kind: 'bulk', files })}
+            onAllBack={() => {
+              dispatch({ type: 'setAway', ids: state.wardrobe.map((i) => i.id), away: false });
+              flash('Everything is back in the closet');
+            }}
             onBackup={async () => {
               try {
                 if ((await exportBackup(state)) === 'saved') flash('Backup saved');
@@ -198,9 +211,13 @@ export default function App() {
                 ? {
                     count: restoring.wardrobe.length,
                     confirm: () => {
+                      const before = state;
                       dispatch({ type: 'replace', state: restoring });
                       setRestoring(null);
-                      flash('Wardrobe restored');
+                      flash('Wardrobe restored', () => {
+                        dispatch({ type: 'replace', state: before });
+                        setToast(null);
+                      });
                     },
                     cancel: () => setRestoring(null),
                   }
@@ -264,7 +281,7 @@ export default function App() {
         )}
         {tab === 'outfits' && (
           <Outfits
-            wardrobe={state.wardrobe}
+            wardrobe={available}
             wishlist={state.wishlist}
             owned={owned}
             lock={lock}
@@ -283,7 +300,14 @@ export default function App() {
             owned={owned}
             onOpen={open}
             onWear={(id) => dispatch({ type: 'wearOutfit', id })}
-            onRemove={(id) => dispatch({ type: 'removeOutfit', id })}
+            onRemove={(id) => {
+              const before = state.outfits;
+              dispatch({ type: 'removeOutfit', id });
+              flash('Outfit removed', () => {
+                dispatch({ type: 'replace', state: { ...state, outfits: before } });
+                setToast(null);
+              });
+            }}
             onTryOn={tryOn}
             onBrowse={() => setTab('outfits')}
           />
@@ -294,7 +318,7 @@ export default function App() {
         <Modal onClose={close} wide>
           <ItemDetail
             item={detailItem}
-            wardrobe={state.wardrobe}
+            wardrobe={available}
             owned={owned}
             wished={wished}
             savedKeys={savedKeys}
@@ -322,6 +346,10 @@ export default function App() {
             }}
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
             onTryOn={tryOn}
+            onAway={(item, away) => {
+              dispatch({ type: 'setAway', ids: [item.id], away });
+              flash(away ? `${item.name} is in the wash` : `${item.name} is back`);
+            }}
             onWore={(item) => {
               dispatch({ type: 'wearItems', ids: [item.id] });
               flash(`Logged ${item.name}`);
@@ -336,6 +364,7 @@ export default function App() {
             mode={modal.mode}
             initial={modal.item}
             autoFill={!!caps.describe}
+            wardrobe={state.wardrobe}
             onCancel={close}
             onSubmit={(item) => {
               if (modal.item) dispatch({ type: 'updateItem', item });

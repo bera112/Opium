@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { OutfitCard } from '../components/OutfitCard';
 import { PageHead } from '../components/PageHead';
+import { shareOutfit } from '../lib/share';
 import { ItemArt } from '../components/GarmentArt';
 import { dayKey, sortBySlot } from '../lib/outfits';
 
@@ -111,6 +112,7 @@ export function Lookbook({ outfits, wearLog, resolve, owned, onOpen, onWear, onR
                 reasons={o.reasons}
                 owned={owned}
                 onItemClick={onOpen}
+                onShare={() => shareOutfit(items, o.score)}
                 footer={
                   <div className="actions">
                     <button className="btn primary small" onClick={() => onTryOn(items)}>

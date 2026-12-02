@@ -251,3 +251,53 @@ export async function describeGarment(image: string): Promise<GarmentGuess> {
     brand: String(raw.brand ?? '').slice(0, 40),
   };
 }
+
+// ---------- Ask the stylist (chat) ----------
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+  outfits?: { title: string; itemIds: string[] }[];
+  picks?: { itemId: string; reason: string }[];
+}
+
+const CHAT_RULES = `You are Opium's personal stylist, chatting with someone about their own clothes.
+Answer what they ask using the wardrobe below. When they ask what to wear, give complete outfits from their wardrobe ids: a top and bottom (or a dress) plus shoes, outerwear and one accessory optional, never two of a category. Suggest catalog pieces only when buying is relevant, by catalog id. If something can't be done with what they own, say so and suggest what would help. Keep replies short and concrete.
+Reply with only one JSON object: {"reply": "1-4 short sentences", "outfits": [{"title": "short", "itemIds": ["wardrobe ids"]}], "picks": [{"itemId": "catalog id", "reason": "one sentence"}]}. Use empty arrays when there is nothing to show.`;
+
+export async function askChat(args: { wardrobe: Item[]; catalog: Item[]; styleName?: string; history: ChatTurn[] }): Promise<ChatTurn> {
+  const wardrobe = args.wardrobe.map(compact);
+  const catalog = args.catalog.map(compact);
+  const messages = args.history.slice(-12).map((t) => ({ role: t.role, content: t.content }));
+  let raw: { reply?: unknown; outfits?: unknown; picks?: unknown };
+  if (IS_ARTIFACT) {
+    const sample = await capability<SampleFn & { json: (input: unknown, opts?: Record<string, unknown>) => Promise<unknown> }>('sample');
+    if (!sample) throw new NotConfigured('Claude isn’t available in this view.');
+    const context = `${CHAT_RULES}\n\nTheir data:\n${JSON.stringify({ style: args.styleName, wardrobe, catalog })}`;
+    try {
+      raw = (await sample.json([{ role: 'user', content: context }, ...messages], { modelTier: 'default', cache: false })) as typeof raw;
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code === 'not_granted' || code === 'sampling_disabled') throw new NotConfigured('This page isn’t allowed to use Claude.');
+      if (code === 'rate_limited') throw new Error('Claude is busy or your usage limit was reached. Try again in a little while.');
+      throw new Error('The stylist couldn’t answer that. Try again.');
+    }
+  } else {
+    raw = await post('/api/chat', { wardrobe, catalog, styleName: args.styleName, messages });
+  }
+  const own = new Set(wardrobe.map((i) => i.id));
+  const cat = new Set(catalog.map((i) => i.id));
+  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  return {
+    role: 'assistant',
+    content: String(raw.reply ?? '').trim() || 'Here’s what I’d do.',
+    outfits: arr<{ title?: unknown; itemIds?: unknown }>(raw.outfits)
+      .map((o) => ({ title: String(o.title ?? ''), itemIds: arr<string>(o.itemIds).filter((id) => own.has(id)) }))
+      .filter((o) => o.itemIds.length >= 2)
+      .slice(0, 3),
+    picks: arr<{ itemId?: unknown; reason?: unknown }>(raw.picks)
+      .map((p) => ({ itemId: String(p.itemId ?? ''), reason: String(p.reason ?? '') }))
+      .filter((p) => cat.has(p.itemId))
+      .slice(0, 3),
+  };
+}

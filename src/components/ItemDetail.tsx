@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { Item } from '../types';
 import { SHAPES } from '../types';
 import { colorName } from '../lib/colors';
-import { generateOutfits, matchStats } from '../lib/outfits';
+import { generateOutfits, matchStats, similarOwned } from '../lib/outfits';
 import { ItemArt } from './GarmentArt';
 import { OutfitCard } from './OutfitCard';
 import { Icon } from './Icon';
@@ -23,6 +23,7 @@ interface Props {
   onSaveOutfit: (items: Item[], score: number, reasons: string[]) => void;
   onTryOn: (items: Item[]) => void;
   onWore: (item: Item) => void;
+  onAway: (item: Item, away: boolean) => void;
 }
 
 export function ItemDetail(p: Props) {
@@ -37,6 +38,7 @@ export function ItemDetail(p: Props) {
     [item, wardrobe, seed],
   );
   const stats = useMemo(() => matchStats(item, wardrobe), [item, wardrobe]);
+  const similar = useMemo(() => (isOwned ? [] : similarOwned(item, wardrobe)), [item, wardrobe, isOwned]);
 
   return (
     <div className="detail">
@@ -98,6 +100,11 @@ export function ItemDetail(p: Props) {
             )}
           </div>
           {isOwned && item.lastWorn && <p className="muted tiny">Last worn {new Date(item.lastWorn).toLocaleDateString()}</p>}
+          {!isOwned && similar.length > 0 && (
+            <p className="similar">
+              You already own {similar.length === 1 ? 'something very similar' : `${similar.length} similar pieces`}: {similar.map((s) => s.name).join(', ')}.
+            </p>
+          )}
           {!isOwned && (
             <p className={`verdict ${stats.partners >= 6 ? 'good' : stats.partners >= 3 ? 'ok' : 'weak'}`}>
               {stats.partners >= 6 && <Icon name="check" size={16} />}
@@ -121,6 +128,9 @@ export function ItemDetail(p: Props) {
                 </button>
                 <button className="btn ghost" onClick={() => p.onWore(item)}>
                   Wore it today
+                </button>
+                <button className="btn ghost" onClick={() => p.onAway(item, !item.away)}>
+                  {item.away ? 'Back in the closet' : 'In the wash'}
                 </button>
                 <button className="btn ghost" onClick={() => p.onEdit(item)}>
                   Edit

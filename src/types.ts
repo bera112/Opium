@@ -30,6 +30,8 @@ export interface Item {
   /** Wear tracking for owned pieces. */
   worn?: number;
   lastWorn?: number;
+  /** In the wash / at the tailor: skipped by outfit suggestions until it's back. */
+  away?: boolean;
   url?: string;
   /** Photo: a data URL (your own upload) or an https URL (stock / store photo). */
   image?: string;

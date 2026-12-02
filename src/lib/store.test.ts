@@ -49,3 +49,22 @@ describe('trip packing', () => {
     expect(s.wearLog![1].itemIds).toEqual(['own-jeans', 'own-black-tee']);
   });
 });
+
+import { similarOwned } from './outfits';
+
+describe('in the wash & duplicates', () => {
+  it('marks pieces away and back', () => {
+    const s = reducer(STARTER, { type: 'setAway', ids: ['own-jeans'], away: true });
+    expect(s.wardrobe.find((i) => i.id === 'own-jeans')!.away).toBe(true);
+    const t = reducer(s, { type: 'setAway', ids: ['own-jeans'], away: false });
+    expect(t.wardrobe.find((i) => i.id === 'own-jeans')!.away).toBeUndefined();
+  });
+
+  it('spots a near-duplicate but not a different piece', () => {
+    const blackTee = { ...STARTER.wardrobe[0], id: 'x', color: '#1d1d1d' };
+    const blackTeeOwned = STARTER.wardrobe.find((i) => i.id === 'own-black-tee')!;
+    expect(similarOwned(blackTee, STARTER.wardrobe).map((i) => i.id)).toContain(blackTeeOwned.id);
+    const pinkTee = { ...blackTee, color: '#e8b4c0' };
+    expect(similarOwned(pinkTee, STARTER.wardrobe)).toHaveLength(0);
+  });
+});

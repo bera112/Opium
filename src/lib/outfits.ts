@@ -1,6 +1,6 @@
 import type { Category, Item, Season, Style } from '../types';
 import { STYLES } from '../types';
-import { colorName, harmony, isNeutral, type HarmonyKind } from './colors';
+import { colorName, harmony, hexToHsl, isNeutral, type HarmonyKind } from './colors';
 
 export interface ScoredOutfit {
   key: string;
@@ -264,4 +264,18 @@ export function todaysOutfit(wardrobe: Item[], offset = 0): ScoredOutfit | undef
     return o.score - 0.03 * worn - 0.08 * recent;
   };
   return pool.sort((a, b) => rank(b) - rank(a))[0];
+}
+
+/** Pieces you own that are basically the same thing: same type, same or very close color. */
+export function similarOwned(item: Item, wardrobe: Item[]): Item[] {
+  const a = hexToHsl(item.color);
+  return wardrobe.filter((w) => {
+    if (w.id === item.id || w.shape !== item.shape) return false;
+    if (colorName(w.color) === colorName(item.color)) return true;
+    const b = hexToHsl(w.color);
+    let dh = Math.abs(a.h - b.h);
+    if (dh > 180) dh = 360 - dh;
+    const greyish = a.s < 0.15 && b.s < 0.15;
+    return Math.abs(a.l - b.l) < 0.1 && (greyish || (dh < 14 && Math.abs(a.s - b.s) < 0.2));
+  });
 }

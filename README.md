@@ -29,6 +29,12 @@ shop by showing how every new piece would work with the clothes you already own.
   a different outfit each day, with a checklist and a day-by-day plan.
 - **Add several photos at once** – Claude reads each photo and fills in type, name, color, style
   and seasons for you to review (also on single photos).
+- **Ask the stylist** – chat about your own clothes ("what do I wear to a May wedding?"); answers
+  come with outfits from your wardrobe and, when relevant, pieces worth buying.
+- **Make your own outfit** – pick each slot by hand and watch the score and reasons update.
+- **Share an outfit** – save any outfit as a 1080×1350 image.
+- **In the wash** – mark pieces as away so suggestions skip them; "All clean" brings them back.
+- **Wardrobe stats** – color mix, category balance, value and wear.
 - **Back up / restore** – the whole wardrobe, photos included, as one JSON file.
 - **Live finds** – in Shop → *Live finds*, the server searches the live web for new pieces that fit
   your style, palette and wardrobe gaps (Claude with web search), within your budget and country.
@@ -65,6 +71,7 @@ The app talks to two small serverless functions in `api/` (Vercel-style; also se
 | Feature | Env var | Notes |
 |---|---|---|
 | AI stylist | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with structured output (`server/stylist.ts`) |
+| Stylist chat & photo auto-fill | `ANTHROPIC_API_KEY` | `server/chat.ts`, `server/describe.ts` |
 | Live finds | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with web search + web fetch (`server/finds.ts`) |
 | Photoreal try-on | `FASHN_API_KEY` | FASHN try-on API (`server/tryon.ts`); optional `FASHN_MODEL` |
 
