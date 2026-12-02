@@ -27,6 +27,9 @@ export interface Item {
   /** Live web finds: why it was picked, and when. */
   why?: string;
   foundAt?: number;
+  /** Wear tracking for owned pieces. */
+  worn?: number;
+  lastWorn?: number;
   url?: string;
   /** Photo: a data URL (your own upload) or an https URL (stock / store photo). */
   image?: string;

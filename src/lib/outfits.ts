@@ -239,3 +239,29 @@ export function scoreLabel(score: number): string {
   if (score >= 0.72) return 'Good';
   return 'Daring';
 }
+
+export function currentSeason(): Season {
+  const m = new Date().getMonth();
+  return m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'fall';
+}
+
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const DAY = 24 * 3600 * 1000;
+
+/**
+ * Today's outfit: a strong, seasonal look that favours pieces you haven't worn lately.
+ * Stable for the whole day; `offset` gives another option.
+ */
+export function todaysOutfit(wardrobe: Item[], offset = 0): ScoredOutfit | undefined {
+  const seed = Number(dayKey().replace(/-/g, '')) + offset * 7919;
+  let pool = generateOutfits(wardrobe, { season: currentSeason(), seed, limit: 10 });
+  if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 10 });
+  const now = Date.now();
+  const rank = (o: ScoredOutfit) => {
+    const worn = o.items.reduce((s, i) => s + (i.worn ?? 0), 0) / o.items.length;
+    const recent = o.items.filter((i) => i.lastWorn && now - i.lastWorn < 3 * DAY).length;
+    return o.score - 0.03 * worn - 0.08 * recent;
+  };
+  return pool.sort((a, b) => rank(b) - rank(a))[0];
+}

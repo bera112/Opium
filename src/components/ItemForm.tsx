@@ -5,12 +5,16 @@ import { PALETTE, colorName } from '../lib/colors';
 import { processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
+import { Icon } from './Icon';
+import { describeGarment, NotConfigured } from '../lib/ai';
 
 interface Props {
   mode: 'wardrobe' | 'find';
   initial?: Item;
   onSubmit: (item: Item) => void;
   onCancel: () => void;
+  /** Claude can read the photo and fill the form. */
+  autoFill?: boolean;
 }
 
 const DEFAULT_STYLES: Record<Shape, Style[]> = {
@@ -25,7 +29,11 @@ function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
-export function ItemForm({ mode, initial, onSubmit, onCancel }: Props) {
+export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill }: Props) {
+  const [reading, setReading] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
+  const [nameTouched, setNameTouched] = useState(!!initial);
+  const [seasonsTouched, setSeasonsTouched] = useState(!!initial);
+  const [shapeTouched, setShapeTouched] = useState(!!initial);
   const [name, setName] = useState(initial?.name ?? '');
   const [shape, setShape] = useState<Shape>(initial?.shape ?? 'tee');
   const [color, setColor] = useState(initial?.color ?? '#1b1b1b');
@@ -61,8 +69,27 @@ export function ItemForm({ mode, initial, onSubmit, onCancel }: Props) {
       const { dataUrl, color: detected } = await processPhoto(file);
       setImage(dataUrl);
       setColor(detected);
+      if (autoFill) void readPhoto(dataUrl);
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Let Claude fill in whatever the person hasn't set themselves. */
+  async function readPhoto(dataUrl: string) {
+    setReading('busy');
+    try {
+      const g = await describeGarment(dataUrl);
+      if (!g.isClothing) return setReading('failed');
+      if (!shapeTouched) setShape(g.shape);
+      if (!nameTouched && g.name) setName(g.name);
+      if (g.color) setColor(g.color);
+      if (!touchedStyles && g.styles.length) setStyles(g.styles);
+      if (!seasonsTouched && g.seasons.length) setSeasons(g.seasons);
+      if (!brand && g.brand && mode === 'wardrobe') setBrand(g.brand);
+      setReading('done');
+    } catch (e) {
+      setReading(e instanceof NotConfigured ? 'idle' : 'failed');
     }
   }
 
@@ -90,6 +117,18 @@ export function ItemForm({ mode, initial, onSubmit, onCancel }: Props) {
               Use illustration instead
             </button>
           )}
+          {reading === 'busy' && (
+            <p className="autofill busy">
+              <Icon name="sparkle" size={14} /> Reading the photo…
+            </p>
+          )}
+          {reading === 'done' && (
+            <p className="autofill">
+              <Icon name="sparkle" size={14} /> Filled in from the photo. Check it over.
+            </p>
+          )}
+          {reading === 'failed' && <p className="autofill muted">Couldn’t read that one. Fill it in below.</p>}
+          {autoFill && !image && reading === 'idle' && <p className="autofill muted">Add a photo and Claude fills in the details.</p>}
         </div>
         <div className="form-fields">
           <label>
@@ -99,6 +138,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel }: Props) {
               onChange={(e) => {
                 const s = e.target.value as Shape;
                 setShape(s);
+                setShapeTouched(true);
                 if (!touchedStyles) setStyles(DEFAULT_STYLES[s]);
               }}
             >
@@ -117,7 +157,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel }: Props) {
           </label>
           <label>
             Name
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={draft.name} />
+            <input value={name} onChange={(e) => (setName(e.target.value), setNameTouched(true))} placeholder={draft.name} />
           </label>
           <div className="field">
             <span>
@@ -162,7 +202,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel }: Props) {
             <span>Seasons</span>
             <div className="chips">
               {SEASONS.map((s) => (
-                <button type="button" key={s} className={`chip ${seasons.includes(s) ? 'on' : ''}`} onClick={() => setSeasons(toggle(seasons, s))}>
+                <button type="button" key={s} className={`chip ${seasons.includes(s) ? 'on' : ''}`} onClick={() => (setSeasons(toggle(seasons, s)), setSeasonsTouched(true))}>
                   {s}
                 </button>
               ))}

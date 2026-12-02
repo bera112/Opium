@@ -1,4 +1,4 @@
-import { price } from '../lib/money';
+import { money, price } from '../lib/money';
 import { useMemo, useState } from 'react';
 import type { Item } from '../types';
 import { SHAPES } from '../types';
@@ -22,6 +22,7 @@ interface Props {
   onBuildAround: (item: Item) => void;
   onSaveOutfit: (items: Item[], score: number, reasons: string[]) => void;
   onTryOn: (items: Item[]) => void;
+  onWore: (item: Item) => void;
 }
 
 export function ItemDetail(p: Props) {
@@ -83,7 +84,20 @@ export function ItemDetail(p: Props) {
               <b>{stats.outfits}</b>
               <span>great outfits</span>
             </div>
+            {isOwned && (
+              <div>
+                <b>{item.worn ?? 0}</b>
+                <span>{item.worn === 1 ? 'time worn' : 'times worn'}</span>
+              </div>
+            )}
+            {isOwned && item.price != null && (item.worn ?? 0) > 0 && (
+              <div>
+                <b>{money(item.price / item.worn!, item.currency)}</b>
+                <span>per wear</span>
+              </div>
+            )}
           </div>
+          {isOwned && item.lastWorn && <p className="muted tiny">Last worn {new Date(item.lastWorn).toLocaleDateString()}</p>}
           {!isOwned && (
             <p className={`verdict ${stats.partners >= 6 ? 'good' : stats.partners >= 3 ? 'ok' : 'weak'}`}>
               {stats.partners >= 6 && <Icon name="check" size={16} />}
@@ -104,6 +118,9 @@ export function ItemDetail(p: Props) {
                 </button>
                 <button className="btn ghost" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
                   Try it on
+                </button>
+                <button className="btn ghost" onClick={() => p.onWore(item)}>
+                  Wore it today
                 </button>
                 <button className="btn ghost" onClick={() => p.onEdit(item)}>
                   Edit

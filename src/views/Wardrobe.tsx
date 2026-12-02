@@ -6,6 +6,8 @@ import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
 import type { CloudStatus } from '../lib/cloud';
+import { TodayCard } from '../components/TodayCard';
+import { STARTER_WARDROBE } from '../lib/data';
 
 interface Props {
   wardrobe: Item[];
@@ -15,9 +17,17 @@ interface Props {
   onLoadStarter: () => void;
   onClear: () => void;
   cloud?: CloudStatus;
+  wornToday?: string;
+  sampleNoticeHidden?: boolean;
+  onWear: (ids: string[]) => void;
+  onTryOn: (items: Item[]) => void;
+  onHideSample: () => void;
 }
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off' }: Props) {
+const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
+const DAYS = 24 * 3600 * 1000;
+
+export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample }: Props) {
   const [filter, setFilter] = useState<Category | 'all'>('all');
   const [q, setQ] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -39,7 +49,15 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
     if (count('bottom') && count('top') && count('bottom') > count('top') * 2)
       gaps.push({ c: 'top', text: 'More bottoms than tops. A versatile top goes a long way.' });
     const unused = wardrobe.filter((i) => i.category !== 'accessory' && !uses.get(i.id));
-    return { outfits: good.length, mvp: ranked[0] && uses.get(ranked[0].id) ? ranked[0] : undefined, mvpUses: ranked[0] ? uses.get(ranked[0].id) ?? 0 : 0, gaps, unused };
+    // Once someone logs what they wear, point out what's been sitting in the closet.
+    const tracking = wardrobe.some((i) => i.worn);
+    const idle = tracking
+      ? wardrobe
+          .filter((i) => i.category !== 'accessory' && (!i.lastWorn || Date.now() - i.lastWorn > 30 * DAYS))
+          .sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0))
+          .slice(0, 3)
+      : [];
+    return { outfits: good.length, mvp: ranked[0] && uses.get(ranked[0].id) ? ranked[0] : undefined, mvpUses: ranked[0] ? uses.get(ranked[0].id) ?? 0 : 0, gaps, unused, idle };
   }, [wardrobe]);
 
   const shown = wardrobe.filter(
@@ -78,7 +96,28 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         </button>
       </PageHead>
 
-      {(insights.mvp || insights.gaps.length > 0) && (
+      {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
+        <div className="sample-note">
+          <span>
+            This is a <b>sample closet</b> so you can try things out. Add your own clothes, or start with an empty wardrobe.
+          </span>
+          <span className="actions">
+            <button className="btn primary small" onClick={onAdd}>
+              <Icon name="plus" size={14} /> Add my clothes
+            </button>
+            <button className="btn ghost small" onClick={onClear}>
+              Start empty
+            </button>
+            <button className="btn ghost small icon-only" onClick={onHideSample} aria-label="Dismiss">
+              <Icon name="close" size={14} />
+            </button>
+          </span>
+        </div>
+      )}
+
+      <TodayCard wardrobe={wardrobe} wornToday={wornToday} onWear={onWear} onTryOn={onTryOn} onOpen={onOpen} />
+
+      {(insights.mvp || insights.gaps.length > 0 || insights.idle.length > 0) && (
         <section className="insights">
           {insights.mvp && (
             <button className="insight mvp" onClick={() => onOpen(insights.mvp!)}>
@@ -87,6 +126,18 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
                 <b>{insights.mvp.name}</b> is your most versatile piece, in {insights.mvpUses} combos.
               </span>
             </button>
+          )}
+          {insights.idle.length > 0 && (
+            <div className="insight idle">
+              <span>Not worn in a month:</span>
+              <span className="idle-row">
+                {insights.idle.map((i) => (
+                  <button key={i.id} onClick={() => onOpen(i)} title={i.name}>
+                    <ItemArt item={i} className="mini" />
+                  </button>
+                ))}
+              </span>
+            </div>
           )}
           {insights.gaps.slice(0, 2).map((g) => (
             <button key={g.text} className="insight gap" onClick={() => onShopCategory(g.c)}>

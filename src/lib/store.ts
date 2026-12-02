@@ -16,6 +16,9 @@ export interface State {
   findsSeen: string[];
   findsCheckedAt?: number;
   findsViewedAt?: number;
+  /** Day (YYYY-MM-DD) the 'today' outfit was logged as worn. */
+  wornToday?: string;
+  sampleNoticeHidden?: boolean;
 }
 
 export type Action =
@@ -32,6 +35,9 @@ export type Action =
   | { type: 'body'; body: Partial<BodyProfile> }
   | { type: 'style'; style: StyleProfile }
   | { type: 'findsAdd'; items: Item[] }
+  | { type: 'wearItems'; ids: string[]; day?: string }
+  | { type: 'restoreItem'; item: Item; index: number }
+  | { type: 'hideSampleNotice' }
   | { type: 'findsChecked' }
   | { type: 'findsViewed' }
   | { type: 'findDismiss'; id: string }
@@ -76,8 +82,31 @@ export function reducer(state: State, action: Action): State {
       return { ...state, outfits: [action.outfit, ...state.outfits] };
     case 'removeOutfit':
       return { ...state, outfits: state.outfits.filter((o) => o.id !== action.id) };
-    case 'wearOutfit':
-      return { ...state, outfits: state.outfits.map((o) => (o.id === action.id ? { ...o, worn: o.worn + 1 } : o)) };
+    case 'wearOutfit': {
+      const outfit = state.outfits.find((o) => o.id === action.id);
+      const ids = new Set(outfit?.itemIds ?? []);
+      return {
+        ...state,
+        outfits: state.outfits.map((o) => (o.id === action.id ? { ...o, worn: o.worn + 1 } : o)),
+        wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() } : i)),
+      };
+    }
+    case 'wearItems': {
+      const ids = new Set(action.ids);
+      return {
+        ...state,
+        wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() } : i)),
+        wornToday: action.day ?? state.wornToday,
+      };
+    }
+    case 'restoreItem': {
+      if (state.wardrobe.some((i) => i.id === action.item.id)) return state;
+      const wardrobe = [...state.wardrobe];
+      wardrobe.splice(Math.min(action.index, wardrobe.length), 0, action.item);
+      return { ...state, wardrobe };
+    }
+    case 'hideSampleNotice':
+      return { ...state, sampleNoticeHidden: true };
     case 'replace':
       return action.state;
     case 'body':

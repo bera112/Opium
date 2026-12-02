@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Item, Season, Style } from '../types';
 import { SEASONS, STYLES } from '../types';
-import { generateOutfits } from '../lib/outfits';
+import { currentSeason, generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
@@ -19,10 +19,6 @@ interface Props {
   onTryOn: (items: Item[]) => void;
 }
 
-function currentSeason(): Season {
-  const m = new Date().getMonth();
-  return m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'fall';
-}
 
 export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');

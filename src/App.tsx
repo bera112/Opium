@@ -15,7 +15,7 @@ import { Icon, type IconName } from './components/Icon';
 import { fetchFinds, getCapabilities, NotConfigured, type Capabilities } from './lib/ai';
 import { LiveFinds } from './components/LiveFinds';
 import { notify } from './lib/notify';
-import { generateOutfits } from './lib/outfits';
+import { dayKey, generateOutfits } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
 
 type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
@@ -36,7 +36,7 @@ export default function App() {
   const [modal, setModal] = useState<ModalState>(null);
   const [lock, setLock] = useState<Item[]>([]);
   const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
   const [caps, setCaps] = useState<Capabilities>({ stylist: false, finds: false, tryon: false });
   const [shopView, setShopView] = useState<'catalog' | 'live'>('catalog');
   const [checking, setChecking] = useState(false);
@@ -111,9 +111,10 @@ export default function App() {
 
   const savedKeys = useMemo(() => new Set(state.outfits.map((o) => [...o.itemIds].sort().join('|'))), [state.outfits]);
 
-  const flash = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 2200);
+  const flash = (msg: string, undo?: () => void) => {
+    const t = { msg, undo };
+    setToast(t);
+    window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), undo ? 6000 : 2200);
   };
   const close = useCallback(() => setModal(null), []);
   const open = (item: Item) => setModal({ kind: 'detail', id: item.id });
@@ -165,6 +166,14 @@ export default function App() {
             onLoadStarter={() => dispatch({ type: 'replace', state: { ...STARTER, outfits: state.outfits } })}
             onClear={() => dispatch({ type: 'replace', state: EMPTY })}
             cloud={cloud}
+            wornToday={state.wornToday}
+            sampleNoticeHidden={state.sampleNoticeHidden}
+            onWear={(ids) => {
+              dispatch({ type: 'wearItems', ids, day: dayKey() });
+              flash('Logged. Enjoy the outfit');
+            }}
+            onTryOn={tryOn}
+            onHideSample={() => dispatch({ type: 'hideSampleNotice' })}
           />
         )}
         {tab === 'stylist' && (
@@ -264,7 +273,12 @@ export default function App() {
             }}
             onEdit={(item) => setModal({ kind: 'form', mode: owned.has(item.id) ? 'wardrobe' : 'find', item })}
             onRemove={(item) => {
+              const index = state.wardrobe.findIndex((w) => w.id === item.id);
               dispatch({ type: 'removeItem', id: item.id });
+              flash(`Removed ${item.name}`, () => {
+                dispatch({ type: 'restoreItem', item, index });
+                setToast(null);
+              });
               setLock((l) => l.filter((x) => x.id !== item.id));
               close();
             }}
@@ -275,6 +289,10 @@ export default function App() {
             }}
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
             onTryOn={tryOn}
+            onWore={(item) => {
+              dispatch({ type: 'wearItems', ids: [item.id] });
+              flash(`Logged ${item.name}`);
+            }}
           />
         </Modal>
       )}
@@ -284,6 +302,7 @@ export default function App() {
           <ItemForm
             mode={modal.mode}
             initial={modal.item}
+            autoFill={!!caps.describe}
             onCancel={close}
             onSubmit={(item) => {
               if (modal.item) dispatch({ type: 'updateItem', item });
@@ -308,7 +327,16 @@ export default function App() {
         </Modal>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
+      {toast && (
+        <div className="toast" role="status">
+          {toast.msg}
+          {toast.undo && (
+            <button className="toast-undo" onClick={toast.undo}>
+              Undo
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

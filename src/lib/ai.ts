@@ -28,6 +28,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
 export interface Capabilities {
   stylist: boolean;
+  /** Read a clothing photo and fill the add-item form. */
+  describe?: boolean;
   finds: boolean;
   tryon: boolean;
 }
@@ -35,7 +37,9 @@ export interface Capabilities {
 export async function getCapabilities(): Promise<Capabilities> {
   if (IS_ARTIFACT) {
     // Inside an artifact the stylist asks Claude directly; web search and try-on need the server.
-    return { stylist: !!(await capability('sample')), finds: false, tryon: false };
+    const sample = await capability<SampleFn>('sample');
+    const images = !!(await sample?.limits().catch(() => null))?.images;
+    return { stylist: !!sample, describe: !!sample && images, finds: false, tryon: false };
   }
   try {
     const res = await fetch(`${API_BASE}/api/health`);
@@ -204,4 +208,46 @@ export async function fetchFinds(args: {
     foundAt: now,
     addedAt: now,
   }));
+}
+
+// ---------- Snap & auto-fill ----------
+
+export interface GarmentGuess {
+  isClothing: boolean;
+  shape: Item['shape'];
+  name: string;
+  color: string;
+  styles: Item['styles'];
+  seasons: Item['seasons'];
+  brand: string;
+}
+
+const DESCRIBE_PROMPT = `Catalogue the main clothing item in the attached photo for a wardrobe app.
+Reply with only one JSON object: {"isClothing": true, "shape": one of ${JSON.stringify(Object.keys(SHAPES))}, "name": "short shop-style name like Navy wool overcoat", "color": "#hex of its main color", "styles": subset of ["casual","smart","formal","sporty","street"], "seasons": subset of ["spring","summer","fall","winter"], "brand": "brand only if a logo or label is clearly visible, else empty string"}.
+If the photo shows no clothing, set "isClothing" to false.`;
+
+/** Reads a clothing photo (data URL) and guesses the form fields. */
+export async function describeGarment(image: string): Promise<GarmentGuess> {
+  let raw: Partial<GarmentGuess>;
+  if (IS_ARTIFACT) {
+    const sample = await capability<SampleFn>('sample');
+    if (!sample) throw new NotConfigured('Claude isn’t available in this view.');
+    const lim = await sample.limits().catch(() => null);
+    if (!lim?.images) throw new NotConfigured('This view can’t send photos to Claude.');
+    raw = (await sample.json(DESCRIBE_PROMPT, { modelTier: 'quick', images: [dataUrlToBlob(image)] })) as Partial<GarmentGuess>;
+  } else {
+    raw = await post<GarmentGuess>('/api/describe', { image });
+  }
+  const shape = raw.shape && raw.shape in SHAPES ? raw.shape : 'tee';
+  const okStyles = ['casual', 'smart', 'formal', 'sporty', 'street'];
+  const okSeasons = ['spring', 'summer', 'fall', 'winter'];
+  return {
+    isClothing: raw.isClothing !== false,
+    shape,
+    name: String(raw.name ?? '').slice(0, 80),
+    color: /^#[0-9a-f]{6}$/i.test(String(raw.color)) ? String(raw.color) : '',
+    styles: (Array.isArray(raw.styles) ? raw.styles : []).filter((s) => okStyles.includes(s)) as Item['styles'],
+    seasons: (Array.isArray(raw.seasons) ? raw.seasons : []).filter((s) => okSeasons.includes(s)) as Item['seasons'],
+    brand: String(raw.brand ?? '').slice(0, 40),
+  };
 }
