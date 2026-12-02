@@ -1,0 +1,209 @@
+import { useState } from 'react';
+import type { State } from '../lib/store';
+import { IS_ARTIFACT } from '../lib/platform';
+import { IS_NATIVE } from '../lib/native';
+import { Icon } from './Icon';
+import { GarmentSvg } from './GarmentArt';
+
+export const VERSION = '1.0.0';
+const SUPPORT_EMAIL = 'bera@cakirbay.com';
+const PRIVACY_URL = './privacy.html';
+const SUPPORT_URL = './support.html';
+
+/* ---------------- AI consent (App Store 5.1.2(i)) ---------------- */
+
+export function ConsentDialog({ onChoose }: { onChoose: (ok: boolean) => void }) {
+  return (
+    <div className="consent">
+      <span className="consent-mark">
+        <Icon name="sparkle" size={22} />
+      </span>
+      <h2>Use Hanger’s AI features?</h2>
+      <p>To style you, read photos of your clothes, find new pieces and render try-ons, Hanger sends some of your data to AI services:</p>
+      <ul>
+        <li>
+          <b>What’s sent:</b> the list of your clothes (names, types, colors), questions you ask the stylist, and only the photos you choose to analyze or try on.
+        </li>
+        <li>
+          <b>Who receives it:</b> Anthropic (Claude) for the stylist, photo reading and web finds; FASHN for photoreal try-on, if it’s set up.
+        </li>
+        <li>
+          <b>Not sent:</b> your name, contacts or location. Nothing is used for ads or tracking.
+        </li>
+      </ul>
+      <p className="muted tiny">
+        Everything else stays on your device. You can turn this off any time in Settings.{' '}
+        <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+          Privacy policy
+        </a>
+      </p>
+      <div className="form-actions">
+        <button className="btn ghost" onClick={() => onChoose(false)}>
+          Not now
+        </button>
+        <button className="btn primary" onClick={() => onChoose(true)}>
+          Allow
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Welcome ---------------- */
+
+const SLIDES = [
+  {
+    title: 'Your whole wardrobe, in your pocket',
+    text: 'Snap your clothes once. Hanger fills in the details and keeps everything organised.',
+    art: ['shirt', 'jeans', 'sneakers'] as const,
+    colors: ['#a9c4e0', '#2f4060', '#f2f2ee'],
+  },
+  {
+    title: 'Outfits that actually work',
+    text: 'Every day a new look from what you own, scored on color, style and season. Try it on before you wear it.',
+    art: ['coat', 'knit', 'boots'] as const,
+    colors: ['#b98a55', '#9a9a9a', '#6b4426'],
+  },
+  {
+    title: 'Shop smarter',
+    text: 'See how many outfits a new piece unlocks before you buy it, and pack for trips with fewer clothes.',
+    art: ['jacket', 'trousers', 'bag'] as const,
+    colors: ['#b4532a', '#cdb894', '#a8743f'],
+  },
+];
+
+export function Welcome({ onDone }: { onDone: (start: 'own' | 'sample') => void }) {
+  const [n, setN] = useState(0);
+  const s = SLIDES[n];
+  const last = n === SLIDES.length - 1;
+  return (
+    <div className="welcome">
+      <div className="welcome-art" aria-hidden>
+        {s.art.map((shape, i) => (
+          <span key={shape + n} style={{ animationDelay: `${i * 70}ms` }}>
+            <GarmentSvg shape={shape} color={s.colors[i]} />
+          </span>
+        ))}
+      </div>
+      <h2>{s.title}</h2>
+      <p>{s.text}</p>
+      <div className="dots" role="tablist" aria-label="Introduction">
+        {SLIDES.map((_, i) => (
+          <button key={i} className={i === n ? 'on' : ''} aria-label={`Step ${i + 1}`} aria-selected={i === n} role="tab" onClick={() => setN(i)} />
+        ))}
+      </div>
+      {last ? (
+        <div className="welcome-actions">
+          <button className="btn primary" onClick={() => onDone('own')}>
+            Add my clothes
+          </button>
+          <button className="btn ghost" onClick={() => onDone('sample')}>
+            Explore with a sample closet
+          </button>
+        </div>
+      ) : (
+        <div className="welcome-actions">
+          <button className="btn primary" onClick={() => setN(n + 1)}>
+            Next
+          </button>
+          <button className="link muted-link" onClick={() => onDone('sample')}>
+            Skip
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Settings ---------------- */
+
+interface SettingsProps {
+  state: State;
+  onTheme: (t: 'system' | 'light' | 'dark') => void;
+  onConsent: (v: 'granted' | 'denied') => void;
+  onBackup: () => void;
+  onDeleteAll: () => void;
+  onShowWelcome: () => void;
+}
+
+export function Settings({ state, onTheme, onConsent, onBackup, onDeleteAll, onShowWelcome }: SettingsProps) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const theme = state.theme ?? 'system';
+  return (
+    <div className="settings">
+      <h2>Settings</h2>
+
+      <section>
+        <h3>Appearance</h3>
+        <div className="seg">
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <button key={t} className={theme === t ? 'on' : ''} onClick={() => onTheme(t)}>
+              {t === 'system' ? 'Automatic' : t === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {!IS_ARTIFACT && (
+        <section>
+          <h3>AI features</h3>
+          <label className="switch">
+            <input type="checkbox" checked={state.aiConsent === 'granted'} onChange={(e) => onConsent(e.target.checked ? 'granted' : 'denied')} />
+            <span />
+            Allow the stylist, photo reading, web finds and AI try-on
+          </label>
+          <p className="muted tiny">When on, your clothing list, questions and the photos you choose are sent to Anthropic (and FASHN for AI try-on). When off, everything stays on this device.</p>
+        </section>
+      )}
+
+      <section>
+        <h3>Your data</h3>
+        <p className="muted tiny">
+          {IS_ARTIFACT ? 'Your wardrobe is saved privately to your account.' : 'Your wardrobe and photos are stored only on this device. Back them up to move to a new phone.'}
+        </p>
+        <div className="actions">
+          <button className="btn ghost small" onClick={onBackup}>
+            Back up to a file
+          </button>
+          {confirmDelete ? (
+            <button className="btn primary small danger-solid" onClick={() => (setConfirmDelete(false), onDeleteAll())}>
+              Tap again to delete everything
+            </button>
+          ) : (
+            <button className="btn ghost small danger" onClick={() => setConfirmDelete(true)}>
+              Delete all my data
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section>
+        <h3>About</h3>
+        <ul className="about">
+          <li>
+            <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+              Privacy policy
+            </a>
+          </li>
+          <li>
+            <a href={SUPPORT_URL} target="_blank" rel="noreferrer">
+              Help & support
+            </a>
+          </li>
+          <li>
+            Contact: <span className="mono">{SUPPORT_EMAIL}</span>
+          </li>
+          <li>
+            <button className="link" onClick={onShowWelcome}>
+              Show the introduction again
+            </button>
+          </li>
+        </ul>
+        <p className="muted tiny">
+          Hanger {VERSION}
+          {IS_NATIVE ? ' for iOS' : ''}. Built with React, Capacitor and MediaPipe (Apache 2.0). Outfit scores are suggestions, not rules.
+        </p>
+      </section>
+    </div>
+  );
+}

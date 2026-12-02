@@ -73,7 +73,7 @@ const REPORT_TOOL: Anthropic.Beta.BetaTool = {
   },
 };
 
-const SYSTEM = `You are Opium's personal shopper. You search the live web for clothing that suits one person and report the best finds.
+const SYSTEM = `You are Hanger's personal shopper. You search the live web for clothing that suits one person and report the best finds.
 
 How to work:
 - Search current retailer listings (brand sites and established stores). Prefer pages that show a price and are in stock.
@@ -95,7 +95,7 @@ function isHttps(u: unknown): u is string {
 async function ogImage(url: string): Promise<string | undefined> {
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OpiumBot/1.0)', Accept: 'text/html' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HangerBot/1.0)', Accept: 'text/html' },
       signal: AbortSignal.timeout(5000),
       redirect: 'follow',
     });

@@ -216,7 +216,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
 
         <div className="actions">
           {result && (
-            <button className="btn ghost small" onClick={() => saveImage(ai.image ?? result, 'opium-try-on.jpg', 'My Opium try-on')}>
+            <button className="btn ghost small" onClick={() => saveImage(ai.image ?? result, 'hanger-try-on.jpg', 'My Hanger try-on')}>
               <Icon name="share" size={15} /> {!IS_ARTIFACT && typeof navigator.share === 'function' ? 'Share' : 'Save image'}
             </button>
           )}

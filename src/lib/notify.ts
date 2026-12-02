@@ -30,7 +30,7 @@ export async function notify(title: string, body: string, onOpen?: () => void) {
     if (onOpen) await LocalNotifications.addListener('localNotificationActionPerformed', () => onOpen());
     return;
   }
-  const n = new Notification(title, { body, icon: `${import.meta.env.BASE_URL}icon-192.png`, tag: 'opium-finds' });
+  const n = new Notification(title, { body, icon: `${import.meta.env.BASE_URL}icon-192.png`, tag: 'hanger-finds' });
   n.onclick = () => {
     window.focus();
     onOpen?.();

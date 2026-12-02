@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hanger — Help &amp; support</title>
+<link rel="icon" type="image/png" href="./icon-192.png" />
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f5f2ed, #13110f); --card: light-dark(#fffefb, #1c1916); --ink: light-dark(#191714, #f2ece3); --muted: light-dark(#6f675e, #a39b90); --line: light-dark(#e4ddd2, #322c26); --accent: light-dark(#a9502b, #d9805a); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16.5px/1.6 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; font: 700 20px/1 "Iowan Old Style", Palatino, Georgia, serif; letter-spacing: .14em; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  h1, h2 { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-weight: 600; line-height: 1.15; }
+  h1 { font-size: 40px; margin: 34px 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 22px; }
+  .contact { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin-bottom: 26px; }
+  .contact b { display: block; font-size: 18px; }
+  a { color: var(--accent); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 650; }
+  details p { margin: 10px 0 2px; color: var(--ink); }
+  @media (max-width: 600px) { h1 { font-size: 32px; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="./"><img src="./icon-192.png" alt="" />HANGER</a>
+  <h1>Help &amp; support</h1>
+  <p class="lead">Answers to common questions. If you’re stuck, write to us and we’ll get back to you within a few days.</p>
+  <div class="contact"><b>Contact</b><a href="mailto:bera@cakirbay.com">bera@cakirbay.com</a></div>
+
+  <details open><summary>How do I add my clothes?</summary>
+    <p>On the Wardrobe tab tap <em>Add item</em> for one piece, or <em>Add photos</em> to add several at once. With AI features on, Hanger reads each photo and fills in the type, name, color and seasons for you to check.</p></details>
+  <details><summary>How are outfits chosen?</summary>
+    <p>Every combination of your clothes is scored on color harmony, how well the styles go together and the season. “What to wear today” also favours pieces you haven’t worn lately. Mark a piece <em>In the wash</em> to leave it out for now.</p></details>
+  <details><summary>How does virtual try-on work?</summary>
+    <p><em>Avatar</em> dresses a mannequin you can adjust. <em>On me</em> uses a head-to-toe photo of you: the body is found on your device and the clothes are placed on it. The photo never leaves your phone unless you choose photoreal AI try-on.</p></details>
+  <details><summary>What do the AI features send, and can I turn them off?</summary>
+    <p>Hanger asks before the first time. When on, your clothing list, questions and only the photos you choose are sent to Anthropic (and FASHN for photoreal try-on). Turn them off any time in Settings; everything else keeps working on your device. See the <a href="./privacy.html">privacy policy</a>.</p></details>
+  <details><summary>How do I move my wardrobe to a new phone?</summary>
+    <p>Settings → <em>Back up to a file</em>, save it to Files or iCloud Drive, then on the new phone use <em>Restore from a backup</em> at the bottom of the Wardrobe tab.</p></details>
+  <details><summary>How do I delete my data?</summary>
+    <p>Settings → <em>Delete all my data</em>. Hanger has no accounts or servers storing your wardrobe, so that removes everything. Deleting the app does the same.</p></details>
+  <details><summary>Are the shop prices real?</summary>
+    <p>The shop shows ideas with typical prices to compare how pieces fit your wardrobe. Tap <em>Search stores</em> to find real listings, or add something you’ve seen with <em>Add a find</em>. Live finds link straight to real store pages.</p></details>
+</main>
+</body>
+</html>

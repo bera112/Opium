@@ -1,4 +1,4 @@
-# Opium — shop & style from your wardrobe
+# Hanger — your wardrobe, styled
 
 A web app that keeps your whole wardrobe, builds outfits from it, and helps you
 shop by showing how every new piece would work with the clothes you already own.
@@ -77,6 +77,10 @@ The app talks to two small serverless functions in `api/` (Vercel-style; also se
 
 For local development put them in `.env.local`. Without keys everything still works: the stylist
 falls back to the on-device profile and try-on to the on-device version.
+
+## Publishing to the App Store
+
+See **[docs/APP_STORE.md](docs/APP_STORE.md)** for the step-by-step guide (with or without a Mac) and **[appstore/listing.md](appstore/listing.md)** for the store listing, privacy answers and reviewer notes. Screenshots are in `appstore/screenshots/`.
 
 ## iPhone app
 

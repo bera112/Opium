@@ -2,15 +2,20 @@ import type { Item } from '../types';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { garmentLayer } from './tryon';
 import { sortBySlot, scoreLabel } from './outfits';
+import { IS_NATIVE, shareFile } from './native';
 
 type Downloads = { save(r: { filename: string; data: Blob }): Promise<unknown> };
 
 /** Save or share an image: artifact downloads, the iPhone share sheet, or a plain download. */
-export async function saveImage(src: string, filename = 'opium.jpg', title = 'Opium'): Promise<void> {
+export async function saveImage(src: string, filename = 'hanger.jpg', title = 'Hanger'): Promise<void> {
   const blob = src.startsWith('data:') ? dataUrlToBlob(src) : await (await fetch(src)).blob();
   if (IS_ARTIFACT) {
     const dl = await capability<Downloads>('downloads');
     if (dl) await dl.save({ filename, data: blob }).catch(() => undefined);
+    return;
+  }
+  if (IS_NATIVE) {
+    await shareFile(blob, filename, title);
     return;
   }
   try {
@@ -89,12 +94,12 @@ export async function renderOutfitCard(items: Item[], score: number, title?: str
   }
   g.fillStyle = '#7b736a';
   g.font = '700 24px "Iowan Old Style", Palatino, Georgia, serif';
-  const mark = 'OPIUM';
+  const mark = 'HANGER';
   g.fillText(mark, W - 60 - g.measureText(mark).width, H - 50);
   return c.toDataURL('image/jpeg', 0.92);
 }
 
 export async function shareOutfit(items: Item[], score: number, title?: string) {
   const img = await renderOutfitCard(items, score, title);
-  await saveImage(img, 'opium-outfit.jpg', 'My outfit');
+  await saveImage(img, 'hanger-outfit.jpg', 'My outfit');
 }

@@ -22,6 +22,10 @@ export interface State {
   sampleNoticeHidden?: boolean;
   /** What was worn, by day (newest first). */
   wearLog?: { day: string; itemIds: string[] }[];
+  /** Permission to send data to AI services (asked before first use, App Store 5.1.2). */
+  aiConsent?: 'granted' | 'denied';
+  theme?: 'system' | 'light' | 'dark';
+  welcomed?: boolean;
 }
 
 /** Adds pieces to a day's entry in the wear log (one entry per day). */
@@ -52,11 +56,13 @@ export type Action =
   | { type: 'restoreItem'; item: Item; index: number }
   | { type: 'hideSampleNotice' }
   | { type: 'setAway'; ids: string[]; away: boolean }
+  | { type: 'prefs'; prefs: Partial<Pick<State, 'aiConsent' | 'theme' | 'welcomed'>> }
   | { type: 'findsChecked' }
   | { type: 'findsViewed' }
   | { type: 'findDismiss'; id: string }
   | { type: 'findsSettings'; settings: Partial<FindsSettings> };
 
+// Storage key kept from the app's first name so existing wardrobes carry over.
 const KEY = 'opium.v1';
 
 const BODY: BodyProfile = { skin: '#c99a76', build: 'regular' };
@@ -123,6 +129,8 @@ export function reducer(state: State, action: Action): State {
       wardrobe.splice(Math.min(action.index, wardrobe.length), 0, action.item);
       return { ...state, wardrobe };
     }
+    case 'prefs':
+      return { ...state, ...action.prefs };
     case 'setAway': {
       const ids = new Set(action.ids);
       return { ...state, wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, away: action.away || undefined } : i)) };

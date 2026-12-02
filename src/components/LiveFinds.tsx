@@ -130,8 +130,8 @@ export function LiveFinds(p: Props) {
       {!p.available && (
         <p className="note">
           {IS_ARTIFACT
-            ? 'Live finds search the web from the Opium server, and this artifact can’t reach outside websites. Use the full Opium app (web or iPhone) with its server for daily finds and notifications.'
-            : 'Live finds search the web from the Opium server, which needs an Anthropic API key. Once the server is set up, new finds land here and you get a notification.'}
+            ? 'Live finds search the web from the Hanger server, and this artifact can’t reach outside websites. Use the full Hanger app (web or iPhone) with its server for daily finds and notifications.'
+            : 'Live finds search the web from the Hanger server, which needs an Anthropic API key. Once the server is set up, new finds land here and you get a notification.'}
         </p>
       )}
       {p.error && <p className="error">{p.error}</p>}

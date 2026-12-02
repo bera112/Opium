@@ -77,7 +77,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
     return (
       <div className="empty-state">
         <h2>Your wardrobe is empty</h2>
-        <p>Add the clothes you own. Snap a photo or pick a type and color, and Opium builds outfits from them and tells you which new pieces are worth buying.</p>
+        <p>Add the clothes you own. Snap a photo or pick a type and color, and Hanger builds outfits from them and tells you which new pieces are worth buying.</p>
         <div className="actions center">
           <button className="btn primary" onClick={onAdd}>
             <Icon name="plus" size={16} /> Add your first piece

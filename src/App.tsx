@@ -20,9 +20,13 @@ import { LiveFinds } from './components/LiveFinds';
 import { notify } from './lib/notify';
 import { dayKey, generateOutfits } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
+import { ConsentDialog, Settings, Welcome } from './components/AppScreens';
+import { hasAiConsent, registerConsentAsker, setConsentState } from './lib/consent';
+import { hideSplash, syncStatusBar, tap } from './lib/native';
+import { IS_ARTIFACT } from './lib/platform';
 
 type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
-type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | null;
+type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | null;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'wardrobe', label: 'Wardrobe', icon: 'hanger' },
@@ -45,6 +49,36 @@ export default function App() {
   const [checking, setChecking] = useState(false);
   const [findsError, setFindsError] = useState<string>();
   const [restoring, setRestoring] = useState<State | null>(null);
+  const [consentAsk, setConsentAsk] = useState<((ok: boolean) => void) | null>(null);
+  const [welcome, setWelcome] = useState(false);
+
+  // ---------- App shell: consent, theme, status bar, splash, first launch ----------
+  useEffect(() => setConsentState(state.aiConsent), [state.aiConsent]);
+  useEffect(() => {
+    registerConsentAsker(() => new Promise<boolean>((resolve) => setConsentAsk(() => resolve)));
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    const theme = state.theme ?? 'system';
+    // In the artifact the viewer sets the theme unless the person picked one here.
+    if (theme !== 'system') root.setAttribute('data-theme', theme);
+    else if (!IS_ARTIFACT) root.removeAttribute('data-theme');
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const sync = () => syncStatusBar(theme === 'dark' || (theme === 'system' && mq.matches));
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, [state.theme]);
+  useEffect(() => {
+    void hideSplash();
+    // First launch: introduce the app. People who already added their own clothes skip it.
+    if (!state.welcomed) {
+      if (state.wardrobe.some((i) => !i.id.startsWith('own-') || i.image)) dispatch({ type: 'prefs', prefs: { welcomed: true } });
+      else setWelcome(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     getCapabilities().then(setCaps);
   }, []);
@@ -72,6 +106,8 @@ export default function App() {
   const checkFinds = useCallback(
     async (auto = false) => {
       if (checking) return;
+      // Background checks never prompt; they wait until AI has been allowed.
+      if (auto && !hasAiConsent()) return;
       setChecking(true);
       setFindsError(undefined);
       try {
@@ -118,6 +154,7 @@ export default function App() {
   const savedKeys = useMemo(() => new Set(state.outfits.map((o) => [...o.itemIds].sort().join('|'))), [state.outfits]);
 
   const flash = (msg: string, undo?: () => void) => {
+    void tap(undo ? 'light' : 'success');
     const t = { msg, undo };
     setToast(t);
     window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), undo ? 6000 : 2200);
@@ -145,7 +182,7 @@ export default function App() {
           <span className="logo-mark">
             <Icon name="hanger" size={20} />
           </span>
-          <span className="logo">Opium</span>
+          <span className="logo">Hanger</span>
         </div>
         <nav className="tabs">
           {TABS.map((t) => (
@@ -157,6 +194,9 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <button className="gear" onClick={() => setModal({ kind: 'settings' })} aria-label="Settings">
+          <Icon name="settings" size={20} />
+        </button>
       </header>
 
       <main>
@@ -399,6 +439,55 @@ export default function App() {
               dispatch({ type: 'addItems', items });
               close();
               flash(`Added ${items.length} ${items.length === 1 ? 'piece' : 'pieces'}`);
+            }}
+          />
+        </Modal>
+      )}
+
+      {modal?.kind === 'settings' && (
+        <Modal onClose={close}>
+          <Settings
+            state={state}
+            onTheme={(theme) => dispatch({ type: 'prefs', prefs: { theme } })}
+            onConsent={(aiConsent) => dispatch({ type: 'prefs', prefs: { aiConsent } })}
+            onBackup={async () => {
+              if ((await exportBackup(state)) === 'saved') flash('Backup saved');
+            }}
+            onDeleteAll={() => {
+              dispatch({ type: 'replace', state: { ...EMPTY, welcomed: true, theme: state.theme } });
+              close();
+              setTab('wardrobe');
+              flash('All your data was deleted');
+            }}
+            onShowWelcome={() => (close(), setWelcome(true))}
+          />
+        </Modal>
+      )}
+
+      {welcome && (
+        <Modal onClose={() => (setWelcome(false), dispatch({ type: 'prefs', prefs: { welcomed: true } }))}>
+          <Welcome
+            onDone={(start) => {
+              setWelcome(false);
+              dispatch({ type: 'prefs', prefs: { welcomed: true } });
+              setTab('wardrobe');
+              if (start === 'own') {
+                if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image)) dispatch({ type: 'replace', state: { ...state, ...EMPTY, welcomed: true, theme: state.theme, aiConsent: state.aiConsent } });
+                setModal({ kind: 'form', mode: 'wardrobe' });
+              }
+            }}
+          />
+        </Modal>
+      )}
+
+      {consentAsk && (
+        <Modal onClose={() => (consentAsk(false), setConsentAsk(null))}>
+          <ConsentDialog
+            onChoose={(ok) => {
+              dispatch({ type: 'prefs', prefs: { aiConsent: ok ? 'granted' : 'denied' } });
+              setConsentState(ok ? 'granted' : 'denied');
+              consentAsk(ok);
+              setConsentAsk(null);
             }}
           />
         </Modal>

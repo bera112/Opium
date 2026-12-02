@@ -2,26 +2,31 @@ import type { FindsSettings, Item, SavedOutfit, StyleProfile } from '../types';
 import { SHAPES } from '../types';
 import { colorName } from './colors';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
+import { ConsentDeclined, requireAiConsent } from './consent';
 
 /**
  * Base URL of the backend (the /api functions). Empty = same origin (web / dev server).
  * The iOS app is served from capacitor://localhost, so build it with VITE_API_BASE set
- * to your deployed backend, e.g. https://opium.vercel.app
+ * to your deployed backend, e.g. https://hanger.vercel.app
  */
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
 
 export class NotConfigured extends Error {}
+export { ConsentDeclined };
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (import.meta.env.VITE_APP_KEY) headers['X-Hanger-Key'] = import.meta.env.VITE_APP_KEY as string;
+    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
   } catch {
-    throw new NotConfigured('Could not reach the Opium server.');
+    throw new NotConfigured('Could not reach the Hanger server.');
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 503 && data.code === 'not_configured') throw new NotConfigured(data.error);
   if (res.status === 404) throw new NotConfigured('No AI server is running for this app.');
+  if (res.status === 429) throw new Error('You’re going a bit fast. Try again in a few minutes.');
   if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
   return data as T;
 }
@@ -71,6 +76,7 @@ export async function askStylist(args: {
   note?: string;
   inspiration?: string[];
 }): Promise<StyleProfile> {
+  await requireAiConsent();
   const payload = {
     wardrobe: args.wardrobe.map(compact),
     catalog: args.catalog.map(compact),
@@ -109,7 +115,7 @@ interface SampleFn {
   limits: () => Promise<{ images?: { maxCount: number } }>;
 }
 
-const STYLIST_BRIEF = `You are Opium's personal stylist. Study this person's wardrobe, saved outfits, wishlist and any inspiration photos, describe their style, and recommend what to buy next from the catalog.
+const STYLIST_BRIEF = `You are Hanger's personal stylist. Study this person's wardrobe, saved outfits, wishlist and any inspiration photos, describe their style, and recommend what to buy next from the catalog.
 Principles: recommend pieces that multiply outfits with what they own and fit their style; avoid near-duplicates; at most one considered stretch piece. Every outfit needs a top and bottom (or a dress) plus shoes; outerwear and one accessory optional; never two items of one category. Use only ids from the data; recommendations must be catalog ids. Write warmly and concretely, naming their actual pieces, and keep every text field short.
 
 Reply with only one JSON object of this shape:
@@ -145,6 +151,7 @@ async function artifactStylist(payload: { inspiration?: string[]; note?: string 
 }
 
 export async function aiTryOn(personImage: string, garments: { image: string; category: 'tops' | 'bottoms' | 'one-pieces' }[]) {
+  await requireAiConsent();
   return post<{ image: string }>('/api/tryon', { personImage, garments });
 }
 
@@ -177,6 +184,7 @@ export async function fetchFinds(args: {
   seen: string[];
   count?: number;
 }): Promise<Item[]> {
+  await requireAiConsent();
   const { wardrobe, style, settings } = args;
   const res = await post<{ finds: RawFind[] }>('/api/finds', {
     styleName: style?.styleName,
@@ -228,6 +236,7 @@ If the photo shows no clothing, set "isClothing" to false.`;
 
 /** Reads a clothing photo (data URL) and guesses the form fields. */
 export async function describeGarment(image: string): Promise<GarmentGuess> {
+  await requireAiConsent();
   let raw: Partial<GarmentGuess>;
   if (IS_ARTIFACT) {
     const sample = await capability<SampleFn>('sample');
@@ -261,11 +270,12 @@ export interface ChatTurn {
   picks?: { itemId: string; reason: string }[];
 }
 
-const CHAT_RULES = `You are Opium's personal stylist, chatting with someone about their own clothes.
+const CHAT_RULES = `You are Hanger's personal stylist, chatting with someone about their own clothes.
 Answer what they ask using the wardrobe below. When they ask what to wear, give complete outfits from their wardrobe ids: a top and bottom (or a dress) plus shoes, outerwear and one accessory optional, never two of a category. Suggest catalog pieces only when buying is relevant, by catalog id. If something can't be done with what they own, say so and suggest what would help. Keep replies short and concrete.
 Reply with only one JSON object: {"reply": "1-4 short sentences", "outfits": [{"title": "short", "itemIds": ["wardrobe ids"]}], "picks": [{"itemId": "catalog id", "reason": "one sentence"}]}. Use empty arrays when there is nothing to show.`;
 
 export async function askChat(args: { wardrobe: Item[]; catalog: Item[]; styleName?: string; history: ChatTurn[] }): Promise<ChatTurn> {
+  await requireAiConsent();
   const wardrobe = args.wardrobe.map(compact);
   const catalog = args.catalog.map(compact);
   const messages = args.history.slice(-12).map((t) => ({ role: t.role, content: t.content }));

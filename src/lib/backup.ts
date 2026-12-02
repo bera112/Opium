@@ -1,11 +1,12 @@
 import type { State } from './store';
 import { EMPTY } from './store';
 import { capability, IS_ARTIFACT } from './platform';
+import { IS_NATIVE, shareFile } from './native';
 
 /** Back up the whole wardrobe (photos included) to a JSON file, and restore it. */
 
 interface BackupFile {
-  app: 'opium';
+  app: 'hanger' | 'opium';
   version: 1;
   exportedAt: string;
   state: State;
@@ -14,9 +15,9 @@ interface BackupFile {
 type Downloads = { save(r: { filename: string; data: Blob | string }): Promise<unknown> };
 
 export async function exportBackup(state: State): Promise<'saved' | 'cancelled'> {
-  const file: BackupFile = { app: 'opium', version: 1, exportedAt: new Date().toISOString(), state };
+  const file: BackupFile = { app: 'hanger', version: 1, exportedAt: new Date().toISOString(), state };
   const json = JSON.stringify(file);
-  const name = `opium-wardrobe-${file.exportedAt.slice(0, 10)}.json`;
+  const name = `hanger-wardrobe-${file.exportedAt.slice(0, 10)}.json`;
   if (IS_ARTIFACT) {
     const dl = await capability<Downloads>('downloads');
     if (!dl) throw new Error('Saving files isn’t available here.');
@@ -28,11 +29,12 @@ export async function exportBackup(state: State): Promise<'saved' | 'cancelled'>
     }
   }
   const blob = new Blob([json], { type: 'application/json' });
+  if (IS_NATIVE) return (await shareFile(blob, name, 'Hanger wardrobe backup')) ? 'saved' : 'cancelled';
   const f = new File([blob], name, { type: 'application/json' });
   // iPhone (Safari and the app) saves files through the share sheet.
   if (navigator.canShare?.({ files: [f] })) {
     try {
-      await navigator.share({ files: [f], title: 'Opium wardrobe backup' });
+      await navigator.share({ files: [f], title: 'Hanger wardrobe backup' });
       return 'saved';
     } catch {
       return 'cancelled';
@@ -52,10 +54,10 @@ export async function readBackup(file: File): Promise<State> {
   try {
     data = JSON.parse(await file.text());
   } catch {
-    throw new Error('That file isn’t an Opium backup.');
+    throw new Error('That file isn’t a Hanger backup.');
   }
   const s = data?.state;
-  if (data?.app !== 'opium' || !s || !Array.isArray(s.wardrobe)) throw new Error('That file isn’t an Opium backup.');
+  if ((data?.app !== 'hanger' && data?.app !== 'opium') || !s || !Array.isArray(s.wardrobe)) throw new Error('That file isn’t a Hanger backup.');
   const ok = (i: unknown) => !!i && typeof i === 'object' && typeof (i as { id?: unknown }).id === 'string' && typeof (i as { shape?: unknown }).shape === 'string';
   return {
     ...EMPTY,

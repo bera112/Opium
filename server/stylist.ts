@@ -45,7 +45,7 @@ const StyleProfile = z.object({
 });
 export type StyleProfileResult = z.infer<typeof StyleProfile>;
 
-const SYSTEM = `You are Opium's personal stylist. You study a person's wardrobe, the outfits they saved, their wishlist and any inspiration photos, then describe their style and recommend what to buy next.
+const SYSTEM = `You are Hanger's personal stylist. You study a person's wardrobe, the outfits they saved, their wishlist and any inspiration photos, then describe their style and recommend what to buy next.
 
 Principles:
 - Recommend pieces that multiply outfits with what they already own and fit their style; avoid near-duplicates of things they have.

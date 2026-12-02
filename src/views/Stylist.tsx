@@ -52,7 +52,7 @@ export function Stylist(p: Props) {
     } catch (e) {
       setError(
         e instanceof NotConfigured
-          ? 'The AI stylist isn’t connected yet. It needs the Opium server running with an Anthropic API key. Until then you’re seeing the on-device profile.'
+          ? 'The AI stylist isn’t connected yet. It needs the Hanger server running with an Anthropic API key. Until then you’re seeing the on-device profile.'
           : (e as Error).message,
       );
     } finally {
@@ -158,7 +158,7 @@ export function Stylist(p: Props) {
             <div>
               <b>{item.name}</b>
               <span className="sub">
-                {item.store} {item.price != null && `· ${price(item)}`}
+                {item.store ? `${item.store}${item.price != null ? ` · ${price(item)}` : ''}` : item.price != null ? `Typical price ~${price(item)}` : ''}
               </span>
               <p>{reason}</p>
               <div className="actions">

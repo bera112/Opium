@@ -122,7 +122,7 @@ export function StylistChat(p: Props) {
                     <span>
                       <b>
                         {item.name}
-                        {item.price != null && ` · ${price(item)}`}
+                        {item.price != null && ` · ${item.id.startsWith('shop-') ? '~' : ''}${price(item)}`}
                       </b>
                       <small>{pk.reason}</small>
                     </span>

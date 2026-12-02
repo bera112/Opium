@@ -69,7 +69,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
     <div>
       <PageHead
         title="Shop"
-        sub={view === 'live' ? 'New pieces from around the web, picked for your style.' : 'Ranked by how well each piece works with what you own.'}
+        sub={view === 'live' ? 'New pieces from around the web, picked for your style.' : 'Ideas to shop for, ranked by how well each one works with what you own.'}
       >
         <button className="btn primary" onClick={onAddFind}>
           <Icon name="plus" size={16} /> Add a find
@@ -134,8 +134,8 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               <ItemArt item={i} />
               <span className="name">{i.name}</span>
               <span className="sub">
-                {i.store}
-                {i.price != null && <b> · {price(i)}</b>}
+                {i.store ?? (i.price != null ? 'Typical price' : '')}
+                {i.price != null && <b> {i.store ? '· ' : ''}{i.store ? price(i) : `~${price(i)}`}</b>}
               </span>
               <span className={`match ${!s.outfits ? 'lo' : s.rel >= 0.8 ? 'hi' : s.rel >= 0.45 ? 'mid' : 'lo'}`}>
                 {s.outfits ? `+${s.outfits} outfits · ${s.partners} pieces` : 'Hard to style yet'}

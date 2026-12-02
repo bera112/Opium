@@ -8,9 +8,8 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    // Start on the first real control, not the close button.
-    const first = box.current?.querySelectorAll<HTMLElement>(FOCUSABLE)[1] ?? box.current;
-    first?.focus({ preventScroll: true });
+    // Focus the dialog itself: screen readers announce it, and no button shows a focus ring on open.
+    box.current?.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onClose();

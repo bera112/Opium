@@ -21,7 +21,7 @@ const Answer = z.object({
 });
 export type ChatAnswer = z.infer<typeof Answer>;
 
-export const CHAT_RULES = `You are Opium's personal stylist, chatting with someone about their own clothes.
+export const CHAT_RULES = `You are Hanger's personal stylist, chatting with someone about their own clothes.
 Answer what they ask using the wardrobe below. When they ask what to wear, give complete outfits from their wardrobe ids: a top and bottom (or a dress) plus shoes, outerwear and one accessory optional, never two of a category. Suggest catalog pieces only when buying is relevant, by catalog id. If something can't be done with what they own, say so and suggest what would help. Keep replies short and concrete.`;
 
 export async function runChat(req: ChatRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<ChatAnswer> {

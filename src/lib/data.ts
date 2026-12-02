@@ -10,7 +10,7 @@ const NOT_SUMMER: Season[] = ['spring', 'fall', 'winter'];
 
 function make(id: string, name: string, shape: Shape, color: string, styles: Style[], seasons: Season[], extra: Partial<Item> = {}): Item {
   const photo = PHOTOS[id];
-  const image = photo ? { image: photo.url, imageCredit: { name: photo.name, url: `${photo.profile}?utm_source=opium&utm_medium=referral` } } : {};
+  const image = photo ? { image: photo.url, imageCredit: { name: photo.name, url: `${photo.profile}?utm_source=hanger&utm_medium=referral` } } : {};
   return { id, name, shape, category: SHAPES[shape].category, color, styles, seasons, addedAt: 0, ...image, ...extra };
 }
 
@@ -34,8 +34,9 @@ export const STARTER_WARDROBE: Item[] = [
   make('own-tote', 'Tan leather tote', 'bag', '#a8743f', ['casual', 'smart'], ALL),
 ];
 
-const shop = (id: string, name: string, shape: Shape, color: string, styles: Style[], seasons: Season[], price: number, store: string) =>
-  make(`shop-${id}`, name, shape, color, styles, seasons, { price, store });
+const shop = (id: string, name: string, shape: Shape, color: string, styles: Style[], seasons: Season[], price: number, _store?: string) =>
+  // Shopping ideas, not real listings: no store name, a typical price, and a store search in the app.
+  make(`shop-${id}`, name, shape, color, styles, seasons, { price });
 
 /** Demo store catalog (fictional brands). */
 export const CATALOG: Item[] = [

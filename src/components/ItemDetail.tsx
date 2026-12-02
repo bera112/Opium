@@ -47,7 +47,8 @@ export function ItemDetail(p: Props) {
         <div>
           <h2>{item.name}</h2>
           <p className="meta">
-            {item.price != null && <b>{price(item)}</b>}
+            {item.price != null && <b>{item.id.startsWith('shop-') ? `~${price(item)}` : price(item)}</b>}
+            {item.id.startsWith('shop-') && 'typical price ·'}
             {item.store ?? item.brand ?? SHAPES[item.shape].label}
             <span className="dot" style={{ background: item.color }} />
             {colorName(item.color)}
@@ -59,7 +60,7 @@ export function ItemDetail(p: Props) {
                 {item.imageCredit.name}
               </a>{' '}
               on{' '}
-              <a href="https://unsplash.com/?utm_source=opium&utm_medium=referral" target="_blank" rel="noreferrer noopener">
+              <a href="https://unsplash.com/?utm_source=hanger&utm_medium=referral" target="_blank" rel="noreferrer noopener">
                 Unsplash
               </a>
             </p>
@@ -161,6 +162,11 @@ export function ItemDetail(p: Props) {
                   <button className="btn ghost" onClick={() => p.onWish(item)}>
                     <Icon name="heart" size={16} /> Wishlist
                   </button>
+                )}
+                {!item.url && (
+                  <a className="btn ghost" href={`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(item.name)}`} target="_blank" rel="noreferrer noopener">
+                    Search stores <Icon name="external" size={15} />
+                  </a>
                 )}
                 {item.url && (
                   <a className="btn ghost" href={item.url} target="_blank" rel="noreferrer noopener">

@@ -6,7 +6,7 @@ import { processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
-import { describeGarment, NotConfigured } from '../lib/ai';
+import { ConsentDeclined, describeGarment, NotConfigured } from '../lib/ai';
 import { similarOwned } from '../lib/outfits';
 
 interface Props {
@@ -94,7 +94,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
       if (!brand && g.brand && mode === 'wardrobe') setBrand(g.brand);
       setReading('done');
     } catch (e) {
-      setReading(e instanceof NotConfigured ? 'idle' : 'failed');
+      setReading(e instanceof NotConfigured || e instanceof ConsentDeclined ? 'idle' : 'failed');
     }
   }
 

@@ -4,3 +4,6 @@ dist
 public/mediapipe
 *.tsbuildinfo
 dist-artifact
+.env
+.env.local
+.env.*.local
