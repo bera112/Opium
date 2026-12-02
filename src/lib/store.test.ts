@@ -29,3 +29,23 @@ describe('today', () => {
     expect(overlap).toBeLessThan(a.items.length);
   });
 });
+
+import { planTrip } from './pack';
+
+describe('trip packing', () => {
+  it('packs fewer pieces than the wardrobe and plans every day', () => {
+    const plan = planTrip(STARTER.wardrobe, { days: 5, occasions: ['casual'], season: 'any', maxPieces: 9 })!;
+    expect(plan.days).toHaveLength(5);
+    expect(plan.pieces.length).toBeLessThanOrEqual(9);
+    expect(plan.pieces.length).toBeLessThan(STARTER.wardrobe.length);
+    for (const d of plan.days) for (const i of d.items) expect(plan.pieces.some((p) => p.id === i.id)).toBe(true);
+  });
+
+  it('keeps a log of what was worn per day', () => {
+    let s = reducer(STARTER, { type: 'wearItems', ids: ['own-jeans'], day: '2026-12-01' });
+    s = reducer(s, { type: 'wearItems', ids: ['own-black-tee'], day: '2026-12-01' });
+    s = reducer(s, { type: 'wearItems', ids: ['own-chinos'], day: '2026-12-02' });
+    expect(s.wearLog!.map((e) => e.day)).toEqual(['2026-12-02', '2026-12-01']);
+    expect(s.wearLog![1].itemIds).toEqual(['own-jeans', 'own-black-tee']);
+  });
+});

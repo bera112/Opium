@@ -11,6 +11,9 @@ import { Outfits } from './views/Outfits';
 import { Lookbook } from './views/Lookbook';
 import { Stylist } from './views/Stylist';
 import { TryOn } from './components/TryOn';
+import { BulkAdd } from './components/BulkAdd';
+import { exportBackup, readBackup } from './lib/backup';
+import type { State } from './lib/store';
 import { Icon, type IconName } from './components/Icon';
 import { fetchFinds, getCapabilities, NotConfigured, type Capabilities } from './lib/ai';
 import { LiveFinds } from './components/LiveFinds';
@@ -19,7 +22,7 @@ import { dayKey, generateOutfits } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
 
 type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
-type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | null;
+type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | null;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'wardrobe', label: 'Wardrobe', icon: 'hanger' },
@@ -41,6 +44,7 @@ export default function App() {
   const [shopView, setShopView] = useState<'catalog' | 'live'>('catalog');
   const [checking, setChecking] = useState(false);
   const [findsError, setFindsError] = useState<string>();
+  const [restoring, setRestoring] = useState<State | null>(null);
   useEffect(() => {
     getCapabilities().then(setCaps);
   }, []);
@@ -174,6 +178,34 @@ export default function App() {
             }}
             onTryOn={tryOn}
             onHideSample={() => dispatch({ type: 'hideSampleNotice' })}
+            onBulk={(files) => setModal({ kind: 'bulk', files })}
+            onBackup={async () => {
+              try {
+                if ((await exportBackup(state)) === 'saved') flash('Backup saved');
+              } catch (e) {
+                flash((e as Error).message);
+              }
+            }}
+            onRestore={async (file) => {
+              try {
+                setRestoring(await readBackup(file));
+              } catch (e) {
+                flash((e as Error).message);
+              }
+            }}
+            restorePending={
+              restoring
+                ? {
+                    count: restoring.wardrobe.length,
+                    confirm: () => {
+                      dispatch({ type: 'replace', state: restoring });
+                      setRestoring(null);
+                      flash('Wardrobe restored');
+                    },
+                    cancel: () => setRestoring(null),
+                  }
+                : undefined
+            }
           />
         )}
         {tab === 'stylist' && (
@@ -246,6 +278,7 @@ export default function App() {
         {tab === 'lookbook' && (
           <Lookbook
             outfits={state.outfits}
+            wearLog={state.wearLog ?? []}
             resolve={(id) => lookup.get(id)}
             owned={owned}
             onOpen={open}
@@ -323,6 +356,21 @@ export default function App() {
             body={state.body}
             aiAvailable={caps.tryon}
             onBody={(body) => dispatch({ type: 'body', body })}
+          />
+        </Modal>
+      )}
+
+      {modal?.kind === 'bulk' && (
+        <Modal onClose={close} wide>
+          <BulkAdd
+            files={modal.files}
+            autoFill={!!caps.describe}
+            onCancel={close}
+            onAdd={(items) => {
+              dispatch({ type: 'addItems', items });
+              close();
+              flash(`Added ${items.length} ${items.length === 1 ? 'piece' : 'pieces'}`);
+            }}
           />
         </Modal>
       )}

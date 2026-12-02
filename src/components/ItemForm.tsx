@@ -17,7 +17,7 @@ interface Props {
   autoFill?: boolean;
 }
 
-const DEFAULT_STYLES: Record<Shape, Style[]> = {
+export const DEFAULT_STYLES: Record<Shape, Style[]> = {
   tee: ['casual'], shirt: ['smart', 'casual'], knit: ['casual', 'smart'], hoodie: ['casual', 'street'],
   jacket: ['casual'], blazer: ['smart', 'formal'], coat: ['smart', 'casual'],
   jeans: ['casual', 'street'], trousers: ['smart'], shorts: ['casual'], skirt: ['casual', 'smart'],

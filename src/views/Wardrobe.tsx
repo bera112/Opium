@@ -22,12 +22,16 @@ interface Props {
   onWear: (ids: string[]) => void;
   onTryOn: (items: Item[]) => void;
   onHideSample: () => void;
+  onBulk: (files: File[]) => void;
+  onBackup: () => void;
+  onRestore: (file: File) => void;
+  restorePending?: { count: number; confirm: () => void; cancel: () => void };
 }
 
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onBackup, onRestore, restorePending }: Props) {
   const [filter, setFilter] = useState<Category | 'all'>('all');
   const [q, setQ] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -73,6 +77,10 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
           <button className="btn primary" onClick={onAdd}>
             <Icon name="plus" size={16} /> Add your first piece
           </button>
+          <label className="btn ghost">
+            <Icon name="camera" size={16} /> Add several photos
+            <input type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files?.length && onBulk(Array.from(e.target.files))} />
+          </label>
           <button className="btn ghost" onClick={onLoadStarter}>
             Load a sample wardrobe
           </button>
@@ -91,6 +99,10 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
           </>
         }
       >
+        <label className="btn ghost" title="Add several photos at once">
+          <Icon name="camera" size={16} /> <span className="hide-sm">Add photos</span>
+          <input type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files?.length && onBulk(Array.from(e.target.files))} />
+        </label>
         <button className="btn primary" onClick={onAdd}>
           <Icon name="plus" size={16} /> Add item
         </button>
@@ -196,6 +208,30 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
           <button className="link" onClick={() => setConfirmClear(true)}>
             Clear everything
           </button>
+        )}
+      </p>
+      <p className="footer-note backup">
+        {restorePending ? (
+          <>
+            Replace your wardrobe with the backup ({restorePending.count} pieces)?{' '}
+            <button className="link" onClick={restorePending.confirm}>
+              Yes, restore it
+            </button>{' '}
+            <button className="link muted-link" onClick={restorePending.cancel}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="link" onClick={onBackup}>
+              Back up to a file
+            </button>
+            {' · '}
+            <label className="link">
+              Restore from a backup
+              <input type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && onRestore(e.target.files[0])} />
+            </label>
+          </>
         )}
       </p>
     </div>

@@ -6,6 +6,7 @@ import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
+import { PackPlanner } from '../components/PackPlanner';
 
 interface Props {
   wardrobe: Item[];
@@ -25,6 +26,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
   const [seed, setSeed] = useState(1);
+  const [view, setView] = useState<'ideas' | 'pack'>('ideas');
 
   const extra = useMemo(() => wishlist.filter((w) => !owned.has(w.id)), [wishlist, owned]);
   const pool = useMemo(() => (mixWishlist ? [...wardrobe, ...extra] : wardrobe), [wardrobe, extra, mixWishlist]);
@@ -38,11 +40,30 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
 
   return (
     <div>
-      <PageHead title="Outfits" sub="Generated from your wardrobe, scored on color, style and season.">
-        <button className="btn primary" onClick={() => setSeed((s) => s + 1)}>
-          <Icon name="shuffle" size={16} /> Shuffle
-        </button>
+      <PageHead
+        title="Outfits"
+        sub={view === 'pack' ? 'The fewest pieces that give you a different outfit every day.' : 'Generated from your wardrobe, scored on color, style and season.'}
+      >
+        {view === 'ideas' && (
+          <button className="btn primary" onClick={() => setSeed((s) => s + 1)}>
+            <Icon name="shuffle" size={16} /> Shuffle
+          </button>
+        )}
       </PageHead>
+
+      <div className="seg shop-seg">
+        <button className={view === 'ideas' ? 'on' : ''} onClick={() => setView('ideas')}>
+          Ideas
+        </button>
+        <button className={view === 'pack' ? 'on' : ''} onClick={() => setView('pack')}>
+          Pack for a trip
+        </button>
+      </div>
+
+      {view === 'pack' ? (
+        <PackPlanner wardrobe={wardrobe} onOpen={onOpen} onTryOn={onTryOn} />
+      ) : (
+      <>
 
       <section className="toolbar builder">
         <div className="chips">
@@ -117,6 +138,8 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
             />
           ))}
         </div>
+      )}
+      </>
       )}
     </div>
   );

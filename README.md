@@ -23,6 +23,13 @@ shop by showing how every new piece would work with the clothes you already own.
   AI stylist, photos of looks you love), then names your style, shows your palette, picks shop
   items for you, suggests outfits and tells you what else to look for. It works on-device out of
   the box; with a server key it uses Claude for a much richer read.
+- **Today & wear tracking** – a daily outfit that favours pieces you haven't worn lately; log
+  what you wear, see cost per wear, a day-by-day history, and what's been sitting unworn.
+- **Pack for a trip** – pick days, occasions and season; it chooses the fewest pieces that give
+  a different outfit each day, with a checklist and a day-by-day plan.
+- **Add several photos at once** – Claude reads each photo and fills in type, name, color, style
+  and seasons for you to review (also on single photos).
+- **Back up / restore** – the whole wardrobe, photos included, as one JSON file.
 - **Live finds** – in Shop → *Live finds*, the server searches the live web for new pieces that fit
   your style, palette and wardrobe gaps (Claude with web search), within your budget and country.
   It checks automatically (daily, every 3 days or weekly) whenever the app is open or comes back to

@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import type { BodyProfile, FindsSettings, Item, SavedOutfit, StyleProfile } from '../types';
 import { STARTER_WARDROBE } from './data';
+import { dayKey } from './outfits';
 
 export interface State {
   wardrobe: Item[];
@@ -19,10 +20,22 @@ export interface State {
   /** Day (YYYY-MM-DD) the 'today' outfit was logged as worn. */
   wornToday?: string;
   sampleNoticeHidden?: boolean;
+  /** What was worn, by day (newest first). */
+  wearLog?: { day: string; itemIds: string[] }[];
+}
+
+/** Adds pieces to a day's entry in the wear log (one entry per day). */
+function logWear(log: State['wearLog'], ids: string[], day = dayKey()) {
+  const list = [...(log ?? [])];
+  const at = list.findIndex((e) => e.day === day);
+  if (at >= 0) list[at] = { day, itemIds: [...new Set([...list[at].itemIds, ...ids])] };
+  else list.unshift({ day, itemIds: [...new Set(ids)] });
+  return list.sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 200);
 }
 
 export type Action =
   | { type: 'addItem'; item: Item }
+  | { type: 'addItems'; items: Item[] }
   | { type: 'updateItem'; item: Item }
   | { type: 'removeItem'; id: string }
   | { type: 'wish'; item: Item }
@@ -58,6 +71,8 @@ export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'addItem':
       return { ...state, wardrobe: [action.item, ...state.wardrobe] };
+    case 'addItems':
+      return { ...state, wardrobe: [...action.items, ...state.wardrobe] };
     case 'updateItem': {
       const swap = (list: Item[]) => list.map((i) => (i.id === action.item.id ? action.item : i));
       return { ...state, wardrobe: swap(state.wardrobe), wishlist: swap(state.wishlist) };
@@ -89,6 +104,7 @@ export function reducer(state: State, action: Action): State {
         ...state,
         outfits: state.outfits.map((o) => (o.id === action.id ? { ...o, worn: o.worn + 1 } : o)),
         wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() } : i)),
+        wearLog: logWear(state.wearLog, [...ids].filter((id) => state.wardrobe.some((w) => w.id === id))),
       };
     }
     case 'wearItems': {
@@ -97,6 +113,7 @@ export function reducer(state: State, action: Action): State {
         ...state,
         wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() } : i)),
         wornToday: action.day ?? state.wornToday,
+        wearLog: logWear(state.wearLog, action.ids, action.day),
       };
     }
     case 'restoreItem': {
