@@ -40,6 +40,7 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
             className={`piece area-${AREA[item.category]} ${item.id === highlightId ? 'highlight' : ''}`}
             onClick={() => onItemClick?.(item)}
             title={item.name}
+            aria-label={item.name}
           >
             <ItemArt item={item} />
             {!owned.has(item.id) && <span className="tag-buy">{item.price ? price(item) : 'Shop'}</span>}
@@ -48,10 +49,10 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
       </div>
       <div className="outfit-meta">
         <div className="score-row">
-          <span className="score" style={{ '--p': `${pct}%` } as CSSProperties}>
+          <span className="score" style={{ '--p': `${pct}%` } as CSSProperties} role="img" aria-label={`Match score ${pct} out of 100`}>
             {pct}
           </span>
-          <strong>{scoreLabel(score)}</strong>
+          <strong>{scoreLabel(score)} match</strong>
           {onShare && (
             <button className="share-btn" onClick={onShare} aria-label="Save as image" title="Save as image">
               <Icon name="share" size={16} />

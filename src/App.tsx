@@ -9,6 +9,9 @@ import { Wardrobe } from './views/Wardrobe';
 import { Shop } from './views/Shop';
 import { Outfits } from './views/Outfits';
 import { Planner } from './components/Planner';
+import { SavedLooks } from './components/SavedLooks';
+import { PackPlanner } from './components/PackPlanner';
+import { localCurrency, setDisplayCurrency } from './lib/money';
 import { AddSheet } from './components/AddSheet';
 import type { OutfitsView } from './views/Outfits';
 import { Stylist } from './views/Stylist';
@@ -44,7 +47,7 @@ export default function App() {
   const [modal, setModal] = useState<ModalState>(null);
   const [lock, setLock] = useState<Item[]>([]);
   const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
-  const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; undo?: () => void; action?: { label: string; run: () => void } } | null>(null);
   const [caps, setCaps] = useState<Capabilities>({ stylist: false, finds: false, tryon: false });
   const [shopView, setShopView] = useState<'catalog' | 'live'>('catalog');
   const [checking, setChecking] = useState(false);
@@ -53,6 +56,11 @@ export default function App() {
   const [consentAsk, setConsentAsk] = useState<((ok: boolean) => void) | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [outfitsView, setOutfitsView] = useState<OutfitsView>('mix');
+  /** Day the Planner opens on (set by "Plan tomorrow"); the key remounts it there. */
+  const [plannerDay, setPlannerDay] = useState<{ day: string; n: number } | null>(null);
+
+  // Typical shop prices follow your currency (Settings, or the phone's region).
+  setDisplayCurrency(state.currency ?? localCurrency());
 
   // ---------- App shell: consent, theme, status bar, splash, first launch ----------
   useEffect(() => setConsentState(state.aiConsent), [state.aiConsent]);
@@ -155,17 +163,41 @@ export default function App() {
 
   const savedKeys = useMemo(() => new Set(state.outfits.map((o) => [...o.itemIds].sort().join('|'))), [state.outfits]);
 
-  const flash = (msg: string, undo?: () => void) => {
+  const flash = (msg: string, undo?: () => void, action?: { label: string; run: () => void }) => {
     void tap(undo ? 'light' : 'success');
-    const t = { msg, undo };
+    const t = { msg, undo, action };
     setToast(t);
-    window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), undo ? 6000 : 2200);
+    window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), undo || action ? 6000 : 2400);
   };
+  /** Log a whole outfit for today, with Undo. */
+  const wearToday = (ids: string[]) => {
+    const before = state;
+    dispatch({ type: 'wearItems', ids, day: dayKey(), outfit: true });
+    flash('Logged for today', () => {
+      dispatch({ type: 'replace', state: before });
+      setToast(null);
+    });
+  };
+  const today = dayKey();
+  const tomorrow = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return dayKey(d);
+  })();
+  const loggedToday = (state.wearLog?.find((e) => e.day === today)?.itemIds ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i);
   const close = useCallback(() => setModal(null), []);
   const open = (item: Item) => setModal({ kind: 'detail', id: item.id });
   const saveOutfit = (items: Item[], score: number, reasons: string[], occasion: Style | 'any' = 'any') => {
     dispatch({ type: 'saveOutfit', outfit: { id: uid('fit'), itemIds: items.map((i) => i.id), score, reasons, occasion, savedAt: Date.now(), worn: 0 } });
-    flash('Saved to lookbook');
+    flash('Outfit saved', undefined, {
+      label: 'See saved',
+      run: () => {
+        setModal(null);
+        setTab('outfits');
+        setOutfitsView('saved');
+        setToast(null);
+      },
+    });
   };
   const toggleWish = (item: Item) => {
     if (wished.has(item.id)) dispatch({ type: 'unwish', id: item.id });
@@ -190,7 +222,7 @@ export default function App() {
           {TABS.map((t, n) => (
             <Fragment key={t.id}>
               {n === 2 && (
-                <button className="tab add-tab" onClick={() => setModal({ kind: 'add' })} aria-label="Add clothes">
+                <button className="tab add-tab" onClick={() => setModal({ kind: 'add' })} aria-label="Add clothes" title="Add clothes">
                   <span className="add-dot">
                     <Icon name="plus" size={22} />
                   </span>
@@ -231,14 +263,27 @@ export default function App() {
             cloud={cloud}
             wornToday={state.wornToday}
             sampleNoticeHidden={state.sampleNoticeHidden}
-            onWear={(ids) => {
-              dispatch({ type: 'wearItems', ids, day: dayKey() });
-              flash('Logged. Enjoy the outfit');
+            onWear={wearToday}
+            loggedToday={loggedToday}
+            onUndoWear={
+              loggedToday.length
+                ? () => {
+                    dispatch({ type: 'wearItems', ids: [], day: today, outfit: true });
+                    flash('Today’s log removed');
+                  }
+                : undefined
+            }
+            plannedTomorrow={(state.plans?.[tomorrow] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i)}
+            onPlanTomorrow={() => {
+              setPlannerDay({ day: tomorrow, n: Date.now() });
+              setOutfitsView('planner');
+              setTab('outfits');
             }}
+            shopNudges={state.shopNudges !== false}
             onTryOn={tryOn}
             onHideSample={() => dispatch({ type: 'hideSampleNotice' })}
             onBulk={(files) => setModal({ kind: 'bulk', files })}
-            plannedToday={(state.plans?.[dayKey()] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
+            plannedToday={(state.plans?.[today] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
             weatherPlace={state.weatherPlace}
             onSetupWeather={() => setModal({ kind: 'settings' })}
             onAllBack={() => {
@@ -345,8 +390,61 @@ export default function App() {
             onTryOn={tryOn}
             view={outfitsView}
             setView={setOutfitsView}
+            savedCount={state.outfits.length}
+            saved={
+              <SavedLooks
+                outfits={state.outfits}
+                owned={owned}
+                resolve={(id) => lookup.get(id)}
+                onOpen={open}
+                onTryOn={tryOn}
+                onWear={(o) => {
+                  const before = state;
+                  dispatch({ type: 'wearOutfit', id: o.id });
+                  flash('Logged for today', () => {
+                    dispatch({ type: 'replace', state: before });
+                    setToast(null);
+                  });
+                }}
+                onRename={(id, name) => dispatch({ type: 'renameOutfit', id, name })}
+                onGoMix={() => setOutfitsView('mix')}
+                onRemove={(id) => {
+                  const before = state.outfits;
+                  dispatch({ type: 'removeOutfit', id });
+                  flash('Outfit removed', () => {
+                    dispatch({ type: 'replace', state: { ...state, outfits: before } });
+                    setToast(null);
+                  });
+                }}
+              />
+            }
+            pack={
+              <PackPlanner
+                wardrobe={available}
+                onOpen={open}
+                onTryOn={tryOn}
+                state={state.pack}
+                onChange={(pack) => dispatch({ type: 'pack', pack })}
+                onPlan={(start, days) => {
+                  const [y, m, d] = start.split('-').map(Number);
+                  const plans: Record<string, string[]> = {};
+                  days.forEach((ids, n) => (plans[dayKey(new Date(y, m - 1, d + n))] = ids));
+                  dispatch({ type: 'planMany', plans });
+                  flash(`Planned ${days.length} ${days.length === 1 ? 'day' : 'days'}`, undefined, {
+                    label: 'Open Planner',
+                    run: () => {
+                      setPlannerDay({ day: start, n: Date.now() });
+                      setOutfitsView('planner');
+                      setToast(null);
+                    },
+                  });
+                }}
+              />
+            }
             planner={
               <Planner
+                key={plannerDay?.n ?? 0}
+                initialDay={plannerDay?.day}
                 wardrobe={available}
                 outfits={state.outfits}
                 wearLog={state.wearLog ?? []}
@@ -357,21 +455,9 @@ export default function App() {
                   dispatch({ type: 'plan', day, itemIds });
                   if (itemIds) flash('Planned');
                 }}
-                onWear={(ids) => {
-                  dispatch({ type: 'wearItems', ids, day: dayKey() });
-                  flash('Logged. Enjoy the outfit');
-                }}
+                onWear={wearToday}
                 onOpen={open}
                 onTryOn={tryOn}
-                onWearOutfit={(id) => dispatch({ type: 'wearOutfit', id })}
-                onRemoveOutfit={(id) => {
-                  const before = state.outfits;
-                  dispatch({ type: 'removeOutfit', id });
-                  flash('Outfit removed', () => {
-                    dispatch({ type: 'replace', state: { ...state, outfits: before } });
-                    setToast(null);
-                  });
-                }}
               />
             }
           />
@@ -413,11 +499,15 @@ export default function App() {
             onTryOn={tryOn}
             onAway={(item, away) => {
               dispatch({ type: 'setAway', ids: [item.id], away });
-              flash(away ? `${item.name} is in the wash` : `${item.name} is back`);
+              flash(away ? `${item.name} is in the laundry. Outfit ideas will skip it.` : `${item.name} is back in your closet`);
             }}
             onWore={(item) => {
+              const before = state;
               dispatch({ type: 'wearItems', ids: [item.id] });
-              flash(`Logged ${item.name}`);
+              flash(`Logged ${item.name} for today`, () => {
+                dispatch({ type: 'replace', state: before });
+                setToast(null);
+              });
             }}
           />
         </Modal>
@@ -484,6 +574,8 @@ export default function App() {
           <Settings
             state={state}
             onTheme={(theme) => dispatch({ type: 'prefs', prefs: { theme } })}
+            onCurrency={(currency) => dispatch({ type: 'prefs', prefs: { currency } })}
+            onShopNudges={(shopNudges) => dispatch({ type: 'prefs', prefs: { shopNudges } })}
             onPlace={(weatherPlace) => dispatch({ type: 'prefs', prefs: { weatherPlace } })}
             onConsent={(aiConsent) => dispatch({ type: 'prefs', prefs: { aiConsent } })}
             onBackup={async () => {
@@ -535,6 +627,11 @@ export default function App() {
           {toast.undo && (
             <button className="toast-undo" onClick={toast.undo}>
               Undo
+            </button>
+          )}
+          {toast.action && (
+            <button className="toast-undo" onClick={toast.action.run}>
+              {toast.action.label}
             </button>
           )}
         </div>

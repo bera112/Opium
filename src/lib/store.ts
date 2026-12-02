@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import type { BodyProfile, FindsSettings, Item, SavedOutfit, StyleProfile } from '../types';
+import type { BodyProfile, FindsSettings, Item, SavedOutfit, Season, Style, StyleProfile } from '../types';
 import { STARTER_WARDROBE } from './data';
 import { dayKey } from './outfits';
 
@@ -30,13 +30,27 @@ export interface State {
   plans?: Record<string, string[]>;
   /** City for weather-aware outfits (app only; the artifact can't reach weather services). */
   weatherPlace?: { name: string; lat: number; lon: number };
+  /** Currency for prices you type and for typical shop prices (defaults from the phone's region). */
+  currency?: string;
+  /** Show shopping suggestions on the Closet screen. Off = "buy less" mode. */
+  shopNudges?: boolean;
+  /** The trip you're packing for, kept between visits. */
+  pack?: PackState;
 }
 
-/** Adds pieces to a day's entry in the wear log (one entry per day). */
-function logWear(log: State['wearLog'], ids: string[], day = dayKey()) {
+export interface PackState {
+  days: number;
+  occasions: Style[];
+  season: Season | 'any';
+  light: boolean;
+  packed: string[];
+}
+
+/** Adds pieces to a day's entry in the wear log (one entry per day). `replace` swaps the day's outfit. */
+function logWear(log: State['wearLog'], ids: string[], day = dayKey(), replace = false) {
   const list = [...(log ?? [])];
   const at = list.findIndex((e) => e.day === day);
-  if (at >= 0) list[at] = { day, itemIds: [...new Set([...list[at].itemIds, ...ids])] };
+  if (at >= 0) list[at] = { day, itemIds: replace ? [...new Set(ids)] : [...new Set([...list[at].itemIds, ...ids])] };
   else list.unshift({ day, itemIds: [...new Set(ids)] });
   return list.sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 200);
 }
@@ -56,11 +70,14 @@ export type Action =
   | { type: 'body'; body: Partial<BodyProfile> }
   | { type: 'style'; style: StyleProfile }
   | { type: 'findsAdd'; items: Item[] }
-  | { type: 'wearItems'; ids: string[]; day?: string }
+  | { type: 'wearItems'; ids: string[]; day?: string; outfit?: boolean }
+  | { type: 'renameOutfit'; id: string; name: string }
+  | { type: 'planMany'; plans: Record<string, string[]> }
+  | { type: 'pack'; pack: Partial<PackState> }
   | { type: 'restoreItem'; item: Item; index: number }
   | { type: 'hideSampleNotice' }
   | { type: 'setAway'; ids: string[]; away: boolean }
-  | { type: 'prefs'; prefs: Partial<Pick<State, 'aiConsent' | 'theme' | 'welcomed' | 'weatherPlace'>> }
+  | { type: 'prefs'; prefs: Partial<Pick<State, 'aiConsent' | 'theme' | 'welcomed' | 'weatherPlace' | 'currency' | 'shopNudges'>> }
   | { type: 'plan'; day: string; itemIds: string[] | null }
   | { type: 'findsChecked' }
   | { type: 'findsViewed' }
@@ -69,6 +86,8 @@ export type Action =
 
 // Storage key kept from the app's first name so existing wardrobes carry over.
 const KEY = 'opium.v1';
+
+export const DEFAULT_PACK: PackState = { days: 5, occasions: ['casual'], season: 'any', light: true, packed: [] };
 
 const BODY: BodyProfile = { skin: '#c99a76', build: 'regular' };
 const FINDS: FindsSettings = { enabled: true, every: 'day', notify: true, currency: 'USD' };
@@ -111,23 +130,34 @@ export function reducer(state: State, action: Action): State {
       return { ...state, outfits: state.outfits.filter((o) => o.id !== action.id) };
     case 'wearOutfit': {
       const outfit = state.outfits.find((o) => o.id === action.id);
-      const ids = new Set(outfit?.itemIds ?? []);
-      return {
-        ...state,
-        outfits: state.outfits.map((o) => (o.id === action.id ? { ...o, worn: o.worn + 1 } : o)),
-        wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() } : i)),
-        wearLog: logWear(state.wearLog, [...ids].filter((id) => state.wardrobe.some((w) => w.id === id))),
-      };
+      if (!outfit) return state;
+      const ids = outfit.itemIds.filter((id) => state.wardrobe.some((w) => w.id === id));
+      const worn = reducer(state, { type: 'wearItems', ids, outfit: true });
+      return { ...worn, outfits: worn.outfits.map((o) => (o.id === action.id ? { ...o, worn: o.worn + 1 } : o)) };
     }
     case 'wearItems': {
+      const day = action.day ?? dayKey();
+      // Logging a whole outfit for a day replaces what was logged for that day,
+      // so the Closet, the Planner and the wear counts always agree.
+      const before = new Set(action.outfit ? (state.wearLog?.find((e) => e.day === day)?.itemIds ?? []) : []);
       const ids = new Set(action.ids);
       return {
         ...state,
-        wardrobe: state.wardrobe.map((i) => (ids.has(i.id) ? { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() } : i)),
-        wornToday: action.day ?? state.wornToday,
-        wearLog: logWear(state.wearLog, action.ids, action.day),
+        wardrobe: state.wardrobe.map((i) => {
+          if (ids.has(i.id) && !before.has(i.id)) return { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() };
+          if (!ids.has(i.id) && before.has(i.id)) return { ...i, worn: Math.max(0, (i.worn ?? 1) - 1) };
+          return i;
+        }),
+        wornToday: action.outfit ? day : state.wornToday,
+        wearLog: logWear(state.wearLog, action.ids, day, action.outfit),
       };
     }
+    case 'renameOutfit':
+      return { ...state, outfits: state.outfits.map((o) => (o.id === action.id ? { ...o, name: action.name.trim() || undefined } : o)) };
+    case 'planMany':
+      return { ...state, plans: { ...(state.plans ?? {}), ...action.plans } };
+    case 'pack':
+      return { ...state, pack: { ...DEFAULT_PACK, ...state.pack, ...action.pack } };
     case 'restoreItem': {
       if (state.wardrobe.some((i) => i.id === action.item.id)) return state;
       const wardrobe = [...state.wardrobe];

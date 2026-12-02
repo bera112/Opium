@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, Style } from '../types';
-import { generateOutfits, outfitKey, scoreLabel, scoreOutfit, sortBySlot } from '../lib/outfits';
+import { currentSeason, generateOutfits, outfitKey, scoreLabel, scoreOutfit, sortBySlot } from '../lib/outfits';
 import { shareOutfit } from '../lib/share';
 import { tap } from '../lib/native';
 import { ItemArt } from './GarmentArt';
@@ -16,11 +16,11 @@ interface Props {
 
 type RowId = 'outer' | 'top' | 'bottom' | 'shoes' | 'acc';
 const ROWS: { id: RowId; label: string; optional: boolean; match: (i: Item) => boolean }[] = [
-  { id: 'outer', label: 'Layer', optional: true, match: (i) => i.category === 'outerwear' },
+  { id: 'outer', label: 'Jacket or coat', optional: true, match: (i) => i.category === 'outerwear' },
   { id: 'top', label: 'Top or dress', optional: false, match: (i) => i.category === 'top' || i.category === 'dress' },
   { id: 'bottom', label: 'Bottom', optional: false, match: (i) => i.category === 'bottom' },
   { id: 'shoes', label: 'Shoes', optional: false, match: (i) => i.category === 'shoes' },
-  { id: 'acc', label: 'Extra', optional: true, match: (i) => i.category === 'accessory' },
+  { id: 'acc', label: 'Accessory', optional: true, match: (i) => i.category === 'accessory' },
 ];
 
 const NONE = '__none__';
@@ -58,7 +58,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
       .filter((x): x is Item => !!x),
   );
   const complete = items.some((i) => i.category === 'dress' || i.category === 'top') && (dress || items.some((i) => i.category === 'bottom')) && items.some((i) => i.category === 'shoes');
-  const { score, reasons } = useMemo(() => scoreOutfit(items), [items.map((i) => i.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { score, reasons } = useMemo(() => scoreOutfit(items, currentSeason()), [items.map((i) => i.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Center a row on its chosen piece.
   const centerOn = (id: RowId, key: string, smooth = true) => {
@@ -78,7 +78,9 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
       .filter((id) => locked.has(id))
       .map(chosen)
       .filter((x): x is Item => !!x);
-    const best = generateOutfits(wardrobe, { lock, seed: seed + 1, limit: 1, diverse: false })[0];
+    const best =
+      generateOutfits(wardrobe, { lock, seed: seed + 1, limit: 1, diverse: false, season: currentSeason() })[0] ??
+      generateOutfits(wardrobe, { lock, seed: seed + 1, limit: 1, diverse: false })[0];
     setSeed((s) => s + 1);
     if (!best) return;
     const next = { ...pick };
@@ -132,9 +134,16 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
                     setLocked(n);
                   }}
                   aria-pressed={locked.has(r.id)}
-                  aria-label={`${locked.has(r.id) ? 'Unlock' : 'Lock'} ${r.label}`}
+                  aria-label={`Keep this ${r.label.toLowerCase()} when shuffling`}
+                  title="Keep this piece when you shuffle"
                 >
-                  {locked.has(r.id) ? 'Locked' : 'Lock'}
+                  {locked.has(r.id) ? (
+                    <>
+                      <Icon name="check" size={12} /> Kept
+                    </>
+                  ) : (
+                    'Keep'
+                  )}
                 </button>
               </div>
               <div
@@ -151,7 +160,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
                   const key = o ? o.id : NONE;
                   const on = (pick[r.id] ?? (r.options[0] ? r.options[0].id : NONE)) === key;
                   return (
-                    <button key={key} data-key={key} className={`mix-card ${on ? 'on' : ''}`} onClick={() => (setPick((p) => ({ ...p, [r.id]: key })), centerOn(r.id, key))} aria-label={o ? o.name : `No ${r.label.toLowerCase()}`}>
+                    <button key={key} data-key={key} className={`mix-card ${on ? 'on' : ''}`} onClick={() => (setPick((p) => ({ ...p, [r.id]: key })), centerOn(r.id, key))} aria-label={o ? o.name : `No ${r.label.toLowerCase()}`} aria-pressed={on}>
                       {o ? <ItemArt item={o} /> : <span className="art none">None</span>}
                       {o && !owned.has(o.id) && <span className="strip-price">wish</span>}
                     </button>
@@ -165,10 +174,18 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
 
       <aside className="mix-panel">
         <div className="score-row">
-          <span className="score" style={{ '--p': `${Math.round((complete ? score : 0) * 100)}%` } as React.CSSProperties}>
+          <span
+            className="score"
+            style={{ '--p': `${Math.round((complete ? score : 0) * 100)}%` } as React.CSSProperties}
+            role="img"
+            aria-label={complete ? `Match score ${Math.round(score * 100)} out of 100` : 'No score yet'}
+          >
             {complete ? Math.round(score * 100) : '–'}
           </span>
-          <strong>{complete ? scoreLabel(score) : 'Pick a top, bottom and shoes'}</strong>
+          <span className="score-text">
+            <strong>{complete ? `${scoreLabel(score)} match` : 'Pick a top, bottom and shoes'}</strong>
+            {complete && <small>{reasons[0]}</small>}
+          </span>
         </div>
         {complete && (
           <ul className="reasons">
@@ -191,7 +208,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
             <Icon name="share" size={16} />
           </button>
         </div>
-        <p className="muted tiny">Swipe a row to change that piece. Lock the ones you love, then shuffle the rest.</p>
+        <p className="muted tiny">The score is out of 100: color, style and season working together.</p>
       </aside>
     </div>
   );

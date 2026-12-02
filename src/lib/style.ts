@@ -94,7 +94,7 @@ export function localStyleProfile(
   const recommendations = picked.map(({ c, stats, fit }) => ({
     itemId: c.id,
     reason:
-      `${fit > 0.8 ? `Right in your ${styleName.toLowerCase()} lane` : 'A small step outside your usual style'}. ` +
+      `${fit > 0.8 ? `Very much your ${styleName.toLowerCase()} style` : 'A little different from your usual style'}. ` +
       `Works with ${stats.partners} of your pieces for ${stats.outfits} new outfits.`,
   }));
 

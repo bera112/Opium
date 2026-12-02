@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { Category, Item, Season, Style } from '../types';
 import { CATEGORY_LABEL, SEASONS, STYLES } from '../types';
-import { currentSeason } from '../lib/outfits';
+import { dayKey, plural } from '../lib/outfits';
 import { planTrip } from '../lib/pack';
+import { DEFAULT_PACK, type PackState } from '../lib/store';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 
@@ -10,33 +11,40 @@ interface Props {
   wardrobe: Item[];
   onOpen: (item: Item) => void;
   onTryOn: (items: Item[]) => void;
+  /** Saved trip settings and checklist, so nothing resets when you leave the tab. */
+  state?: PackState;
+  onChange: (patch: Partial<PackState>) => void;
+  /** Put the trip's days into the Planner, starting on `start`. */
+  onPlan: (start: string, days: string[][]) => void;
 }
+
+const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const addDays = (k: string, n: number) => {
+  const [y, m, d] = k.split('-').map(Number);
+  return dayKey(new Date(y, m - 1, d + n));
+};
 
 const ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
 
-export function PackPlanner({ wardrobe, onOpen, onTryOn }: Props) {
-  const [days, setDays] = useState(5);
-  const [occasions, setOccasions] = useState<Style[]>(['casual']);
-  const [season, setSeason] = useState<Season | 'any'>(currentSeason());
-  const [light, setLight] = useState(true);
-  const [packed, setPacked] = useState<Set<string>>(new Set());
+export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan }: Props) {
+  const { days, occasions, season, light } = { ...DEFAULT_PACK, ...state };
+  const packed = useMemo(() => new Set(state?.packed ?? []), [state?.packed]);
   const [copied, setCopied] = useState(false);
+  const [start, setStart] = useState(() => addDays(dayKey(), 1));
+  const [planning, setPlanning] = useState(false);
 
-  const plan = useMemo(
-    () => planTrip(wardrobe, { days, occasions, season, maxPieces: light ? 9 : 16 }),
-    [wardrobe, days, occasions, season, light],
-  );
+  const plan = useMemo(() => planTrip(wardrobe, { days, occasions, season, light }), [wardrobe, days, occasions, season, light]);
 
-  const toggle = (s: Style) => setOccasions(occasions.includes(s) ? occasions.filter((x) => x !== s) : [...occasions, s]);
+  const toggle = (s: Style) => onChange({ occasions: occasions.includes(s) ? occasions.filter((x) => x !== s) : [...occasions, s] });
   const byCat = (c: Category) => plan?.pieces.filter((i) => i.category === c) ?? [];
 
   async function copyList() {
     if (!plan) return;
     const text = [
-      `Packing list for ${days} days`,
-      ...ORDER.flatMap((c) => byCat(c).map((i) => `- ${i.name}`)),
+      `Packing list for ${plural(days, 'day')}`,
+      ...ORDER.flatMap((c) => byCat(c).map((i) => `${packed.has(i.id) ? '[x]' : '[ ]'} ${i.name}`)),
       '',
-      ...plan.days.map((d, n) => `Day ${n + 1}: ${d.items.map((i) => i.name).join(', ')}`),
+      ...plan.days.map((d, n) => `Day ${n + 1}${d.occasion !== 'any' ? ` (${d.occasion})` : ''}: ${d.items.map((i) => i.name).join(', ')}`),
     ].join('\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -50,24 +58,24 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn }: Props) {
   return (
     <div className="pack">
       <section className="pack-controls">
-        <label className="days">
+        <div className="days" role="group" aria-label="Trip length">
           <span>Days</span>
-          <button type="button" className="btn ghost small icon-only" onClick={() => setDays(Math.max(1, days - 1))} aria-label="Fewer days">
+          <button type="button" className="btn ghost small icon-only" onClick={() => onChange({ days: Math.max(1, days - 1) })} aria-label="Fewer days">
             −
           </button>
-          <b>{days}</b>
-          <button type="button" className="btn ghost small icon-only" onClick={() => setDays(Math.min(14, days + 1))} aria-label="More days">
+          <b aria-live="polite">{days}</b>
+          <button type="button" className="btn ghost small icon-only" onClick={() => onChange({ days: Math.min(14, days + 1) })} aria-label="More days">
             <Icon name="plus" size={14} />
           </button>
-        </label>
-        <div className="chips">
+        </div>
+        <div className="chips" role="group" aria-label="Occasions on the trip">
           {STYLES.map((s) => (
-            <button key={s} className={`chip ${occasions.includes(s) ? 'on' : ''}`} onClick={() => toggle(s)}>
+            <button key={s} className={`chip ${occasions.includes(s) ? 'on' : ''}`} aria-pressed={occasions.includes(s)} onClick={() => toggle(s)}>
               {s}
             </button>
           ))}
         </div>
-        <select value={season} onChange={(e) => setSeason(e.target.value as Season | 'any')} aria-label="Season">
+        <select value={season} onChange={(e) => onChange({ season: e.target.value as Season | 'any' })} aria-label="Weather at your destination">
           {(['any', ...SEASONS] as const).map((s) => (
             <option key={s} value={s}>
               {s === 'any' ? 'Any weather' : s[0].toUpperCase() + s.slice(1)}
@@ -75,10 +83,14 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn }: Props) {
           ))}
         </select>
         <label className="switch">
-          <input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} />
+          <input type="checkbox" checked={light} onChange={(e) => onChange({ light: e.target.checked })} />
           <span />
           Carry-on only
         </label>
+        <p className="muted tiny pack-note">
+          {light ? 'Carry-on: up to 2 pairs of shoes and 1 jacket or coat; pieces get re-worn.' : 'Checked bag: more pieces, so you repeat outfits less.'}
+          {occasions.length > 1 && ` Days take turns: ${occasions.join(', ')}.`}
+        </p>
       </section>
 
       {!plan ? (
@@ -90,11 +102,12 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn }: Props) {
         <div className="pack-grid">
           <section className="pack-list">
             <div className="pack-sum">
-              <b>{plan.pieces.length} pieces</b>
+              <b>{plural(plan.pieces.length, 'piece')}</b>
               <span>
-                {plan.combos} outfit{plan.combos === 1 ? '' : 's'} for {days} day{days === 1 ? '' : 's'}
-                {plan.combos < days ? ' (some repeat)' : ''}
+                for {plural(days, 'day')}
+                {plan.days.length && new Set(plan.days.map((d) => d.key)).size < plan.days.length ? ' (some outfits repeat)' : ''}
               </span>
+              <span className="packed-count">{[...packed].filter((id) => plan.pieces.some((p) => p.id === id)).length} of {plan.pieces.length} packed</span>
             </div>
             {ORDER.map((c) =>
               byCat(c).length ? (
@@ -109,7 +122,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn }: Props) {
                           const n = new Set(packed);
                           if (n.has(i.id)) n.delete(i.id);
                           else n.add(i.id);
-                          setPacked(n);
+                          onChange({ packed: [...n] });
                         }}
                       />
                       <ItemArt item={i} className="mini" />
@@ -119,24 +132,59 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn }: Props) {
                 </div>
               ) : null,
             )}
-            <button className="btn ghost small" onClick={copyList}>
-              {copied ? (
-                <>
-                  <Icon name="check" size={14} /> Copied
-                </>
-              ) : (
-                'Copy list'
+            <div className="actions">
+              <button className="btn ghost small" onClick={copyList}>
+                {copied ? (
+                  <>
+                    <Icon name="check" size={14} /> Copied
+                  </>
+                ) : (
+                  'Copy list'
+                )}
+              </button>
+              {packed.size > 0 && (
+                <button className="btn ghost small" onClick={() => onChange({ packed: [] })}>
+                  Untick all
+                </button>
               )}
-            </button>
+            </div>
           </section>
 
           <section className="pack-days">
+            <div className="pack-plan">
+              {planning ? (
+                <form
+                  className="pack-plan-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    onPlan(start, plan.days.map((d) => d.items.map((i) => i.id)));
+                    setPlanning(false);
+                  }}
+                >
+                  <label>
+                    First day
+                    <input type="date" value={start} min={dayKey()} onChange={(e) => setStart(e.target.value || start)} />
+                  </label>
+                  <button className="btn primary small">Add {plural(plan.days.length, 'day')} to Planner</button>
+                  <button type="button" className="btn ghost small" onClick={() => setPlanning(false)}>
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <button className="btn ghost small" onClick={() => setPlanning(true)}>
+                  <Icon name="calendar" size={15} /> Put these days in my Planner
+                </button>
+              )}
+            </div>
             {plan.days.map((d, n) => (
               <div key={n} className="pack-day">
-                <span className="day-n">Day {n + 1}</span>
+                <span className="day-n">
+                  Day {n + 1}
+                  <small>{planning ? LONG.format(new Date(addDays(start, n) + 'T12:00')) : d.occasion !== 'any' ? d.occasion : ''}</small>
+                </span>
                 <div className="day-pieces">
                   {d.items.map((i) => (
-                    <button key={i.id} onClick={() => onOpen(i)} title={i.name}>
+                    <button key={i.id} onClick={() => onOpen(i)} title={i.name} aria-label={i.name}>
                       <ItemArt item={i} className="mini" />
                     </button>
                   ))}

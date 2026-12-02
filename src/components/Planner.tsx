@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
-import { shareOutfit } from '../lib/share';
 import { ItemArt } from './GarmentArt';
-import { OutfitCard } from './OutfitCard';
 import { Icon } from './Icon';
 
 interface Props {
@@ -17,8 +15,8 @@ interface Props {
   onWear: (ids: string[]) => void;
   onOpen: (item: Item) => void;
   onTryOn: (items: Item[]) => void;
-  onWearOutfit: (id: string) => void;
-  onRemoveOutfit: (id: string) => void;
+  /** Day to open on (e.g. tomorrow, from the Closet's "Plan tomorrow"). */
+  initialDay?: string;
 }
 
 const MONTH = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
@@ -34,11 +32,12 @@ const parse = (k: string) => {
 export function Planner(p: Props) {
   const today = dayKey();
   const [month, setMonth] = useState(() => {
-    const d = new Date();
+    const d = p.initialDay ? parse(p.initialDay) : new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
-  const [selected, setSelected] = useState(today);
-  const [choosing, setChoosing] = useState(false);
+  const [selected, setSelected] = useState(p.initialDay ?? today);
+  const [choosing, setChoosing] = useState(!!p.initialDay && !p.plans[p.initialDay]?.length);
+  const [idea, setIdea] = useState(0);
 
   const worn = useMemo(() => new Map(p.wearLog.map((e) => [e.day, e.itemIds])), [p.wearLog]);
   const cells = useMemo(() => {
@@ -51,7 +50,16 @@ export function Planner(p: Props) {
   const isPast = selected < today;
   const wornItems = items(worn.get(selected));
   const planItems = items(p.plans[selected]);
-  const suggestion = useMemo(() => (selected >= today ? todaysOutfit(p.wardrobe, 0, undefined, selected) : undefined), [p.wardrobe, selected, today]);
+  // Suggestions for later days steer away from what you wore today and what's planned nearby.
+  const avoid = useMemo(() => {
+    const ids = new Set<string>(worn.get(today) ?? []);
+    for (const [day, list] of Object.entries(p.plans)) if (day !== selected && Math.abs(parse(day).getTime() - parse(selected).getTime()) <= 3 * 864e5) list.forEach((id) => ids.add(id));
+    return ids;
+  }, [worn, today, p.plans, selected]);
+  const suggestion = useMemo(
+    () => (selected >= today ? todaysOutfit(p.wardrobe, idea, undefined, selected, selected === today ? undefined : avoid) : undefined),
+    [p.wardrobe, selected, today, idea, avoid],
+  );
 
   return (
     <div className="planner">
@@ -80,8 +88,10 @@ export function Planner(p: Props) {
               <button
                 key={k}
                 className={`cal-day ${k === selected ? 'on' : ''} ${k === today ? 'today' : ''} ${w.length ? 'worn' : pl.length ? 'planned' : ''}`}
-                onClick={() => (setSelected(k), setChoosing(false))}
-                aria-label={`${LONG.format(parse(k))}${w.length ? ', worn' : pl.length ? ', planned' : ''}`}
+                onClick={() => (setSelected(k), setChoosing(false), setIdea(0))}
+                aria-label={`${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}`}
+                aria-current={k === today ? 'date' : undefined}
+                aria-pressed={k === selected}
               >
                 <span className="n">{parse(k).getDate()}</span>
                 {show.length > 0 && (
@@ -102,6 +112,7 @@ export function Planner(p: Props) {
 
       <section className="day-panel">
         <h3>{selected === today ? 'Today' : LONG.format(parse(selected))}</h3>
+        {selected === today && <p className="muted tiny">{LONG.format(parse(selected))}</p>}
         {wornItems.length > 0 && (
           <>
             <p className="muted tiny">You wore</p>
@@ -150,78 +161,47 @@ export function Planner(p: Props) {
         )}
         {!isPast && choosing && (
           <div className="choose">
+            <p className="muted tiny">Pick an outfit for this day:</p>
             {suggestion && (
-              <button className="choose-row" onClick={() => (p.onPlan(selected, suggestion.items.map((i) => i.id)), setChoosing(false))}>
-                <span className="choose-pieces">
-                  {suggestion.items.map((i) => (
-                    <ItemArt key={i.id} item={i} className="mini" />
-                  ))}
-                </span>
-                <span>
-                  <b>Suggested</b>
-                  <small>{suggestion.reasons[0]}</small>
-                </span>
-              </button>
+              <div className="choose-row suggestion">
+                <button className="choose-main" onClick={() => (p.onPlan(selected, suggestion.items.map((i) => i.id)), setChoosing(false))}>
+                  <span className="choose-pieces">
+                    {suggestion.items.map((i) => (
+                      <ItemArt key={i.id} item={i} className="mini" />
+                    ))}
+                  </span>
+                  <span className="choose-text">
+                    <b>Suggested for you</b>
+                    <small>{suggestion.items.map((i) => i.name).join(', ')}</small>
+                  </span>
+                </button>
+                <button className="btn ghost small" onClick={() => setIdea(idea + 1)} title="Show another suggestion">
+                  <Icon name="shuffle" size={15} /> Another
+                </button>
+              </div>
             )}
             {p.outfits.map((o) => {
               const its = items(o.itemIds);
               return (
-                <button key={o.id} className="choose-row" onClick={() => (p.onPlan(selected, o.itemIds), setChoosing(false))}>
-                  <span className="choose-pieces">
-                    {its.map((i) => (
-                      <ItemArt key={i.id} item={i} className="mini" />
-                    ))}
-                  </span>
-                  <span>
-                    <b>Saved look</b>
-                    <small>{its.map((i) => i.name).join(', ')}</small>
-                  </span>
-                </button>
+                <div key={o.id} className="choose-row">
+                  <button className="choose-main" onClick={() => (p.onPlan(selected, o.itemIds), setChoosing(false))}>
+                    <span className="choose-pieces">
+                      {its.map((i) => (
+                        <ItemArt key={i.id} item={i} className="mini" />
+                      ))}
+                    </span>
+                    <span className="choose-text">
+                      <b>{o.name ?? 'Saved look'}</b>
+                      <small>{its.map((i) => i.name).join(', ')}</small>
+                    </span>
+                  </button>
+                </div>
               );
             })}
-            <button className="link small" onClick={() => setChoosing(false)}>
+            {!p.outfits.length && <p className="muted tiny">Looks you save in Mix &amp; match or Ideas also show up here.</p>}
+            <button className="btn ghost small" onClick={() => setChoosing(false)}>
               Cancel
             </button>
-          </div>
-        )}
-      </section>
-
-      <section className="saved-looks">
-        <div className="section-head">
-          <h3>Saved looks</h3>
-          <span className="muted tiny">{p.outfits.length}</span>
-        </div>
-        {p.outfits.length === 0 ? (
-          <p className="muted">Save outfits you like from Ideas or Mix &amp; match and they’ll appear here, ready to plan.</p>
-        ) : (
-          <div className="outfit-grid compact">
-            {p.outfits.map((o) => {
-              const its = o.itemIds.map(p.resolve).filter((i): i is Item => !!i);
-              return (
-                <OutfitCard
-                  key={o.id}
-                  items={its}
-                  score={o.score}
-                  reasons={o.reasons}
-                  owned={p.owned}
-                  onItemClick={p.onOpen}
-                  onShare={() => shareOutfit(its, o.score)}
-                  footer={
-                    <div className="actions">
-                      <button className="btn primary small" onClick={() => p.onTryOn(its)}>
-                        Try on
-                      </button>
-                      <button className="btn ghost small" onClick={() => p.onWearOutfit(o.id)}>
-                        {o.worn ? `Worn ${o.worn}×` : 'Wore it'}
-                      </button>
-                      <button className="btn ghost small danger" onClick={() => p.onRemoveOutfit(o.id)}>
-                        Remove
-                      </button>
-                    </div>
-                  }
-                />
-              );
-            })}
           </div>
         )}
       </section>

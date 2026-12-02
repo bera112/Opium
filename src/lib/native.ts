@@ -29,6 +29,26 @@ export async function syncStatusBar(dark: boolean) {
   }
 }
 
+/**
+ * Follow the iPhone's Larger Text setting (Settings → Accessibility → Display & Text Size).
+ * The web view ignores it by default; TextZoom reads the preferred size and applies it.
+ */
+export async function followTextSize() {
+  if (!IS_NATIVE) return;
+  try {
+    const { TextZoom } = await import('@capacitor/text-zoom');
+    const apply = async () => {
+      const { value } = await TextZoom.getPreferred();
+      // Cap the zoom so layouts stay usable at the very largest sizes.
+      await TextZoom.set({ value: Math.min(value, 1.6) });
+    };
+    await apply();
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void apply());
+  } catch {
+    /* ignore */
+  }
+}
+
 export async function hideSplash() {
   if (!IS_NATIVE) return;
   try {

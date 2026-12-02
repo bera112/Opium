@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import type { Item } from '../types';
 import { SHAPES } from '../types';
 import { colorName } from '../lib/colors';
-import { generateOutfits, matchStats, similarOwned } from '../lib/outfits';
+import { currentSeason, generateOutfits, matchStats, plural, sameKind, similarOwned } from '../lib/outfits';
+import { perOutfit } from '../views/Shop';
 import { ItemArt } from './GarmentArt';
 import { OutfitCard } from './OutfitCard';
 import { Icon } from './Icon';
@@ -32,13 +33,32 @@ export function ItemDetail(p: Props) {
   const isWished = wished.has(item.id);
   const [seed, setSeed] = useState(1);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [more, setMore] = useState(false);
 
   const outfits = useMemo(
-    () => generateOutfits(wardrobe.filter((w) => w.id !== item.id), { lock: [item], limit: 6, seed }),
+    () => {
+      const pool = wardrobe.filter((w) => w.id !== item.id);
+      const now = generateOutfits(pool, { lock: [item], limit: 6, seed, season: currentSeason() });
+      return now.length ? now : generateOutfits(pool, { lock: [item], limit: 6, seed });
+    },
     [item, wardrobe, seed],
   );
   const stats = useMemo(() => matchStats(item, wardrobe), [item, wardrobe]);
   const similar = useMemo(() => (isOwned ? [] : similarOwned(item, wardrobe)), [item, wardrobe, isOwned]);
+  const kin = useMemo(() => (isOwned || similar.length ? [] : sameKind(item, wardrobe)), [item, wardrobe, isOwned, similar.length]);
+  // Pieces it could be worn with at all: everything that isn't the same kind of piece.
+  const pairable = wardrobe.filter((w) => w.id !== item.id && w.category !== 'accessory' && w.category !== item.category && !(item.category === 'dress' && (w.category === 'top' || w.category === 'bottom'))).length;
+  const ratio = pairable ? stats.partners / pairable : 0;
+  const verdict: { tone: 'good' | 'ok' | 'weak'; text: string } = !stats.partners
+    ? { tone: 'weak', text: 'Skip for now: nothing you own goes with it yet.' }
+    : similar.length
+      ? { tone: 'weak', text: `Think twice: you already own something very similar.` }
+      : ratio >= 0.6 && stats.outfits >= 3
+        ? { tone: 'good', text: `Strong buy: it works with ${stats.partners} of your ${pairable} pieces.` }
+        : ratio >= 0.3
+          ? { tone: 'ok', text: `Good fit: it works with ${stats.partners} of your ${pairable} pieces.` }
+          : { tone: 'weak', text: `Limited: it works with only ${stats.partners} of your ${pairable} pieces.` };
+  const value = !isOwned ? perOutfit(item, stats.outfits) : undefined;
 
   return (
     <div className="detail">
@@ -48,8 +68,8 @@ export function ItemDetail(p: Props) {
           <h2>{item.name}</h2>
           <p className="meta">
             {item.price != null && <b>{item.id.startsWith('shop-') ? `~${price(item)}` : price(item)}</b>}
-            {item.id.startsWith('shop-') && 'typical price ·'}
-            {item.store ?? item.brand ?? SHAPES[item.shape].label}
+            {item.id.startsWith('shop-') && <span>usual price ·</span>}
+            <span>{item.store ?? item.brand ?? SHAPES[item.shape].label}</span>
             <span className="dot" style={{ background: item.color }} />
             {colorName(item.color)}
           </p>
@@ -81,11 +101,11 @@ export function ItemDetail(p: Props) {
           <div className="stat-line">
             <div>
               <b>{stats.partners}</b>
-              <span>{isOwned ? 'pieces it pairs with' : 'of your pieces it pairs with'}</span>
+              <span>{isOwned ? `of your ${pairable} pieces go with it` : `of your ${pairable} pieces go with it`}</span>
             </div>
             <div>
               <b>{stats.outfits}</b>
-              <span>great outfits</span>
+              <span>{stats.outfits === 1 ? 'good outfit' : 'good outfits'}</span>
             </div>
             {isOwned && (
               <div>
@@ -101,58 +121,62 @@ export function ItemDetail(p: Props) {
             )}
           </div>
           {isOwned && item.lastWorn && <p className="muted tiny">Last worn {new Date(item.lastWorn).toLocaleDateString()}</p>}
+          {!isOwned && (
+            <p className={`verdict ${verdict.tone}`}>
+              {verdict.tone === 'good' && <Icon name="check" size={16} />}
+              {verdict.text}
+              {value && <span className="verdict-value"> About {value} per new outfit.</span>}
+            </p>
+          )}
           {!isOwned && similar.length > 0 && (
             <p className="similar">
               You already own {similar.length === 1 ? 'something very similar' : `${similar.length} similar pieces`}: {similar.map((s) => s.name).join(', ')}.
             </p>
           )}
-          {!isOwned && (
-            <p className={`verdict ${stats.partners >= 6 ? 'good' : stats.partners >= 3 ? 'ok' : 'weak'}`}>
-              {stats.partners >= 6 && <Icon name="check" size={16} />}
-              {stats.partners >= 6
-                ? 'Strong buy. It slots right into your wardrobe.'
-                : stats.partners >= 3
-                  ? 'Decent fit. Works with a handful of your pieces.'
-                  : stats.partners > 0
-                    ? 'Limited fit. You would need more pieces to style it.'
-                    : 'Hard to style with what you own right now.'}
+          {!isOwned && kin.length > 0 && (
+            <p className="similar soft">
+              You already have {plural(kin.length, SHAPES[item.shape].label.toLowerCase())}: {kin.slice(0, 3).map((s) => s.name).join(', ')}.
             </p>
           )}
           <div className="actions">
             {isOwned ? (
               <>
-                <button className="btn primary" onClick={() => p.onBuildAround(item)}>
-                  Build outfits around it
-                </button>
-                <button className="btn ghost" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
+                <button className="btn primary" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
                   Try it on
                 </button>
                 <button className="btn ghost" onClick={() => p.onWore(item)}>
                   Wore it today
                 </button>
                 <button className="btn ghost" onClick={() => p.onAway(item, !item.away)}>
-                  {item.away ? 'Back in the closet' : 'In the wash'}
+                  {item.away ? 'It’s clean again' : 'In the laundry'}
                 </button>
-                <button className="btn ghost" onClick={() => p.onEdit(item)}>
-                  Edit
+                <button className="btn ghost icon-only more-btn" aria-expanded={more} aria-label="More options" onClick={() => setMore(!more)}>
+                  <Icon name="more" size={18} />
                 </button>
-                {confirmRemove ? (
-                  <button className="btn primary danger-solid" onClick={() => p.onRemove(item)} onBlur={() => setConfirmRemove(false)}>
-                    Tap again to remove
-                  </button>
-                ) : (
-                  <button className="btn ghost danger" onClick={() => setConfirmRemove(true)}>
-                    Remove
-                  </button>
+                {more && (
+                  <div className="more-row">
+                    <button className="link" onClick={() => p.onBuildAround(item)}>
+                      Build outfits around it
+                    </button>
+                    <button className="link" onClick={() => p.onEdit(item)}>
+                      Edit details
+                    </button>
+                    {confirmRemove ? (
+                      <button className="link danger-link" onClick={() => p.onRemove(item)} onBlur={() => setConfirmRemove(false)}>
+                        Tap again to remove
+                      </button>
+                    ) : (
+                      <button className="link danger-link" onClick={() => setConfirmRemove(true)}>
+                        Remove from closet
+                      </button>
+                    )}
+                  </div>
                 )}
               </>
             ) : (
               <>
                 <button className="btn primary" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
                   Try it on
-                </button>
-                <button className="btn ghost" onClick={() => p.onBuy(item)}>
-                  I bought it
                 </button>
                 {isWished ? (
                   <button className="btn ghost" onClick={() => p.onUnwish(item.id)}>
@@ -173,11 +197,16 @@ export function ItemDetail(p: Props) {
                     Open store <Icon name="external" size={15} />
                   </a>
                 )}
-                {item.id.startsWith('find-') && (
-                  <button className="btn ghost" onClick={() => p.onEdit(item)}>
-                    Edit
+                <div className="more-row">
+                  <button className="link" onClick={() => p.onBuy(item)}>
+                    I bought it
                   </button>
-                )}
+                  {item.id.startsWith('find-') && (
+                    <button className="link" onClick={() => p.onEdit(item)}>
+                      Edit details
+                    </button>
+                  )}
+                </div>
               </>
             )}
           </div>

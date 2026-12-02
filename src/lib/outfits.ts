@@ -50,10 +50,14 @@ const KIND_LABEL: Partial<Record<HarmonyKind, string>> = {
   complementary: 'Complementary contrast',
 };
 
+const FORMALITY: Record<Style, number> = { sporty: -1, street: -0.3, casual: 0, smart: 1, formal: 2 };
+
 const isOnly = (i: Item, s: Style, others: Style[]) => i.styles.includes(s) && !others.some((o) => i.styles.includes(o));
 
 export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: Style | 'any'): { score: number; reasons: string[] } {
   const reasons: string[] = [];
+  /** Things that pull the score down; shown first so the score explains itself. */
+  const bad: string[] = [];
 
   // 1. Color harmony across every pair of pieces.
   let sum = 0;
@@ -104,6 +108,18 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   const formalOnly = items.some((i) => isOnly(i, 'formal', ['casual', 'street', 'sporty']));
   const sportyOnly = items.some((i) => isOnly(i, 'sporty', ['smart', 'formal']));
   if (formalOnly && sportyOnly) penalty += 0.25;
+  // Dressiness should roughly agree: a blazer with track pants, or heels with a hoodie, reads off.
+  const level = (i: Item) => {
+    const v = i.styles.map((s) => FORMALITY[s]);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+  };
+  const core = items.filter((i) => i.category !== 'accessory');
+  const levels = core.map(level);
+  const spread = levels.length ? Math.max(...levels) - Math.min(...levels) : 0;
+  if (spread > 1.25) {
+    penalty += 0.06 * (spread - 1.25) + 0.03;
+    bad.push('Mixes dressy and casual');
+  }
 
   // 4. Season / completeness.
   const hasOuter = items.some((i) => i.category === 'outerwear');
@@ -111,19 +127,35 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   if (season === 'winter' && !hasOuter) penalty += 0.08;
   if ((season === 'fall' || season === 'winter') && hasOuter) reasons.push('Layered for the cold');
   if (!items.some((i) => i.category === 'shoes')) penalty += 0.1;
+  // Pieces made for another season (shorts in December, a wool coat in July).
+  if (season && season !== 'any') {
+    const off = items.filter((i) => i.seasons.length && i.seasons.length < 4 && !i.seasons.includes(season));
+    if (off.length) {
+      penalty += 0.1 * off.length;
+      bad.push(`${off[0].name} is more for ${off[0].seasons.join('/')}`);
+    }
+  }
   // Pieces from opposite seasons (shorts + wool coat, sandals + beanie…) look off.
   const seasonal = items.filter((i) => i.seasons.length && i.seasons.length < 4);
   const shared = seasonal.reduce<Season[] | null>((acc, i) => (acc ? acc.filter((s) => i.seasons.includes(s)) : [...i.seasons]), null);
-  const hasShorts = items.some((i) => i.shape === 'shorts');
-  if ((shared && shared.length === 0) || (hasShorts && items.some((i) => i.shape === 'coat' || i.shape === 'beanie' || i.shape === 'scarf'))) {
+  const summery = items.some((i) => i.shape === 'shorts' || i.shape === 'sandals');
+  if ((shared && shared.length === 0) || (summery && items.some((i) => i.shape === 'coat' || i.shape === 'beanie' || i.shape === 'scarf' || i.shape === 'boots'))) {
     penalty += 0.18;
-    reasons.push('Mixed seasons');
+    bad.push('Mixed seasons');
   }
 
-  if (worst < 0.45 || chroma.length >= 3) reasons.push('Colors compete a bit');
+  // 5. Contrast: everything at the same lightness looks flat; one light/dark break helps.
+  const ls = core.map((i) => hexToHsl(i.color).l);
+  const range = ls.length > 1 ? Math.max(...ls) - Math.min(...ls) : 1;
+  if (range < 0.12) {
+    penalty += 0.05;
+    bad.push('Little contrast');
+  } else if (range > 0.45 && chroma.length <= 1) reasons.push('Crisp light-dark contrast');
+
+  if (worst < 0.45 || chroma.length >= 3) bad.push('Colors compete a bit');
 
   const score = Math.max(0, Math.min(1, 0.45 * color + 0.2 * bold + 0.35 * coherence - penalty));
-  return { score, reasons };
+  return { score, reasons: [...bad, ...reasons] };
 }
 
 export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
@@ -258,10 +290,12 @@ export function todaysOutfit(
   offset = 0,
   weather?: { season: Season; needsLayer: boolean; wet: boolean },
   day = dayKey(),
+  /** Pieces to steer away from, e.g. what you wore today when planning later this week. */
+  avoid?: Set<string>,
 ): ScoredOutfit | undefined {
   const seed = Number(day.replace(/-/g, '')) + offset * 7919;
   const season = weather?.season ?? currentSeason();
-  let pool = generateOutfits(wardrobe, { season, seed, limit: 10 });
+  let pool = generateOutfits(wardrobe, { season, seed, limit: avoid ? 16 : 10 });
   if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 10 });
   const now = Date.now();
   const rank = (o: ScoredOutfit) => {
@@ -273,7 +307,8 @@ export function todaysOutfit(
     if (weather?.needsLayer) w += layered ? 0.08 : -0.1;
     if (weather && !weather.needsLayer && weather.season === 'summer' && layered) w -= 0.1;
     if (weather?.wet && o.items.some((i) => i.shape === 'shorts' || i.shape === 'dressShoes')) w -= 0.05;
-    return o.score - 0.03 * worn - 0.08 * recent + w;
+    const repeat = avoid ? o.items.filter((i) => avoid.has(i.id) && i.category !== 'shoes' && i.category !== 'outerwear').length : 0;
+    return o.score - 0.03 * worn - 0.08 * recent - 0.12 * repeat + w;
   };
   return pool.sort((a, b) => rank(b) - rank(a))[0];
 }
@@ -288,6 +323,14 @@ export function similarOwned(item: Item, wardrobe: Item[]): Item[] {
     let dh = Math.abs(a.h - b.h);
     if (dh > 180) dh = 360 - dh;
     const greyish = a.s < 0.15 && b.s < 0.15;
-    return Math.abs(a.l - b.l) < 0.1 && (greyish || (dh < 14 && Math.abs(a.s - b.s) < 0.2));
+    return Math.abs(a.l - b.l) < 0.18 && (greyish || (dh < 18 && Math.abs(a.s - b.s) < 0.25));
   });
 }
+
+/** Pieces you own of the same type (any color): "you already have 2 hoodies". */
+export function sameKind(item: Item, wardrobe: Item[]): Item[] {
+  return wardrobe.filter((w) => w.id !== item.id && w.shape === item.shape);
+}
+
+/** "1 piece", "3 pieces". */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;

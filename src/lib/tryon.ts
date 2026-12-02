@@ -103,28 +103,43 @@ export async function detectBody(img: HTMLImageElement | HTMLCanvasElement): Pro
 
 const BUILD = { slim: 0.86, regular: 1, broad: 1.16 };
 
-/** Draws a simple mannequin and returns it with its (known) body landmarks. */
+const isDark = () => {
+  const t = document.documentElement.getAttribute('data-theme');
+  return t === 'dark' || (t !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+};
+
+/**
+ * Draws a smooth, faceless dress-form figure (like a fashion sketch) and returns it
+ * with its known body landmarks. Build changes the width; "curvy" narrows the waist
+ * and widens the hips and bust.
+ */
 export function drawAvatar(profile: BodyProfile): { canvas: HTMLCanvasElement; body: Body } {
   const W = 480;
   const H = 960;
   const k = BUILD[profile.build];
+  const curvy = profile.figure === 'curvy';
+  const dark = isDark();
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d')!;
-  const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#f3eee7');
-  bg.addColorStop(1, '#e4dccf');
+
+  // Backdrop: a soft studio sweep that matches the app theme.
+  const bg = g.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.5, H * 0.75);
+  bg.addColorStop(0, dark ? '#3a342e' : '#faf7f2');
+  bg.addColorStop(1, dark ? '#211d1a' : '#e7dfd3');
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(0,0,0,0.08)';
-  g.beginPath();
-  g.ellipse(W / 2, 905, 120, 18, 0, 0, Math.PI * 2);
-  g.fill();
+  const floor = g.createRadialGradient(W / 2, 905, 10, W / 2, 905, 150);
+  floor.addColorStop(0, dark ? 'rgba(0,0,0,0.45)' : 'rgba(60,40,20,0.18)');
+  floor.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = floor;
+  g.fillRect(0, 820, W, 140);
 
   const cx = W / 2;
-  const sh = 78 * k; // half shoulder width
-  const hp = 60 * k; // half hip width
+  const sh = 76 * k * (curvy ? 0.95 : 1); // half shoulder width
+  const hp = 58 * k * (curvy ? 1.14 : 1); // half hip width
+  const wst = (curvy ? 40 : 48) * k; // half waist width
   const body: Body = {
     width: W,
     height: H,
@@ -133,55 +148,102 @@ export function drawAvatar(profile: BodyProfile): { canvas: HTMLCanvasElement; b
     shoulderR: { x: cx + sh, y: 215 },
     hipL: { x: cx - hp * 0.8, y: 470 },
     hipR: { x: cx + hp * 0.8, y: 470 },
-    kneeL: { x: cx - 42 * k, y: 680 },
-    kneeR: { x: cx + 42 * k, y: 680 },
-    ankleL: { x: cx - 38 * k, y: 870 },
-    ankleR: { x: cx + 38 * k, y: 870 },
+    kneeL: { x: cx - 40 * k, y: 680 },
+    kneeR: { x: cx + 40 * k, y: 680 },
+    ankleL: { x: cx - 34 * k, y: 870 },
+    ankleR: { x: cx + 34 * k, y: 870 },
   };
-  g.fillStyle = profile.skin;
-  g.strokeStyle = 'rgba(0,0,0,0.12)';
-  g.lineWidth = 2;
-  const limb = (a: P, b: P, w: number) => {
-    g.lineCap = 'round';
-    g.lineWidth = w;
-    g.strokeStyle = profile.skin;
-    g.beginPath();
-    g.moveTo(a.x, a.y);
-    g.lineTo(b.x, b.y);
-    g.stroke();
+
+  // Draw the figure on its own layer so it can be shaded as one smooth form.
+  const f = document.createElement('canvas');
+  f.width = W;
+  f.height = H;
+  const b = f.getContext('2d')!;
+  b.fillStyle = profile.skin;
+  b.strokeStyle = profile.skin;
+  b.lineCap = 'round';
+  b.lineJoin = 'round';
+  /** A limb that tapers from width wa at a to wb at b, with rounded ends. */
+  const limb = (a: P, z: P, wa: number, wb: number) => {
+    const ang = Math.atan2(z.y - a.y, z.x - a.x) + Math.PI / 2;
+    const dx = Math.cos(ang);
+    const dy = Math.sin(ang);
+    b.beginPath();
+    b.moveTo(a.x + (dx * wa) / 2, a.y + (dy * wa) / 2);
+    b.lineTo(z.x + (dx * wb) / 2, z.y + (dy * wb) / 2);
+    b.arc(z.x, z.y, wb / 2, ang, ang + Math.PI);
+    b.lineTo(a.x - (dx * wa) / 2, a.y - (dy * wa) / 2);
+    b.arc(a.x, a.y, wa / 2, ang + Math.PI, ang + 2 * Math.PI);
+    b.fill();
   };
-  // legs
-  limb({ x: cx - 34 * k, y: 470 }, body.kneeL, 46 * k);
-  limb(body.kneeL, body.ankleL, 36 * k);
-  limb({ x: cx + 34 * k, y: 470 }, body.kneeR, 46 * k);
-  limb(body.kneeR, body.ankleR, 36 * k);
-  // arms
-  limb({ x: cx - sh + 10, y: 230 }, { x: cx - sh - 26, y: 380 }, 30 * k);
-  limb({ x: cx - sh - 26, y: 380 }, { x: cx - sh - 34, y: 505 }, 25 * k);
-  limb({ x: cx + sh - 10, y: 230 }, { x: cx + sh + 26, y: 380 }, 30 * k);
-  limb({ x: cx + sh + 26, y: 380 }, { x: cx + sh + 34, y: 505 }, 25 * k);
-  // torso
-  g.fillStyle = profile.skin;
-  g.beginPath();
-  g.moveTo(cx - sh, 205);
-  g.quadraticCurveTo(cx, 190, cx + sh, 205);
-  g.lineTo(cx + sh * 0.78, 360);
-  g.lineTo(cx + hp, 480);
-  g.lineTo(cx - hp, 480);
-  g.lineTo(cx - sh * 0.78, 360);
-  g.closePath();
-  g.fill();
-  // neck + head
-  g.fillRect(cx - 18, 150, 36, 60);
-  g.beginPath();
-  g.ellipse(cx, 112, 46, 56, 0, 0, Math.PI * 2);
-  g.fill();
-  // feet
-  for (const a of [body.ankleL, body.ankleR]) {
-    g.beginPath();
-    g.ellipse(a.x + (a === body.ankleL ? -8 : 8), a.y + 14, 26 * k, 12, 0, 0, Math.PI * 2);
-    g.fill();
+  // Legs: thigh, calf, foot
+  for (const side of [-1, 1]) {
+    const hipJ = { x: cx + side * hp * 0.52, y: 478 };
+    const knee = side < 0 ? body.kneeL : body.kneeR;
+    const ankle = side < 0 ? body.ankleL : body.ankleR;
+    limb(hipJ, knee, 56 * k * (curvy ? 1.08 : 1), 34 * k);
+    limb(knee, { x: (knee.x + ankle.x) / 2, y: 770 }, 34 * k, 32 * k);
+    limb({ x: (knee.x + ankle.x) / 2, y: 770 }, ankle, 32 * k, 20 * k);
+    b.beginPath();
+    b.ellipse(ankle.x + side * 10, ankle.y + 16, 24 * k, 11, 0, 0, Math.PI * 2);
+    b.fill();
+    // Arms: upper arm, forearm, hand
+    const shoulder = { x: cx + side * (sh - 8), y: 228 };
+    const elbow = { x: cx + side * (sh + 20), y: 370 };
+    const wrist = { x: cx + side * (sh + 28), y: 500 };
+    limb(shoulder, elbow, 34 * k, 25 * k);
+    limb(elbow, wrist, 25 * k, 17 * k);
+    b.beginPath();
+    b.ellipse(wrist.x + side * 2, wrist.y + 22, 11 * k, 22, side * 0.1, 0, Math.PI * 2);
+    b.fill();
   }
+  // Torso: shoulders, chest, waist, hips in one smooth outline.
+  b.beginPath();
+  b.moveTo(cx - 20, 182);
+  b.quadraticCurveTo(cx - sh + 6, 190, cx - sh, 222);
+  b.bezierCurveTo(cx - sh * 0.96, 280, cx - wst * (curvy ? 1.2 : 1.05), 300, cx - wst, 370);
+  b.bezierCurveTo(cx - wst * 1.02, 410, cx - hp, 430, cx - hp, 478);
+  b.quadraticCurveTo(cx - hp * 0.6, 520, cx, 512);
+  b.quadraticCurveTo(cx + hp * 0.6, 520, cx + hp, 478);
+  b.bezierCurveTo(cx + hp, 430, cx + wst * 1.02, 410, cx + wst, 370);
+  b.bezierCurveTo(cx + wst * (curvy ? 1.2 : 1.05), 300, cx + sh * 0.96, 280, cx + sh, 222);
+  b.quadraticCurveTo(cx + sh - 6, 190, cx + 20, 182);
+  b.closePath();
+  b.fill();
+  // Neck and head
+  b.beginPath();
+  b.moveTo(cx - 17, 150);
+  b.lineTo(cx - 19, 192);
+  b.quadraticCurveTo(cx, 200, cx + 19, 192);
+  b.lineTo(cx + 17, 150);
+  b.fill();
+  b.beginPath();
+  b.ellipse(cx, 110, 40, 52, 0, 0, Math.PI * 2);
+  b.fill();
+
+  // Shading: darker at the edges, a soft highlight down the middle, like a lit dress form.
+  b.globalCompositeOperation = 'source-atop';
+  const side = b.createLinearGradient(cx - 150, 0, cx + 150, 0);
+  side.addColorStop(0, 'rgba(0,0,0,0.22)');
+  side.addColorStop(0.3, 'rgba(0,0,0,0.02)');
+  side.addColorStop(0.45, 'rgba(255,255,255,0.10)');
+  side.addColorStop(0.7, 'rgba(0,0,0,0.04)');
+  side.addColorStop(1, 'rgba(0,0,0,0.26)');
+  b.fillStyle = side;
+  b.fillRect(0, 0, W, H);
+  const top = b.createLinearGradient(0, 60, 0, 900);
+  top.addColorStop(0, 'rgba(255,255,255,0.08)');
+  top.addColorStop(1, 'rgba(0,0,0,0.10)');
+  b.fillStyle = top;
+  b.fillRect(0, 0, W, H);
+  b.globalCompositeOperation = 'source-over';
+
+  g.save();
+  g.shadowColor = dark ? 'rgba(0,0,0,0.5)' : 'rgba(60,40,20,0.18)';
+  g.shadowBlur = 18;
+  g.shadowOffsetY = 6;
+  g.drawImage(f, 0, 0);
+  g.restore();
   return { canvas: c, body };
 }
 
@@ -309,7 +371,7 @@ export async function composeOutfit(base: HTMLCanvasElement | HTMLImageElement, 
   const neck = shoulders.y - torso * 0.14;
   if (dress) {
     const img = await layer(dress);
-    const h = knees.y + (ankles.y - knees.y) * 0.25 - neck;
+    const h = (dress.shape === 'jumpsuit' ? ankles.y + torso * 0.04 : knees.y + (ankles.y - knees.y) * 0.25) - neck;
     const w = Math.max(shoulderW * 1.3, Math.min(shoulderW * 2.4, (h * img.width) / img.height));
     drawCentered(g, img, shoulders.x, neck, w, h);
   } else if (top) {
@@ -342,6 +404,10 @@ export async function composeOutfit(base: HTMLCanvasElement | HTMLImageElement, 
       const w = headW * (acc.shape === 'cap' ? 1.35 : 1.1);
       const h = (w * img.height) / img.width;
       drawCentered(g, img, body.nose.x, body.nose.y - torso * 0.42, w, h);
+    } else if (acc.shape === 'belt') {
+      const w = hipW * 2.1;
+      const h = Math.max(torso * 0.07, (w * img.height) / img.width);
+      drawCentered(g, img, hips.x, hips.y - torso * 0.16, w, h);
     } else if (acc.shape === 'scarf') {
       const { w, h } = sizeBy(img, shoulderW * 0.75, torso * 0.7, torso * 1.1);
       drawCentered(g, img, shoulders.x, neck - torso * 0.02, w, h);

@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SHAPES } from '../types';
 import { colorName } from '../lib/colors';
-import { GOOD, generateOutfits } from '../lib/outfits';
+import { GOOD, generateOutfits, plural } from '../lib/outfits';
+import { FilePick } from '../components/FilePick';
+import { IS_NATIVE } from '../lib/native';
+import { SEASONS, type Season } from '../types';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
@@ -33,15 +36,40 @@ interface Props {
   onBackup: () => void;
   onRestore: (file: File) => void;
   restorePending?: { count: number; confirm: () => void; cancel: () => void };
+  /** Off in "buy less" mode: gaps suggest adding what you own instead of shopping. */
+  shopNudges?: boolean;
+  /** What you logged today (shown instead of a new suggestion). */
+  loggedToday?: Item[];
+  plannedTomorrow?: Item[];
+  onPlanTomorrow: () => void;
+  onUndoWear?: () => void;
+}
+
+type Sort = 'recent' | 'most' | 'least' | 'name';
+const SORTS: Record<Sort, string> = { recent: 'Newest first', most: 'Most worn', least: 'Least worn', name: 'Name A–Z' };
+
+/** Every search word must start one of the item's words: "red" finds "Red shirt", not "tailored". */
+function matches(text: string, q: string) {
+  const words = text.toLowerCase().split(/[^a-z0-9\u00c0-\u024f]+/i);
+  return q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((w) => words.some((x) => x.startsWith(w)));
 }
 
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onAllBack, plannedToday, weatherPlace, onSetupWeather, onBackup, onRestore, restorePending }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onAllBack, plannedToday, weatherPlace, onSetupWeather, onBackup, onRestore, restorePending, shopNudges = true, loggedToday, plannedTomorrow, onPlanTomorrow, onUndoWear }: Props) {
   const away = wardrobe.filter((i) => i.away);
   const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
   const [q, setQ] = useState('');
+  const [color, setColor] = useState('all');
+  const [season, setSeason] = useState<Season | 'all'>('all');
+  const [sort, setSort] = useState<Sort>('recent');
+  const [showFilters, setShowFilters] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showStats, setShowStats] = useState(false);
 
@@ -62,20 +90,32 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
     if (count('bottom') && count('top') && count('bottom') > count('top') * 2)
       gaps.push({ c: 'top', text: 'More bottoms than tops. A versatile top goes a long way.' });
     const unused = wardrobe.filter((i) => i.category !== 'accessory' && !uses.get(i.id));
-    // Once someone logs what they wear, point out what's been sitting in the closet.
+    // Once someone logs what they wear, point out what's been sitting in the closet:
+    // only pieces you've had for over a month, and not the ones in the laundry.
     const tracking = wardrobe.some((i) => i.worn);
+    const now = Date.now();
     const idle = tracking
       ? wardrobe
-          .filter((i) => i.category !== 'accessory' && (!i.lastWorn || Date.now() - i.lastWorn > 30 * DAYS))
+          .filter((i) => i.category !== 'accessory' && !i.away && (!i.addedAt || now - i.addedAt > 30 * DAYS) && (!i.lastWorn || now - i.lastWorn > 30 * DAYS))
           .sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0))
           .slice(0, 3)
       : [];
     return { outfits: good.length, mvp: ranked[0] && uses.get(ranked[0].id) ? ranked[0] : undefined, mvpUses: ranked[0] ? uses.get(ranked[0].id) ?? 0 : 0, gaps, unused, idle };
   }, [wardrobe]);
 
-  const shown = wardrobe.filter(
-    (i) => (filter === 'all' || (filter === 'away' ? i.away : i.category === filter)) && (!q || q.toLowerCase().split(/\s+/).every((w) => `${i.name} ${i.brand ?? ''} ${colorName(i.color)} ${SHAPES[i.shape].label} ${CATEGORY_LABEL[i.category]} ${i.styles.join(' ')}`.toLowerCase().includes(w))),
-  );
+  const colors = useMemo(() => [...new Set(wardrobe.map((i) => colorName(i.color)))].sort(), [wardrobe]);
+  const shown = wardrobe
+    .filter(
+      (i) =>
+        (filter === 'all' || (filter === 'away' ? i.away : i.category === filter)) &&
+        (color === 'all' || colorName(i.color) === color) &&
+        (season === 'all' || !i.seasons.length || i.seasons.includes(season)) &&
+        (!q || matches(`${i.name} ${i.brand ?? ''} ${colorName(i.color)} ${SHAPES[i.shape].label} ${CATEGORY_LABEL[i.category]} ${i.styles.join(' ')}`, q)),
+    )
+    .sort((a, b) =>
+      sort === 'most' ? (b.worn ?? 0) - (a.worn ?? 0) : sort === 'least' ? (a.worn ?? 0) - (b.worn ?? 0) : sort === 'name' ? a.name.localeCompare(b.name) : 0,
+    );
+  const filtering = color !== 'all' || season !== 'all' || sort !== 'recent';
 
   if (!wardrobe.length) {
     return (
@@ -86,10 +126,9 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
           <button className="btn primary" onClick={onAdd}>
             <Icon name="plus" size={16} /> Add your first piece
           </button>
-          <label className="btn ghost">
+          <FilePick className="btn ghost" accept="image/*" multiple onFiles={onBulk}>
             <Icon name="camera" size={16} /> Add several photos
-            <input type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files?.length && onBulk(Array.from(e.target.files))} />
-          </label>
+          </FilePick>
           <button className="btn ghost" onClick={onLoadStarter}>
             Load a sample wardrobe
           </button>
@@ -104,14 +143,24 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         title="Closet"
         sub={
           <>
-            {wardrobe.length} pieces that make <b>{insights.outfits.toLocaleString()}</b> great outfits
+            {plural(wardrobe.length, 'piece')} that make <b>{plural(insights.outfits, 'great outfit')}</b>
           </>
         }
       >
-        <label className="btn ghost" title="Add several photos at once">
+        <button
+          className="btn ghost icon-only head-icon"
+          aria-label="Search your closet"
+          title="Search"
+          onClick={() => {
+            search.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            search.current?.focus({ preventScroll: true });
+          }}
+        >
+          <Icon name="search" size={17} />
+        </button>
+        <FilePick className="btn ghost" accept="image/*" multiple onFiles={onBulk} title="Add several photos at once" label="Add photos">
           <Icon name="camera" size={16} /> <span className="hide-sm">Add photos</span>
-          <input type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files?.length && onBulk(Array.from(e.target.files))} />
-        </label>
+        </FilePick>
         <button className="btn primary" onClick={onAdd}>
           <Icon name="plus" size={16} /> Add item
         </button>
@@ -136,7 +185,20 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         </div>
       )}
 
-      <TodayCard planned={plannedToday} place={weatherPlace} onSetupWeather={onSetupWeather} wardrobe={wardrobe.filter((i) => !i.away)} wornToday={wornToday} onWear={onWear} onTryOn={onTryOn} onOpen={onOpen} />
+      <TodayCard
+        planned={plannedToday}
+        logged={loggedToday}
+        tomorrow={plannedTomorrow}
+        onPlanTomorrow={onPlanTomorrow}
+        onUndo={onUndoWear}
+        place={weatherPlace}
+        onSetupWeather={onSetupWeather}
+        wardrobe={wardrobe.filter((i) => !i.away)}
+        wornToday={wornToday}
+        onWear={onWear}
+        onTryOn={onTryOn}
+        onOpen={onOpen}
+      />
 
       {(insights.mvp || insights.gaps.length > 0 || insights.idle.length > 0) && (
         <section className="insights">
@@ -144,16 +206,16 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
             <button className="insight mvp" onClick={() => onOpen(insights.mvp!)}>
               <ItemArt item={insights.mvp} className="mini" />
               <span>
-                <b>{insights.mvp.name}</b> is your most versatile piece, in {insights.mvpUses} combos.
+                <b>{insights.mvp.name}</b> is your most versatile piece. It’s in {plural(insights.mvpUses, 'outfit')}.
               </span>
             </button>
           )}
           {insights.idle.length > 0 && (
             <div className="insight idle">
-              <span>Not worn in a month:</span>
+              <span>You haven’t worn these in over a month:</span>
               <span className="idle-row">
                 {insights.idle.map((i) => (
-                  <button key={i.id} onClick={() => onOpen(i)} title={i.name}>
+                  <button key={i.id} onClick={() => onOpen(i)} title={i.name} aria-label={i.name}>
                     <ItemArt item={i} className="mini" />
                   </button>
                 ))}
@@ -161,10 +223,10 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
             </div>
           )}
           {insights.gaps.slice(0, 2).map((g) => (
-            <button key={g.text} className="insight gap" onClick={() => onShopCategory(g.c)}>
+            <button key={g.text} className="insight gap" onClick={() => (shopNudges ? onShopCategory(g.c) : onAdd())}>
               <span>{g.text}</span>
               <span className="go">
-                Shop {CATEGORY_LABEL[g.c].toLowerCase()} <Icon name="arrowRight" size={15} />
+                {shopNudges ? `See ${CATEGORY_LABEL[g.c].toLowerCase()} ideas` : `Add ${CATEGORY_LABEL[g.c].toLowerCase()} you own`} <Icon name="arrowRight" size={15} />
               </span>
             </button>
           ))}
@@ -178,22 +240,22 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
       </div>
       {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}
 
-      <div className="toolbar">
-        <div className="chips">
-          <button className={`chip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
+      <div className="toolbar" id="closet-tools">
+        <div className="chips scroll-chips" role="group" aria-label="Show">
+          <button className={`chip ${filter === 'all' ? 'on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
             All {wardrobe.length}
           </button>
           {CATEGORIES.map((c) => {
             const n = wardrobe.filter((i) => i.category === c).length;
             return n ? (
-              <button key={c} className={`chip ${filter === c ? 'on' : ''}`} onClick={() => setFilter(c)}>
+              <button key={c} className={`chip ${filter === c ? 'on' : ''}`} aria-pressed={filter === c} onClick={() => setFilter(c)}>
                 {CATEGORY_LABEL[c]} {n}
               </button>
             ) : null;
           })}
           {away.length > 0 && (
-            <button className={`chip ${filter === 'away' ? 'on' : ''}`} onClick={() => setFilter('away')}>
-              In the wash {away.length}
+            <button className={`chip ${filter === 'away' ? 'on' : ''}`} aria-pressed={filter === 'away'} onClick={() => setFilter('away')}>
+              In the laundry {away.length}
             </button>
           )}
           {filter === 'away' && (
@@ -204,9 +266,58 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         </div>
         <label className="search">
           <Icon name="search" size={16} />
-          <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input ref={search} type="search" placeholder="Search your closet" aria-label="Search your closet" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
+        <button className={`btn ghost filter-btn ${filtering ? 'active' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+          <Icon name="sliders" size={16} /> Filter{filtering ? ' ·' : ''}
+        </button>
       </div>
+      {showFilters && (
+        <div className="filters">
+          <label>
+            Color
+            <select value={color} onChange={(e) => setColor(e.target.value)}>
+              <option value="all">Any color</option>
+              {colors.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Season
+            <select value={season} onChange={(e) => setSeason(e.target.value as Season | 'all')}>
+              <option value="all">Any season</option>
+              {SEASONS.map((x) => (
+                <option key={x} value={x}>
+                  {x[0].toUpperCase() + x.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Sort
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              {(Object.keys(SORTS) as Sort[]).map((x) => (
+                <option key={x} value={x}>
+                  {SORTS[x]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {filtering && (
+            <button className="btn ghost small" onClick={() => (setColor('all'), setSeason('all'), setSort('recent'))}>
+              Reset
+            </button>
+          )}
+        </div>
+      )}
+      {(q || filtering || filter !== 'all') && (
+        <p className="muted tiny result-count" role="status">
+          {shown.length ? `Showing ${plural(shown.length, 'piece')}` : 'Nothing matches. Try another word or reset the filters.'}
+        </p>
+      )}
 
       <div className="item-grid">
         {shown.map((i) => (
@@ -214,12 +325,12 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
             <ItemArt item={i} />
             <span className="name">{i.name}</span>
             <span className="sub">{i.brand ?? CATEGORY_LABEL[i.category]}</span>
-            {i.away ? <span className="flag away">In the wash</span> : insights.unused.includes(i) && <span className="flag">No matches yet</span>}
+            {i.away ? <span className="flag away">In the laundry</span> : insights.unused.includes(i) && <span className="flag">No matches yet</span>}
           </button>
         ))}
       </div>
       <p className="footer-note">
-        {cloud === 'synced' ? 'Saved privately to your account.' : cloud === 'saving' ? 'Saving…' : cloud === 'loading' ? 'Loading your wardrobe…' : cloud === 'error' ? 'Couldn’t reach your saved wardrobe; changes stay in this browser for now.' : 'Saved in this browser only.'}{' '}
+        {cloud === 'synced' ? 'Saved privately to your account.' : cloud === 'saving' ? 'Saving…' : cloud === 'loading' ? 'Loading your wardrobe…' : cloud === 'error' ? 'Couldn’t reach your saved wardrobe; changes stay on this device for now.' : IS_NATIVE ? 'Saved on this device.' : 'Saved on this device, in this browser.'}{' '}
         {confirmClear ? (
           <>
             Remove every item, wishlist entry and saved outfit?{' '}
@@ -253,10 +364,9 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
               Back up to a file
             </button>
             {' · '}
-            <label className="link">
+            <FilePick className="link" accept="application/json,.json" onFiles={(f) => onRestore(f[0])}>
               Restore from a backup
-              <input type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && onRestore(e.target.files[0])} />
-            </label>
+            </FilePick>
           </>
         )}
       </p>

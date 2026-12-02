@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Item } from '../types';
-import { dayKey, scoreOutfit, sortBySlot, todaysOutfit } from '../lib/outfits';
+import { currentSeason, dayKey, scoreOutfit, sortBySlot, todaysOutfit } from '../lib/outfits';
 import { dressFor, temp, todaysWeather, weatherAvailable, type Place, type Weather } from '../lib/weather';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
@@ -15,11 +15,17 @@ interface Props {
   onTryOn: (items: Item[]) => void;
   onOpen: (item: Item) => void;
   onSetupWeather: () => void;
+  /** Pieces already logged for today: shown as-is, so the card always matches the log. */
+  logged?: Item[];
+  /** What's planned for tomorrow, if anything. */
+  tomorrow?: Item[];
+  onPlanTomorrow: () => void;
+  onUndo?: () => void;
 }
 
 const DATE = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
-export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn, onOpen, onSetupWeather }: Props) {
+export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn, onOpen, onSetupWeather, logged: loggedItems, tomorrow, onPlanTomorrow, onUndo }: Props) {
   const [offset, setOffset] = useState(0);
   const [weather, setWeather] = useState<Weather | null>(null);
 
@@ -40,16 +46,17 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
 
   const dress = weather ? dressFor(weather) : undefined;
   const suggested = useMemo(() => todaysOutfit(wardrobe, offset, dress), [wardrobe, offset, dress?.season, dress?.needsLayer, dress?.wet]); // eslint-disable-line react-hooks/exhaustive-deps
-  const usePlan = !!planned?.length && offset === 0;
-  const items = usePlan ? sortBySlot(planned!) : suggested?.items;
+  const logged = wornToday === dayKey() && !!loggedItems?.length;
+  const usePlan = !logged && !!planned?.length && offset === 0;
+  const items = logged ? sortBySlot(loggedItems!) : usePlan ? sortBySlot(planned!) : suggested?.items;
   if (!items?.length) return null;
-  const reasons = usePlan ? scoreOutfit(planned!).reasons : suggested!.reasons;
-  const logged = wornToday === dayKey();
+  const reasons = logged || usePlan ? scoreOutfit(items, dress?.season ?? currentSeason()).reasons : suggested!.reasons;
+  const title = logged ? 'You’re wearing' : usePlan ? 'Your planned outfit' : 'Today’s outfit';
 
   return (
     <section className="today">
       <div className="today-text">
-        <h2>{usePlan ? 'Your planned outfit' : 'Today’s outfit'}</h2>
+        <h2>{title}</h2>
         <p className="weather">
           <span>{DATE.format(new Date())}</span>
           {weather && (
@@ -69,26 +76,46 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
         )}
         <p className="today-why">{reasons.slice(0, 2).join(' · ')}</p>
         <div className="actions">
-          <button className="btn primary" disabled={logged} onClick={() => onWear(items.map((i) => i.id))}>
-            {logged ? (
-              <>
+          {logged ? (
+            <>
+              <span className="logged-pill" role="status">
                 <Icon name="check" size={16} /> Logged for today
-              </>
-            ) : (
-              'Wearing it today'
-            )}
-          </button>
-          <button className="btn ghost" onClick={() => onTryOn(items)}>
-            Try on
-          </button>
-          <button className="btn ghost" onClick={() => setOffset(offset + 1)} aria-label="Show another outfit">
-            <Icon name="shuffle" size={16} /> <span className="hide-sm">Another</span>
-          </button>
+              </span>
+              {onUndo && (
+                <button className="btn ghost" onClick={onUndo}>
+                  <Icon name="undo" size={16} /> Undo
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button className="btn primary" onClick={() => onWear(items.map((i) => i.id))}>
+                Wearing it today
+              </button>
+              <button className="btn ghost" onClick={() => onTryOn(items)}>
+                Try on
+              </button>
+              <button className="btn ghost" onClick={() => setOffset(offset + 1)} title="Show another outfit">
+                <Icon name="shuffle" size={16} /> Another
+              </button>
+            </>
+          )}
         </div>
+        <button className="tomorrow" onClick={onPlanTomorrow}>
+          <Icon name="calendar" size={16} />
+          {tomorrow?.length ? (
+            <span>
+              <b>Tomorrow:</b> {tomorrow.map((i) => i.name).join(', ')}
+            </span>
+          ) : (
+            <span>Plan tomorrow’s outfit</span>
+          )}
+          <Icon name="arrowRight" size={15} />
+        </button>
       </div>
       <div className={`today-pieces n${items.length}`}>
         {items.map((i) => (
-          <button key={i.id} className="today-piece" onClick={() => onOpen(i)} title={i.name}>
+          <button key={i.id} className="today-piece" onClick={() => onOpen(i)} title={i.name} aria-label={i.name}>
             <ItemArt item={i} />
             <span>{i.name}</span>
           </button>

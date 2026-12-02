@@ -8,6 +8,7 @@ import { scoreOutfit, sortBySlot } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
+import { FilePick } from '../components/FilePick';
 import { PageHead } from '../components/PageHead';
 import { StylistChat } from '../components/StylistChat';
 import { IS_ARTIFACT } from '../lib/platform';
@@ -52,7 +53,7 @@ export function Stylist(p: Props) {
     } catch (e) {
       setError(
         e instanceof NotConfigured
-          ? 'The AI stylist isn’t connected yet. It needs the Hanger server running with an Anthropic API key. Until then you’re seeing the on-device profile.'
+          ? 'The AI stylist isn’t available in this version yet. The style profile here is worked out on your phone from your clothes.'
           : (e as Error).message,
       );
     } finally {
@@ -60,7 +61,7 @@ export function Stylist(p: Props) {
     }
   }
 
-  async function addInspo(files: FileList | null) {
+  async function addInspo(files: File[] | FileList | null) {
     if (!files) return;
     const next = [...inspo];
     for (const f of Array.from(files).slice(0, 4 - inspo.length)) next.push((await processPhoto(f, 768)).dataUrl);
@@ -107,23 +108,22 @@ export function Stylist(p: Props) {
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional: “I want to dress sharper for work”, “packing for Lisbon in May”…" rows={2} />
           <div className="inspo">
             {inspo.map((src, i) => (
-              <button key={i} className="inspo-thumb" onClick={() => setInspo(inspo.filter((_, j) => j !== i))} title="Remove">
+              <button key={i} className="inspo-thumb" onClick={() => setInspo(inspo.filter((_, j) => j !== i))} title="Remove" aria-label={`Remove inspiration photo ${i + 1}`}>
                 <img src={src} alt="" />
               </button>
             ))}
             {inspo.length < 4 && (
-              <label className="inspo-thumb add" title="Add looks you love">
+              <FilePick className="inspo-thumb add" accept="image/*" multiple onFiles={(f) => addInspo(f)} title="Add photos of looks you love">
                 <Icon name="plus" size={18} />
                 Looks you love
-                <input type="file" accept="image/*" multiple hidden onChange={(e) => addInspo(e.target.files)} />
-              </label>
+              </FilePick>
             )}
           </div>
           <button className="btn primary" onClick={analyze} disabled={busy}>
             <Icon name="sparkle" size={16} />
             {busy ? 'Studying your style…' : profile.source === 'ai' ? 'Analyze again' : 'Find my style'}
           </button>
-          {!p.aiAvailable && !error && <p className="muted tiny">{IS_ARTIFACT ? 'Claude isn’t available in this view. The profile on the left is worked out on your device.' : 'AI server not connected. The profile on the left is worked out on your device.'}</p>}
+          {!p.aiAvailable && !error && <p className="muted tiny">{IS_ARTIFACT ? 'Claude isn’t available in this view. Your style profile is worked out on your device.' : 'The AI stylist isn’t available in this version yet. Your style profile is worked out on your device.'}</p>}
           {p.aiAvailable && IS_ARTIFACT && !error && <p className="muted tiny">Uses your own Claude account; you’ll be asked to allow it the first time.</p>}
           {error && <p className="error">{error}</p>}
           {p.style?.source === 'ai' && (

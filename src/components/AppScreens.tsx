@@ -5,6 +5,16 @@ import { IS_ARTIFACT } from '../lib/platform';
 import { IS_NATIVE } from '../lib/native';
 import { Icon } from './Icon';
 import { GarmentSvg } from './GarmentArt';
+import { CURRENCIES, localCurrency } from '../lib/money';
+
+const currencyName = (c: string) => {
+  try {
+    const name = new Intl.DisplayNames(undefined, { type: 'currency' }).of(c);
+    return name && name !== c ? `${name} (${c})` : c;
+  } catch {
+    return c;
+  }
+};
 
 export const VERSION = '1.0.0';
 const SUPPORT_EMAIL = 'bera@cakirbay.com';
@@ -54,20 +64,20 @@ export function ConsentDialog({ onChoose }: { onChoose: (ok: boolean) => void })
 
 const SLIDES = [
   {
-    title: 'Your whole wardrobe, in your pocket',
-    text: 'Snap your clothes once. Hanger fills in the details and keeps everything organised.',
+    title: 'All your clothes in one app',
+    text: 'Take a photo of each piece once. Hanger removes the background and keeps everything organized.',
     art: ['shirt', 'jeans', 'sneakers'] as const,
     colors: ['#a9c4e0', '#2f4060', '#f2f2ee'],
   },
   {
-    title: 'Outfits that actually work',
-    text: 'Every day a new look from what you own, scored on color, style and season. Try it on before you wear it.',
+    title: 'An outfit for every day',
+    text: 'Every day Hanger suggests a look from what you own. Each outfit gets a match score out of 100 for color, style and season. Try it on before you wear it.',
     art: ['coat', 'knit', 'boots'] as const,
     colors: ['#b98a55', '#9a9a9a', '#6b4426'],
   },
   {
-    title: 'Shop smarter',
-    text: 'See how many outfits a new piece unlocks before you buy it, and pack for trips with fewer clothes.',
+    title: 'Wear more, buy less',
+    text: 'Plan the week, pack for trips with fewer clothes, and before you buy something, see if it really adds new outfits.',
     art: ['jacket', 'trousers', 'bag'] as const,
     colors: ['#b4532a', '#cdb894', '#a8743f'],
   },
@@ -120,6 +130,8 @@ export function Welcome({ onDone }: { onDone: (start: 'own' | 'sample') => void 
 
 interface SettingsProps {
   state: State;
+  onCurrency: (c: string) => void;
+  onShopNudges: (on: boolean) => void;
   onTheme: (t: 'system' | 'light' | 'dark') => void;
   onPlace: (p: Place | undefined) => void;
   onConsent: (v: 'granted' | 'denied') => void;
@@ -128,7 +140,7 @@ interface SettingsProps {
   onShowWelcome: () => void;
 }
 
-export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome }: SettingsProps) {
+export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges }: SettingsProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const theme = state.theme ?? 'system';
   return (
@@ -139,11 +151,32 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         <h3>Appearance</h3>
         <div className="seg">
           {(['system', 'light', 'dark'] as const).map((t) => (
-            <button key={t} className={theme === t ? 'on' : ''} onClick={() => onTheme(t)}>
+            <button key={t} className={theme === t ? 'on' : ''} aria-pressed={theme === t} onClick={() => onTheme(t)}>
               {t === 'system' ? 'Automatic' : t === 'light' ? 'Light' : 'Dark'}
             </button>
           ))}
         </div>
+      </section>
+
+      <section>
+        <h3>Money</h3>
+        <label className="inline-field">
+          Currency
+          <select value={state.currency ?? localCurrency()} onChange={(e) => onCurrency(e.target.value)}>
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {currencyName(c)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted tiny">Used for prices you enter and for typical prices in Shop (shown with ~, approximate).</p>
+        <label className="switch">
+          <input type="checkbox" checked={state.shopNudges !== false} onChange={(e) => onShopNudges(e.target.checked)} />
+          <span />
+          Shopping suggestions on the Closet screen
+        </label>
+        <p className="muted tiny">Turn off to buy less: Hanger will suggest adding clothes you already own instead.</p>
       </section>
 
       {weatherAvailable && <WeatherSetting place={state.weatherPlace} onPlace={onPlace} />}
@@ -202,10 +235,15 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
               Show the introduction again
             </button>
           </li>
+          <li>
+            <a href={`${SUPPORT_URL}#licenses`} target="_blank" rel="noreferrer">
+              Open-source licenses
+            </a>
+          </li>
         </ul>
         <p className="muted tiny">
           Hanger {VERSION}
-          {IS_NATIVE ? ' for iOS' : ''}. Built with React, Capacitor and MediaPipe (Apache 2.0). Outfit scores are suggestions, not rules.
+          {IS_NATIVE ? ' for iOS' : ''}. Match scores are suggestions, not rules.
         </p>
       </section>
     </div>

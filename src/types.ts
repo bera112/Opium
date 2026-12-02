@@ -2,12 +2,12 @@ export type Category = 'top' | 'bottom' | 'dress' | 'outerwear' | 'shoes' | 'acc
 export type Style = 'casual' | 'smart' | 'formal' | 'sporty' | 'street';
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 export type Shape =
-  | 'tee' | 'shirt' | 'knit' | 'hoodie'
+  | 'tee' | 'shirt' | 'blouse' | 'knit' | 'cardigan' | 'hoodie'
   | 'jacket' | 'blazer' | 'coat'
   | 'jeans' | 'trousers' | 'shorts' | 'skirt'
-  | 'dress'
-  | 'sneakers' | 'boots' | 'dressShoes'
-  | 'bag' | 'cap' | 'beanie' | 'scarf';
+  | 'dress' | 'jumpsuit'
+  | 'sneakers' | 'boots' | 'dressShoes' | 'heels' | 'flats' | 'sandals'
+  | 'bag' | 'cap' | 'beanie' | 'scarf' | 'belt';
 
 export interface Item {
   id: string;
@@ -48,6 +48,8 @@ export interface SavedOutfit {
   occasion: Style | 'any';
   savedAt: number;
   worn: number;
+  /** Your own name for the look, e.g. "Monday meetings". */
+  name?: string;
 }
 
 export const STYLES: Style[] = ['casual', 'smart', 'formal', 'sporty', 'street'];
@@ -57,7 +59,7 @@ export const CATEGORIES: Category[] = ['top', 'bottom', 'dress', 'outerwear', 's
 export const CATEGORY_LABEL: Record<Category, string> = {
   top: 'Tops',
   bottom: 'Bottoms',
-  dress: 'Dresses',
+  dress: 'Dresses & jumpsuits',
   outerwear: 'Outerwear',
   shoes: 'Shoes',
   accessory: 'Accessories',
@@ -66,7 +68,9 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 export const SHAPES: Record<Shape, { label: string; category: Category }> = {
   tee: { label: 'T-shirt', category: 'top' },
   shirt: { label: 'Shirt', category: 'top' },
+  blouse: { label: 'Blouse', category: 'top' },
   knit: { label: 'Sweater', category: 'top' },
+  cardigan: { label: 'Cardigan', category: 'top' },
   hoodie: { label: 'Hoodie', category: 'top' },
   jacket: { label: 'Jacket', category: 'outerwear' },
   blazer: { label: 'Blazer', category: 'outerwear' },
@@ -76,13 +80,18 @@ export const SHAPES: Record<Shape, { label: string; category: Category }> = {
   shorts: { label: 'Shorts', category: 'bottom' },
   skirt: { label: 'Skirt', category: 'bottom' },
   dress: { label: 'Dress', category: 'dress' },
+  jumpsuit: { label: 'Jumpsuit', category: 'dress' },
   sneakers: { label: 'Sneakers', category: 'shoes' },
   boots: { label: 'Boots', category: 'shoes' },
-  dressShoes: { label: 'Dress shoes', category: 'shoes' },
+  dressShoes: { label: 'Loafers / dress shoes', category: 'shoes' },
+  heels: { label: 'Heels', category: 'shoes' },
+  flats: { label: 'Flats', category: 'shoes' },
+  sandals: { label: 'Sandals', category: 'shoes' },
   bag: { label: 'Bag', category: 'accessory' },
   cap: { label: 'Cap', category: 'accessory' },
   beanie: { label: 'Beanie', category: 'accessory' },
   scarf: { label: 'Scarf', category: 'accessory' },
+  belt: { label: 'Belt', category: 'accessory' },
 };
 
 export interface StyleProfile {
@@ -113,4 +122,6 @@ export interface BodyProfile {
   photo?: string;
   skin: string;
   build: 'slim' | 'regular' | 'broad';
+  /** Avatar figure: straight or curvy (narrower waist, fuller hips). */
+  figure?: 'straight' | 'curvy';
 }

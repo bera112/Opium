@@ -4,11 +4,21 @@ import { todaysOutfit } from './outfits';
 
 describe('wear tracking', () => {
   it('logs worn pieces and the day', () => {
-    const s = reducer(STARTER, { type: 'wearItems', ids: ['own-jeans', 'own-black-tee'], day: '2026-12-02' });
+    const s = reducer(STARTER, { type: 'wearItems', ids: ['own-jeans', 'own-black-tee'], day: '2026-12-02', outfit: true });
     const jeans = s.wardrobe.find((i) => i.id === 'own-jeans')!;
     expect(jeans.worn).toBe(1);
     expect(jeans.lastWorn).toBeGreaterThan(0);
     expect(s.wornToday).toBe('2026-12-02');
+  });
+
+  it('logging a different outfit for the same day replaces it, counts included', () => {
+    let s = reducer(STARTER, { type: 'wearItems', ids: ['own-jeans', 'own-black-tee'], day: '2026-12-02', outfit: true });
+    s = reducer(s, { type: 'wearItems', ids: ['own-jeans', 'own-grey-knit'], day: '2026-12-02', outfit: true });
+    const count = (id: string) => s.wardrobe.find((i) => i.id === id)!.worn ?? 0;
+    expect(s.wearLog!.find((e) => e.day === '2026-12-02')!.itemIds.sort()).toEqual(['own-grey-knit', 'own-jeans']);
+    expect(count('own-jeans')).toBe(1);
+    expect(count('own-black-tee')).toBe(0);
+    expect(count('own-grey-knit')).toBe(1);
   });
 
   it('undo puts a removed piece back where it was', () => {
@@ -34,11 +44,26 @@ import { planTrip } from './pack';
 
 describe('trip packing', () => {
   it('packs fewer pieces than the wardrobe and plans every day', () => {
-    const plan = planTrip(STARTER.wardrobe, { days: 5, occasions: ['casual'], season: 'any', maxPieces: 9 })!;
+    const plan = planTrip(STARTER.wardrobe, { days: 5, occasions: ['casual'], season: 'any', light: true })!;
     expect(plan.days).toHaveLength(5);
     expect(plan.pieces.length).toBeLessThanOrEqual(9);
     expect(plan.pieces.length).toBeLessThan(STARTER.wardrobe.length);
     for (const d of plan.days) for (const i of d.items) expect(plan.pieces.some((p) => p.id === i.id)).toBe(true);
+  });
+
+  it('gives smart days smart outfits and packs only what the days use', () => {
+    const plan = planTrip(STARTER.wardrobe, { days: 4, occasions: ['smart', 'casual'], season: 'fall', light: true })!;
+    expect(plan.days.map((d) => d.occasion)).toEqual(['smart', 'casual', 'smart', 'casual']);
+    for (const d of plan.days.filter((x) => x.occasion === 'smart')) for (const i of d.items) expect(i.styles).toContain('smart');
+    const used = new Set(plan.days.flatMap((d) => d.items.map((i) => i.id)));
+    expect(plan.pieces.every((p) => used.has(p.id))).toBe(true);
+    expect(plan.pieces.filter((p) => p.category === 'shoes').length).toBeLessThanOrEqual(2);
+  });
+
+  it('carry-on packs no more than checked luggage', () => {
+    const light = planTrip(STARTER.wardrobe, { days: 7, occasions: ['casual', 'smart'], season: 'any', light: true })!;
+    const full = planTrip(STARTER.wardrobe, { days: 7, occasions: ['casual', 'smart'], season: 'any', light: false })!;
+    expect(light.pieces.length).toBeLessThan(full.pieces.length);
   });
 
   it('keeps a log of what was worn per day', () => {

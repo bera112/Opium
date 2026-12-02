@@ -7,7 +7,7 @@ import { StylistNotConfigured } from './stylist';
  * (structured outputs can't be combined with web-search citations).
  */
 
-const SHAPES = ['tee', 'shirt', 'knit', 'hoodie', 'jacket', 'blazer', 'coat', 'jeans', 'trousers', 'shorts', 'skirt', 'dress', 'sneakers', 'boots', 'dressShoes', 'bag', 'cap', 'beanie', 'scarf'] as const;
+const SHAPES = ['tee', 'shirt', 'blouse', 'knit', 'cardigan', 'hoodie', 'jacket', 'blazer', 'coat', 'jeans', 'trousers', 'shorts', 'skirt', 'dress', 'jumpsuit', 'sneakers', 'boots', 'dressShoes', 'heels', 'flats', 'sandals', 'bag', 'cap', 'beanie', 'scarf', 'belt'] as const;
 const STYLES = ['casual', 'smart', 'formal', 'sporty', 'street'] as const;
 
 export interface FindsRequest {

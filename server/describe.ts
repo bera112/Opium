@@ -5,7 +5,7 @@ import { StylistNotConfigured } from './stylist';
 
 /** Reads a clothing photo and fills in the item form: type, name, color, styles, seasons. */
 
-export const SHAPES = ['tee', 'shirt', 'knit', 'hoodie', 'jacket', 'blazer', 'coat', 'jeans', 'trousers', 'shorts', 'skirt', 'dress', 'sneakers', 'boots', 'dressShoes', 'bag', 'cap', 'beanie', 'scarf'] as const;
+export const SHAPES = ['tee', 'shirt', 'blouse', 'knit', 'cardigan', 'hoodie', 'jacket', 'blazer', 'coat', 'jeans', 'trousers', 'shorts', 'skirt', 'dress', 'jumpsuit', 'sneakers', 'boots', 'dressShoes', 'heels', 'flats', 'sandals', 'bag', 'cap', 'beanie', 'scarf', 'belt'] as const;
 
 const Garment = z.object({
   isClothing: z.boolean().describe('false if the photo shows no clothing item'),

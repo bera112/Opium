@@ -7,7 +7,9 @@ import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 import { ConsentDeclined, describeGarment, NotConfigured } from '../lib/ai';
-import { similarOwned } from '../lib/outfits';
+import { sameKind, similarOwned } from '../lib/outfits';
+import { FilePick } from './FilePick';
+import { displayCurrency } from '../lib/money';
 
 interface Props {
   mode: 'wardrobe' | 'find';
@@ -21,11 +23,12 @@ interface Props {
 }
 
 export const DEFAULT_STYLES: Record<Shape, Style[]> = {
-  tee: ['casual'], shirt: ['smart', 'casual'], knit: ['casual', 'smart'], hoodie: ['casual', 'street'],
+  tee: ['casual'], shirt: ['smart', 'casual'], blouse: ['smart', 'casual'], knit: ['casual', 'smart'], cardigan: ['casual', 'smart'], hoodie: ['casual', 'street'],
   jacket: ['casual'], blazer: ['smart', 'formal'], coat: ['smart', 'casual'],
   jeans: ['casual', 'street'], trousers: ['smart'], shorts: ['casual'], skirt: ['casual', 'smart'],
-  dress: ['casual', 'smart'], sneakers: ['casual', 'street'], boots: ['casual', 'smart'], dressShoes: ['smart', 'formal'],
-  bag: ['casual', 'smart'], cap: ['casual', 'sporty'], beanie: ['casual', 'street'], scarf: ['casual', 'smart'],
+  dress: ['casual', 'smart'], jumpsuit: ['casual', 'smart'], sneakers: ['casual', 'street'], boots: ['casual', 'smart'], dressShoes: ['smart', 'formal'],
+  heels: ['smart', 'formal'], flats: ['casual', 'smart'], sandals: ['casual'],
+  bag: ['casual', 'smart'], cap: ['casual', 'sporty'], beanie: ['casual', 'street'], scarf: ['casual', 'smart'], belt: ['casual', 'smart'],
 };
 
 function toggle<T>(list: T[], v: T): T[] {
@@ -60,12 +63,21 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
     brand: mode === 'wardrobe' ? brand.trim() || undefined : undefined,
     store: mode === 'find' ? brand.trim() || 'Online find' : initial?.store,
     price: price ? Number(price) : undefined,
+    currency: price ? (initial?.currency ?? displayCurrency()) : undefined,
     url: url.trim() || undefined,
     image,
     addedAt: initial?.addedAt ?? Date.now(),
   };
 
   const similar = similarOwned(draft, wardrobe);
+  const kin = similar.length ? [] : sameKind(draft, wardrobe);
+  const symbol = (() => {
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: initial?.currency ?? displayCurrency() }).formatToParts(0).find((x) => x.type === 'currency')?.value ?? '';
+    } catch {
+      return '';
+    }
+  })();
 
   async function onPhoto(file?: File) {
     if (!file) return;
@@ -113,10 +125,9 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
       <div className="form-grid">
         <div className="form-preview">
           <ItemArt item={draft} className="big" />
-          <label className="btn ghost small">
+          <FilePick className="btn ghost small" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
             {busy ? 'Processing…' : image ? 'Change photo' : 'Upload photo'}
-            <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-          </label>
+          </FilePick>
           {image && (
             <button type="button" className="link" onClick={() => setImage(undefined)}>
               Use illustration instead
@@ -134,6 +145,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
           )}
           {reading === 'failed' && <p className="autofill muted">Couldn’t read that one. Fill it in below.</p>}
           {autoFill && !image && reading === 'idle' && <p className="autofill muted">Add a photo and Claude fills in the details.</p>}
+          {!autoFill && image && !initial && !shapeTouched && <p className="autofill">Color picked from your photo. Now choose the type.</p>}
         </div>
         <div className="form-fields">
           <label>
@@ -177,22 +189,27 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
                   style={{ background: p.hex }}
                   title={p.name}
                   aria-label={p.name}
+                  aria-pressed={p.hex === color}
                   onClick={() => setColor(p.hex)}
                 />
               ))}
               <label className="swatch custom" title="Custom color">
-                <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+                <input type="color" value={color} aria-label="Custom color" onChange={(e) => setColor(e.target.value)} />
               </label>
             </div>
           </div>
           <div className="field">
-            <span>Good for</span>
+            <span>
+              Good for{' '}
+              {!touchedStyles && <em className="muted">· suggested for a {SHAPES[shape].label.toLowerCase()}, tap to change</em>}
+            </span>
             <div className="chips">
               {STYLES.map((s) => (
                 <button
                   type="button"
                   key={s}
                   className={`chip ${styles.includes(s) ? 'on' : ''}`}
+                  aria-pressed={styles.includes(s)}
                   onClick={() => {
                     setTouchedStyles(true);
                     setStyles(toggle(styles, s));
@@ -207,7 +224,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
             <span>Seasons</span>
             <div className="chips">
               {SEASONS.map((s) => (
-                <button type="button" key={s} className={`chip ${seasons.includes(s) ? 'on' : ''}`} onClick={() => (setSeasons(toggle(seasons, s)), setSeasonsTouched(true))}>
+                <button type="button" key={s} className={`chip ${seasons.includes(s) ? 'on' : ''}`} aria-pressed={seasons.includes(s)} onClick={() => (setSeasons(toggle(seasons, s)), setSeasonsTouched(true))}>
                   {s}
                 </button>
               ))}
@@ -220,7 +237,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
             </label>
             <label>
               Price
-              <input type="number" min="0" step="1" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="$" />
+              <input type="number" min="0" step="1" value={price} onChange={(e) => setPrice(e.target.value)} placeholder={symbol || 'Optional'} aria-label={`Price${symbol ? ` in ${symbol}` : ''}`} />
             </label>
           </div>
           {mode === 'find' && (
@@ -235,6 +252,11 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
         <p className="similar">
           {mode === 'find' ? 'Before you buy: you already own ' : 'Looks like you already have '}
           {similar.slice(0, 3).map((s) => s.name).join(', ')}.
+        </p>
+      )}
+      {!initial && mode === 'find' && kin.length > 0 && (
+        <p className="similar soft">
+          You already have {kin.length === 1 ? `a ${SHAPES[shape].label.toLowerCase()}` : `${kin.length} ${SHAPES[shape].label.toLowerCase()}s`}: {kin.slice(0, 3).map((s) => s.name).join(', ')}. Is a {colorName(color).toLowerCase()} one different enough?
         </p>
       )}
       <div className="form-actions">

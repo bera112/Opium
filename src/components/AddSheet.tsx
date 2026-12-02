@@ -1,4 +1,5 @@
 import { Icon, type IconName } from './Icon';
+import { FilePick } from './FilePick';
 
 interface Props {
   onPhotos: (files: File[]) => void;
@@ -13,7 +14,7 @@ export function AddSheet({ onPhotos, onManual, onFind }: Props) {
       <span className="add-icon">
         <Icon name={icon} size={22} />
       </span>
-      <span>
+      <span className="add-text">
         <b>{title}</b>
         <small>{text}</small>
       </span>
@@ -22,18 +23,17 @@ export function AddSheet({ onPhotos, onManual, onFind }: Props) {
   return (
     <div className="add-sheet">
       <h2>Add to your closet</h2>
-      <label className="add-row primary">
+      <FilePick className="add-row primary" accept="image/*" multiple onFiles={onPhotos}>
         <span className="add-icon">
           <Icon name="camera" size={22} />
         </span>
-        <span>
+        <span className="add-text">
           <b>Take or choose photos</b>
-          <small>Add several at once. Backgrounds are removed and details filled in for you.</small>
+          <small>Add several at once. The background is removed for you.</small>
         </span>
-        <input type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files?.length && onPhotos(Array.from(e.target.files))} />
-      </label>
-      <Row icon="edit" title="Add without a photo" text="Pick a type and color; Hanger draws it for you." onClick={onManual} />
-      <Row icon="heart" title="Save something from a store" text="See how it works with your clothes before you buy." onClick={onFind} />
+      </FilePick>
+      <Row icon="edit" title="Add without a photo" text="Choose the type and color, and Hanger draws it for you." onClick={onManual} />
+      <Row icon="heart" title="Save something from a store" text="Before you buy it, see how it goes with your clothes." onClick={onFind} />
     </div>
   );
 }

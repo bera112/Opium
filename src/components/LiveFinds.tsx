@@ -131,7 +131,7 @@ export function LiveFinds(p: Props) {
         <p className="note">
           {IS_ARTIFACT
             ? 'Live finds search the web from the Hanger server, and this artifact can’t reach outside websites. Use the full Hanger app (web or iPhone) with its server for daily finds and notifications.'
-            : 'Live finds search the web from the Hanger server, which needs an Anthropic API key. Once the server is set up, new finds land here and you get a notification.'}
+            : 'New pieces from stores aren’t available in this version yet. When they are, new finds that suit your style will appear here and you’ll get a notification.'}
         </p>
       )}
       {p.error && <p className="error">{p.error}</p>}
@@ -152,7 +152,7 @@ export function LiveFinds(p: Props) {
                   <ItemArt item={f} />
                   {isNew && <span className="ribbon">New</span>}
                 </button>
-                <button className={`heart-btn ${p.wished.has(f.id) ? 'on' : ''}`} onClick={() => p.onToggleWish(f)} aria-label="Wishlist">
+                <button className={`heart-btn ${p.wished.has(f.id) ? 'on' : ''}`} onClick={() => p.onToggleWish(f)} aria-label={p.wished.has(f.id) ? `Remove ${f.name} from wishlist` : `Add ${f.name} to wishlist`} aria-pressed={p.wished.has(f.id)}>
                   <Icon name="heart" size={17} filled={p.wished.has(f.id)} />
                 </button>
                 <div className="find-body">
@@ -174,7 +174,7 @@ export function LiveFinds(p: Props) {
                         Store <Icon name="external" size={14} />
                       </a>
                     )}
-                    <button className="btn ghost small icon-only" onClick={() => p.onDismiss(f.id)} aria-label="Not for me" title="Not for me">
+                    <button className="btn ghost small icon-only" onClick={() => p.onDismiss(f.id)} aria-label={`Hide ${f.name}: not for me`} title="Not for me">
                       <Icon name="close" size={15} />
                     </button>
                   </div>

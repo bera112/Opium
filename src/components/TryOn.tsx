@@ -7,10 +7,18 @@ import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { FilePick } from './FilePick';
 import { IS_ARTIFACT } from '../lib/platform';
 import { saveImage } from '../lib/share';
 
-const SKINS = ['#f1d3bd', '#e0b394', '#c99a76', '#a87452', '#7d5236', '#55372a'];
+const SKINS: [string, string][] = [
+  ['#f1d3bd', 'Very light'],
+  ['#e0b394', 'Light'],
+  ['#c99a76', 'Medium'],
+  ['#a87452', 'Tan'],
+  ['#7d5236', 'Brown'],
+  ['#55372a', 'Deep brown'],
+];
 const SWAP_ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
 
 interface Props {
@@ -82,6 +90,8 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
   }, [items, body.photo]);
 
   const swapOptions = useMemo(() => (swapCat ? candidates.filter((c) => c.category === swapCat) : []), [swapCat, candidates]);
+  // Only offer one-pieces to people who own or want one.
+  const hasOnePieces = useMemo(() => candidates.some((c) => c.category === 'dress' && (owned.has(c.id) || !c.id.startsWith('shop-'))), [candidates, owned]);
 
   const swap = (item: Item) => {
     let next = items.filter((i) => i.category !== item.category);
@@ -113,7 +123,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
       const res = await aiTryOn(body.photo, garments.slice(0, 3));
       setAi({ state: 'done', image: res.image });
     } catch (e) {
-      setAi({ state: 'error', message: e instanceof NotConfigured ? 'AI try-on isn’t set up on the server yet (needs a FASHN API key).' : (e as Error).message });
+      setAi({ state: 'error', message: e instanceof NotConfigured ? 'Photoreal try-on isn’t available in this version yet.' : (e as Error).message });
     }
   }
 
@@ -122,7 +132,25 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
   return (
     <div className="tryon">
       <div className="tryon-stage">
-        {result ? <img src={result} alt="You wearing this outfit" /> : <div className="tryon-empty">{busy ? 'Getting ready…' : mode === 'photo' && !body.photo ? 'Add a full-body photo to see clothes on you.' : ''}</div>}
+        {result ? (
+          <img src={result} alt={mode === 'avatar' ? `Avatar wearing ${items.map((i) => i.name).join(', ')}` : `You wearing ${items.map((i) => i.name).join(', ')}`} />
+        ) : (
+          <div className="tryon-empty">
+            {busy ? (
+              'Getting ready…'
+            ) : mode === 'photo' ? (
+              <>
+                <Icon name="person" size={40} />
+                <p>{error ? 'That photo didn’t work. Try another one: head to toe, facing the camera.' : 'Add a full-body photo to see the clothes on you.'}</p>
+                <button className="btn ghost small" onClick={() => setMode('avatar')}>
+                  Use the avatar instead
+                </button>
+              </>
+            ) : (
+              ''
+            )}
+          </div>
+        )}
         {busy && result && <div className="tryon-busy">Dressing…</div>}
         {ai.state === 'done' && ai.image && (
           <figure className="tryon-ai">
@@ -145,23 +173,31 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
 
         {mode === 'photo' ? (
           <div className="field">
-            <label className="btn ghost small">
+            <FilePick className="btn ghost small" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
               <Icon name="camera" size={15} /> {body.photo ? 'Change my photo' : 'Add a full-body photo'}
-              <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-            </label>
+            </FilePick>
             <p className="muted tiny">Stand facing the camera, head to toe, plain background. Your photo stays on this device.</p>
           </div>
         ) : (
           <div className="field">
-            <div className="swatches">
-              {SKINS.map((s) => (
-                <button key={s} className={`swatch ${body.skin === s ? 'on' : ''}`} style={{ background: s }} aria-label="Skin tone" onClick={() => onBody({ skin: s })} />
+            <span className="field-label">Skin tone</span>
+            <div className="swatches" role="group" aria-label="Skin tone">
+              {SKINS.map(([hex, name]) => (
+                <button key={hex} className={`swatch ${body.skin === hex ? 'on' : ''}`} style={{ background: hex }} aria-label={`${name} skin`} title={name} aria-pressed={body.skin === hex} onClick={() => onBody({ skin: hex })} />
               ))}
             </div>
-            <div className="chips">
+            <span className="field-label">Body</span>
+            <div className="chips" role="group" aria-label="Build">
               {(['slim', 'regular', 'broad'] as const).map((b) => (
-                <button key={b} className={`chip ${body.build === b ? 'on' : ''}`} onClick={() => onBody({ build: b })}>
+                <button key={b} className={`chip ${body.build === b ? 'on' : ''}`} aria-pressed={body.build === b} onClick={() => onBody({ build: b })}>
                   {b}
+                </button>
+              ))}
+            </div>
+            <div className="chips" role="group" aria-label="Figure">
+              {(['straight', 'curvy'] as const).map((f) => (
+                <button key={f} className={`chip ${(body.figure ?? 'straight') === f ? 'on' : ''}`} aria-pressed={(body.figure ?? 'straight') === f} onClick={() => onBody({ figure: f })}>
+                  {f}
                 </button>
               ))}
             </div>
@@ -178,7 +214,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
             if (!it && (c === 'dress' || (c === 'top' && items.some((i) => i.category === 'dress')) || (c === 'bottom' && items.some((i) => i.category === 'dress')))) return null;
             return (
               <div key={c} className={`wear-slot ${swapCat === c ? 'on' : ''}`}>
-                <button className="wear-main" onClick={() => setSwapCat(swapCat === c ? null : c)}>
+                <button className="wear-main" onClick={() => setSwapCat(swapCat === c ? null : c)} aria-expanded={swapCat === c} aria-label={it ? `Change ${it.name}` : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}>
                   {it ? (
                     <ItemArt item={it} className="mini" />
                   ) : (
@@ -189,16 +225,16 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
                   <span className={it ? '' : 'muted'}>{it ? it.name : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}</span>
                 </button>
                 {it && (
-                  <button className="link small" onClick={() => remove(c)}>
-                    Remove
+                  <button className="link small" onClick={() => remove(c)} aria-label={`Take off ${it.name}`}>
+                    Take off
                   </button>
                 )}
               </div>
             );
           })}
-          {!items.some((i) => i.category === 'dress') && (
+          {!items.some((i) => i.category === 'dress') && hasOnePieces && (
             <button className="link small" onClick={() => setSwapCat(swapCat === 'dress' ? null : 'dress')}>
-              Try a dress instead
+              Swap in a dress or jumpsuit
             </button>
           )}
         </div>
@@ -206,7 +242,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         {swapCat && (
           <div className="swap-strip">
             {swapOptions.map((o) => (
-              <button key={o.id} className={`strip-item ${items.some((i) => i.id === o.id) ? 'on' : ''}`} title={`${o.name}${owned.has(o.id) ? '' : o.price ? ` · ${price(o)}` : ''}`} onClick={() => swap(o)}>
+              <button key={o.id} className={`strip-item ${items.some((i) => i.id === o.id) ? 'on' : ''}`} aria-label={`Wear ${o.name}`} aria-pressed={items.some((i) => i.id === o.id)} title={`${o.name}${owned.has(o.id) ? '' : o.price ? ` · ${price(o)}` : ''}`} onClick={() => swap(o)}>
                 <ItemArt item={o} className="mini" />
                 {!owned.has(o.id) && <span className="strip-price">{o.price ? price(o) : 'shop'}</span>}
               </button>
@@ -221,13 +257,13 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
             </button>
           )}
           {mode === 'photo' && body.photo && (
-            <button className="btn primary small" onClick={runAi} disabled={ai.state === 'busy' || !aiAvailable} title={aiAvailable ? '' : 'Needs a FASHN API key on the server'}>
+            <button className="btn primary small" onClick={runAi} disabled={ai.state === 'busy' || !aiAvailable} title={aiAvailable ? '' : 'Not available in this version'}>
               <Icon name="sparkle" size={15} />
               {ai.state === 'busy' ? 'Rendering, about 30s' : 'Photoreal AI try-on'}
             </button>
           )}
         </div>
-        {mode === 'photo' && body.photo && !aiAvailable && !IS_ARTIFACT && <p className="muted tiny">Photoreal AI try-on turns on when the server has a FASHN API key.</p>}
+        {mode === 'photo' && body.photo && !aiAvailable && !IS_ARTIFACT && <p className="muted tiny">Photoreal AI try-on isn’t available in this version yet.</p>}
         {ai.state === 'error' && <p className="error">{ai.message}</p>}
         {mode === 'photo' && body.photo && aiAvailable && <p className="muted tiny">AI try-on sends your photo and the garment images to the try-on service.</p>}
       </div>
