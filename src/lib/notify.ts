@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { IS_ARTIFACT } from './platform';
 
 /**
  * "Send it to me": a system notification when new finds arrive.
@@ -22,7 +23,7 @@ export async function requestNotifications(): Promise<boolean> {
 }
 
 export async function notify(title: string, body: string, onOpen?: () => void) {
-  if (!(await notificationsAllowed())) return;
+  if (IS_ARTIFACT || !(await notificationsAllowed())) return;
   if (Capacitor.isNativePlatform()) {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     await LocalNotifications.schedule({ notifications: [{ id: Date.now() % 2147483647, title, body }] });
@@ -37,4 +38,4 @@ export async function notify(title: string, body: string, onOpen?: () => void) {
   };
 }
 
-export const notificationsSupported = () => Capacitor.isNativePlatform() || typeof Notification !== 'undefined';
+export const notificationsSupported = () => !IS_ARTIFACT && (Capacitor.isNativePlatform() || typeof Notification !== 'undefined');

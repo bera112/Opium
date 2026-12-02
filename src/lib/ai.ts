@@ -1,6 +1,7 @@
 import type { FindsSettings, Item, SavedOutfit, StyleProfile } from '../types';
 import { SHAPES } from '../types';
 import { colorName } from './colors';
+import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 
 /**
  * Base URL of the backend (the /api functions). Empty = same origin (web / dev server).
@@ -32,6 +33,10 @@ export interface Capabilities {
 }
 
 export async function getCapabilities(): Promise<Capabilities> {
+  if (IS_ARTIFACT) {
+    // Inside an artifact the stylist asks Claude directly; web search and try-on need the server.
+    return { stylist: !!(await capability('sample')), finds: false, tryon: false };
+  }
   try {
     const res = await fetch(`${API_BASE}/api/health`);
     if (!res.ok) return { stylist: false, finds: false, tryon: false };
@@ -62,15 +67,77 @@ export async function askStylist(args: {
   note?: string;
   inspiration?: string[];
 }): Promise<StyleProfile> {
-  const result = await post<Omit<StyleProfile, 'source' | 'createdAt'>>('/api/stylist', {
+  const payload = {
     wardrobe: args.wardrobe.map(compact),
     catalog: args.catalog.map(compact),
     wishlist: args.wishlist.map((i) => i.id),
     savedOutfits: args.saved.map((o) => o.itemIds),
     note: args.note?.trim() || undefined,
     inspiration: args.inspiration,
-  });
-  return { ...result, source: 'ai', createdAt: Date.now() };
+  };
+  const result = IS_ARTIFACT ? await artifactStylist(payload) : await post<StyleResult>('/api/stylist', payload);
+  return { ...cleanProfile(result, payload.catalog, payload.wardrobe), source: 'ai', createdAt: Date.now() };
+}
+
+type StyleResult = Omit<StyleProfile, 'source' | 'createdAt'>;
+
+/** Keep only ids that exist and well-formed colors, whatever came back. */
+function cleanProfile(r: StyleResult, catalog: { id: string }[], wardrobe: { id: string }[]): StyleResult {
+  const cat = new Set(catalog.map((i) => i.id));
+  const known = new Set([...cat, ...wardrobe.map((i) => i.id)]);
+  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  return {
+    styleName: String(r.styleName ?? 'Your style'),
+    summary: String(r.summary ?? ''),
+    keywords: arr<string>(r.keywords).map(String).slice(0, 6),
+    palette: arr<{ name: string; hex: string }>(r.palette).filter((p) => /^#[0-9a-f]{6}$/i.test(String(p?.hex))).slice(0, 6),
+    recommendations: arr<{ itemId: string; reason: string }>(r.recommendations).filter((x) => cat.has(String(x?.itemId))),
+    outfits: arr<{ title: string; itemIds: string[]; why: string }>(r.outfits)
+      .map((o) => ({ title: String(o.title ?? ''), why: String(o.why ?? ''), itemIds: arr<string>(o.itemIds).filter((id) => known.has(id)) }))
+      .filter((o) => o.itemIds.length >= 2),
+    lookFor: arr<{ name: string; why: string }>(r.lookFor).map((l) => ({ name: String(l.name ?? ''), why: String(l.why ?? '') })).filter((l) => l.name),
+    tips: arr<string>(r.tips).map(String).slice(0, 4),
+  };
+}
+
+interface SampleFn {
+  json: (input: string, opts?: Record<string, unknown>) => Promise<unknown>;
+  limits: () => Promise<{ images?: { maxCount: number } }>;
+}
+
+const STYLIST_BRIEF = `You are Opium's personal stylist. Study this person's wardrobe, saved outfits, wishlist and any inspiration photos, describe their style, and recommend what to buy next from the catalog.
+Principles: recommend pieces that multiply outfits with what they own and fit their style; avoid near-duplicates; at most one considered stretch piece. Every outfit needs a top and bottom (or a dress) plus shoes; outerwear and one accessory optional; never two items of one category. Use only ids from the data; recommendations must be catalog ids. Write warmly and concretely, naming their actual pieces, and keep every text field short.
+
+Reply with only one JSON object of this shape:
+{"styleName": "2-4 words", "summary": "2-3 sentences, second person", "keywords": ["4-6 words"], "palette": [{"name": "Navy", "hex": "#22304f"}], "recommendations": [{"itemId": "catalog id", "reason": "one sentence"}], "outfits": [{"title": "short", "itemIds": ["ids"], "why": "one sentence"}], "lookFor": [{"name": "a shopping search", "why": "one sentence"}], "tips": ["2-3 short tips"]}
+Give 5-8 recommendations, 3-4 outfits, 2-4 lookFor items (pieces NOT in the catalog).`;
+
+async function artifactStylist(payload: { inspiration?: string[]; note?: string } & Record<string, unknown>): Promise<StyleResult> {
+  const sample = await capability<SampleFn>('sample');
+  if (!sample) throw new NotConfigured('Claude isn’t available in this view.');
+  const { inspiration, note, ...data } = payload;
+  let images: Blob[] = [];
+  if (inspiration?.length) {
+    const lim = await sample.limits().catch(() => null);
+    if (lim?.images) images = inspiration.slice(0, lim.images.maxCount).map(dataUrlToBlob);
+  }
+  const prompt = [
+    STYLIST_BRIEF,
+    images.length ? `The ${images.length} attached image(s) are looks the person loves.` : '',
+    note ? `What they told me: "${note.slice(0, 500)}"` : '',
+    `Their data as JSON:\n${JSON.stringify(data)}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  try {
+    return (await sample.json(prompt, { modelTier: 'default', ...(images.length ? { images } : {}) })) as StyleResult;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'capability_disabled') throw new NotConfigured('This page isn’t allowed to use Claude.');
+    if (code === 'rate_limited') throw new Error('Claude is busy or your usage limit was reached. Try again in a little while.');
+    if (code === 'invalid_json') throw new Error('The stylist’s answer came back garbled. Try again.');
+    throw new Error((e as { message?: string }).message ?? 'The stylist couldn’t finish. Try again.');
+  }
 }
 
 export async function aiTryOn(personImage: string, garments: { image: string; category: 'tops' | 'bottoms' | 'one-pieces' }[]) {

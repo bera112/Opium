@@ -12,7 +12,8 @@
     "predev": "node scripts/copy-assets.mjs",
     "prebuild": "node scripts/copy-assets.mjs",
     "ios": "npm run build && cap sync ios && cap open ios",
-    "ios:sync": "npm run build && cap sync ios"
+    "ios:sync": "npm run build && cap sync ios",
+    "build:artifact": "node scripts/copy-assets.mjs && tsc -b && vite build --mode artifact --outDir dist-artifact && node scripts/artifact-assets.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

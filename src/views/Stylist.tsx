@@ -9,6 +9,7 @@ import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
+import { IS_ARTIFACT } from '../lib/platform';
 
 interface Props {
   wardrobe: Item[];
@@ -119,7 +120,8 @@ export function Stylist(p: Props) {
             <Icon name="sparkle" size={16} />
             {busy ? 'Studying your style…' : profile.source === 'ai' ? 'Analyze again' : 'Find my style'}
           </button>
-          {!p.aiAvailable && !error && <p className="muted tiny">AI server not connected. The profile on the left is worked out on your device.</p>}
+          {!p.aiAvailable && !error && <p className="muted tiny">{IS_ARTIFACT ? 'Claude isn’t available in this view. The profile on the left is worked out on your device.' : 'AI server not connected. The profile on the left is worked out on your device.'}</p>}
+          {p.aiAvailable && IS_ARTIFACT && !error && <p className="muted tiny">Uses your own Claude account; you’ll be asked to allow it the first time.</p>}
           {error && <p className="error">{error}</p>}
           {p.style?.source === 'ai' && (
             <button className="link small" onClick={() => p.onStyle(local)}>

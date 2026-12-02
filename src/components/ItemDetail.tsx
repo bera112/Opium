@@ -29,6 +29,7 @@ export function ItemDetail(p: Props) {
   const isOwned = owned.has(item.id);
   const isWished = wished.has(item.id);
   const [seed, setSeed] = useState(1);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const outfits = useMemo(
     () => generateOutfits(wardrobe.filter((w) => w.id !== item.id), { lock: [item], limit: 6, seed }),
@@ -107,9 +108,15 @@ export function ItemDetail(p: Props) {
                 <button className="btn ghost" onClick={() => p.onEdit(item)}>
                   Edit
                 </button>
-                <button className="btn ghost danger" onClick={() => p.onRemove(item)}>
-                  Remove
-                </button>
+                {confirmRemove ? (
+                  <button className="btn primary danger-solid" onClick={() => p.onRemove(item)} onBlur={() => setConfirmRemove(false)}>
+                    Tap again to remove
+                  </button>
+                ) : (
+                  <button className="btn ghost danger" onClick={() => setConfirmRemove(true)}>
+                    Remove
+                  </button>
+                )}
               </>
             ) : (
               <>

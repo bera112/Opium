@@ -5,6 +5,7 @@ import { GOOD, generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
+import type { CloudStatus } from '../lib/cloud';
 
 interface Props {
   wardrobe: Item[];
@@ -13,11 +14,13 @@ interface Props {
   onShopCategory: (c: Category) => void;
   onLoadStarter: () => void;
   onClear: () => void;
+  cloud?: CloudStatus;
 }
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off' }: Props) {
   const [filter, setFilter] = useState<Category | 'all'>('all');
   const [q, setQ] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const insights = useMemo(() => {
     const all = generateOutfits(wardrobe, { includeAccessories: false, diverse: false, limit: Infinity });
@@ -127,10 +130,22 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
         ))}
       </div>
       <p className="footer-note">
-        Saved in this browser only.{' '}
-        <button className="link" onClick={() => confirm('Remove every item, wishlist entry and saved outfit?') && onClear()}>
-          Clear everything
-        </button>
+        {cloud === 'synced' ? 'Saved privately to your account.' : cloud === 'saving' ? 'Saving…' : cloud === 'loading' ? 'Loading your wardrobe…' : cloud === 'error' ? 'Couldn’t reach your saved wardrobe; changes stay in this browser for now.' : 'Saved in this browser only.'}{' '}
+        {confirmClear ? (
+          <>
+            Remove every item, wishlist entry and saved outfit?{' '}
+            <button className="link" onClick={() => (setConfirmClear(false), onClear())}>
+              Yes, clear everything
+            </button>{' '}
+            <button className="link muted-link" onClick={() => setConfirmClear(false)}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button className="link" onClick={() => setConfirmClear(true)}>
+            Clear everything
+          </button>
+        )}
       </p>
     </div>
   );

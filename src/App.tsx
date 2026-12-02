@@ -16,6 +16,7 @@ import { fetchFinds, getCapabilities, NotConfigured, type Capabilities } from '.
 import { LiveFinds } from './components/LiveFinds';
 import { notify } from './lib/notify';
 import { generateOutfits } from './lib/outfits';
+import { useCloudSync } from './lib/cloud';
 
 type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits' | 'lookbook';
 type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | null;
@@ -30,6 +31,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 
 export default function App() {
   const [state, dispatch] = useStore();
+  const cloud = useCloudSync(state, dispatch);
   const [tab, setTab] = useState<Tab>('wardrobe');
   const [modal, setModal] = useState<ModalState>(null);
   const [lock, setLock] = useState<Item[]>([]);
@@ -162,6 +164,7 @@ export default function App() {
             }}
             onLoadStarter={() => dispatch({ type: 'replace', state: { ...STARTER, outfits: state.outfits } })}
             onClear={() => dispatch({ type: 'replace', state: EMPTY })}
+            cloud={cloud}
           />
         )}
         {tab === 'stylist' && (
@@ -261,7 +264,6 @@ export default function App() {
             }}
             onEdit={(item) => setModal({ kind: 'form', mode: owned.has(item.id) ? 'wardrobe' : 'find', item })}
             onRemove={(item) => {
-              if (!confirm(`Remove ${item.name} from your wardrobe?`)) return;
               dispatch({ type: 'removeItem', id: item.id });
               setLock((l) => l.filter((x) => x.id !== item.id));
               close();

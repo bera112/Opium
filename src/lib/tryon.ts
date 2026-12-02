@@ -2,6 +2,15 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { BodyProfile, Item } from '../types';
 import { GarmentSvg } from '../components/GarmentArt';
+import { IS_ARTIFACT } from './platform';
+
+async function loadBase64(url: string): Promise<Uint8Array> {
+  const text = (await (await fetch(url)).text()).trim();
+  const bin = atob(text);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
 
 /**
  * On-device virtual try-on.
@@ -56,7 +65,10 @@ function getLandmarker(): Promise<Landmarker> {
     const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
     const fileset = await FilesetResolver.forVisionTasks(new URL(asset('mediapipe'), location.href).href);
     return (await PoseLandmarker.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: new URL(asset('models/pose_landmarker_lite.task'), location.href).href },
+      baseOptions: IS_ARTIFACT
+        ? // Artifact hosting can't serve .task files, so the artifact build ships the model as base64 text.
+          { modelAssetBuffer: await loadBase64(asset('models/pose_landmarker_lite.b64.txt')) }
+        : { modelAssetPath: new URL(asset('models/pose_landmarker_lite.task'), location.href).href },
       runningMode: 'IMAGE',
       numPoses: 1,
     })) as unknown as Landmarker;

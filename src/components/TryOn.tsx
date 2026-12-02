@@ -7,6 +7,7 @@ import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { capability, dataUrlToBlob, IS_ARTIFACT } from '../lib/platform';
 
 const SKINS = ['#f1d3bd', '#e0b394', '#c99a76', '#a87452', '#7d5236', '#55372a'];
 const SWAP_ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
@@ -21,7 +22,16 @@ interface Props {
 }
 
 /** On iPhone (and the iOS app) use the share sheet so it can go to Photos; elsewhere download. */
+type Downloads = { save(r: { filename: string; data: Blob }): Promise<unknown> };
+
 async function saveImage(src: string) {
+  if (IS_ARTIFACT) {
+    const dl = await capability<Downloads>('downloads');
+    if (!dl) return;
+    const data = src.startsWith('data:') ? dataUrlToBlob(src) : await (await fetch(src)).blob();
+    await dl.save({ filename: 'opium-try-on.jpg', data }).catch(() => undefined);
+    return;
+  }
   try {
     const blob = await (await fetch(src)).blob();
     const file = new File([blob], 'opium-try-on.jpg', { type: blob.type || 'image/jpeg' });
@@ -106,7 +116,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
 
   async function onPhoto(file?: File) {
     if (!file) return;
-    const { dataUrl } = await processPhoto(file, 1100);
+    const { dataUrl } = await processPhoto(file, IS_ARTIFACT ? 900 : 1100);
     onBody({ photo: dataUrl });
     setMode('photo');
   }
@@ -230,7 +240,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         <div className="actions">
           {result && (
             <button className="btn ghost small" onClick={() => saveImage(ai.image ?? result)}>
-              <Icon name="share" size={15} /> {typeof navigator.share === 'function' ? 'Share' : 'Save image'}
+              <Icon name="share" size={15} /> {!IS_ARTIFACT && typeof navigator.share === 'function' ? 'Share' : 'Save image'}
             </button>
           )}
           {mode === 'photo' && body.photo && (
@@ -240,7 +250,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
             </button>
           )}
         </div>
-        {mode === 'photo' && body.photo && !aiAvailable && <p className="muted tiny">Photoreal AI try-on turns on when the server has a FASHN API key.</p>}
+        {mode === 'photo' && body.photo && !aiAvailable && !IS_ARTIFACT && <p className="muted tiny">Photoreal AI try-on turns on when the server has a FASHN API key.</p>}
         {ai.state === 'error' && <p className="error">{ai.message}</p>}
         {mode === 'photo' && body.photo && aiAvailable && <p className="muted tiny">AI try-on sends your photo and the garment images to the try-on service.</p>}
       </div>
