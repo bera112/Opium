@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Item, Shape } from '../types';
+import { relayed } from '../lib/ai';
 import { outlineFor, shade } from '../lib/colors';
 
 interface Paths {
@@ -144,9 +146,18 @@ export function GarmentSvg({ shape, color, size = '100%' }: { shape: Shape; colo
 }
 
 export function ItemArt({ item, className = '' }: { item: Item; className?: string }) {
+  // Store photos: try the shop's own link first, then through Hanger's image relay
+  // (some shops block their photos on other sites), then fall back to the drawing.
+  const [attempt, setAttempt] = useState(0);
+  const sources = item.image ? [item.image, relayed(item.image)].filter((s, i, a): s is string => !!s && a.indexOf(s) === i) : [];
+  const src = sources[attempt];
   return (
-    <div className={`art ${className} ${item.image ? (item.image.startsWith('data:image/png') ? 'cut' : 'photo') : 'drawn'}`}>
-      {item.image ? <img src={item.image} alt={item.name} loading="lazy" draggable={false} /> : <GarmentSvg shape={item.shape} color={item.color} />}
+    <div className={`art ${className} ${src ? (src.startsWith('data:image/png') ? 'cut' : 'photo') : 'drawn'}`}>
+      {src ? (
+        <img key={src} src={src} alt={item.name} loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
+      ) : (
+        <GarmentSvg shape={item.shape} color={item.color} />
+      )}
     </div>
   );
 }

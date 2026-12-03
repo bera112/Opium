@@ -12,6 +12,12 @@ import { ConsentDeclined, requireAiConsent } from './consent';
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
 
 export class NotConfigured extends Error {}
+
+/** A store photo through Hanger's image relay, or undefined where there is no server. */
+export function relayed(url: string): string | undefined {
+  if (IS_ARTIFACT || !/^https:\/\//.test(url) || url.startsWith('https://images.unsplash.com/')) return undefined;
+  return `${API_BASE}/api/img?u=${encodeURIComponent(url)}`;
+}
 export { ConsentDeclined };
 
 async function post<T>(path: string, body: unknown): Promise<T> {
@@ -168,6 +174,7 @@ interface RawFind {
   color: string;
   styles: Item['styles'];
   why: string;
+  match?: 'exact' | 'similar';
 }
 
 function hash(s: string): string {
@@ -198,8 +205,12 @@ export async function fetchFinds(args: {
     seen: args.seen,
     count: args.count ?? 6,
   });
+  return toItems(res.finds, settings.currency);
+}
+
+function toItems(finds: RawFind[], currency: string): Item[] {
   const now = Date.now();
-  return res.finds.map((f) => ({
+  return finds.map((f) => ({
     id: `web-${hash(f.url)}`,
     name: f.name,
     shape: f.shape,
@@ -209,13 +220,32 @@ export async function fetchFinds(args: {
     seasons: [],
     store: f.store,
     price: f.price ?? undefined,
-    currency: f.currency || settings.currency,
+    currency: f.currency || currency,
     url: f.url,
     image: f.imageUrl,
     why: f.why,
+    match: f.match,
     foundAt: now,
     addedAt: now,
   }));
+}
+
+/**
+ * Search stores for something specific: words ("black leather loafers"), a photo or
+ * screenshot of a piece (like a visual search), or both. Results carry the store's own photo.
+ */
+export async function searchStores(args: { query?: string; photo?: string; wardrobe: Item[]; settings: FindsSettings }): Promise<Item[]> {
+  await requireAiConsent();
+  const res = await post<{ finds: RawFind[] }>('/api/finds', {
+    query: args.query?.trim() || undefined,
+    photo: args.photo,
+    wardrobe: args.wardrobe.map((i) => `${i.name} (${SHAPES[i.shape].label.toLowerCase()})`),
+    maxPrice: args.settings.maxPrice,
+    currency: args.settings.currency,
+    region: args.settings.region,
+    count: 8,
+  });
+  return toItems(res.finds, args.settings.currency);
 }
 
 // ---------- Snap & auto-fill ----------

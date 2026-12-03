@@ -6,6 +6,7 @@ import { notificationsAllowed, notificationsSupported, requestNotifications } fr
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 import { IS_ARTIFACT } from '../lib/platform';
+import { StoreSearch } from './StoreSearch';
 
 interface Props {
   finds: Item[];
@@ -17,6 +18,8 @@ interface Props {
   checking: boolean;
   error?: string;
   wished: Set<string>;
+  owned: Set<string>;
+  onOwn: (item: Item) => Promise<void> | void;
   onCheck: () => void;
   onSettings: (s: Partial<FindsSettings>) => void;
   onViewed: () => void;
@@ -64,6 +67,17 @@ export function LiveFinds(p: Props) {
 
   return (
     <div className="live">
+      <StoreSearch
+        mode="shop"
+        wardrobe={p.wardrobe}
+        settings={p.settings}
+        available={p.available}
+        wished={p.wished}
+        owned={p.owned}
+        onToggleWish={p.onToggleWish}
+        onOwn={p.onOwn}
+      />
+      <h3 className="search-title">Picked for you</h3>
       <section className="live-bar">
         <div className="live-status">
           <span className={`pulse ${p.available && p.settings.enabled ? 'on' : ''}`} />
@@ -131,7 +145,7 @@ export function LiveFinds(p: Props) {
         <p className="note">
           {IS_ARTIFACT
             ? 'Live finds search the web from the Hanger server, and this artifact can’t reach outside websites. Use the full Hanger app (web or iPhone) with its server for daily finds and notifications.'
-            : 'New pieces from stores aren’t available in this version yet. When they are, new finds that suit your style will appear here and you’ll get a notification.'}
+            : 'Store search and new finds aren’t connected in this version yet. When they are, you can search stores here, and new pieces that suit your style will appear with a notification.'}
         </p>
       )}
       {p.error && <p className="error">{p.error}</p>}

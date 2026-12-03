@@ -25,6 +25,10 @@ export interface FindsRequest {
   /** URLs already shown to the user; don't repeat them. */
   seen?: string[];
   count?: number;
+  /** Search mode: find exactly this, e.g. "black leather loafers". */
+  query?: string;
+  /** Lens mode: a photo or screenshot (data URL) of a piece to find online. */
+  photo?: string;
 }
 
 export interface Find {
@@ -38,6 +42,8 @@ export interface Find {
   color: string;
   styles: (typeof STYLES)[number][];
   why: string;
+  /** For photo searches: the exact product, or a close look-alike. */
+  match?: 'exact' | 'similar';
 }
 
 const REPORT_TOOL: Anthropic.Beta.BetaTool = {
@@ -54,7 +60,7 @@ const REPORT_TOOL: Anthropic.Beta.BetaTool = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['name', 'store', 'url', 'imageUrl', 'price', 'currency', 'shape', 'color', 'styles', 'why'],
+          required: ['name', 'store', 'url', 'imageUrl', 'price', 'currency', 'shape', 'color', 'styles', 'why', 'match'],
           properties: {
             name: { type: 'string', description: 'Product name as the store lists it, shortened if long' },
             store: { type: 'string', description: 'Retailer or brand name' },
@@ -66,6 +72,7 @@ const REPORT_TOOL: Anthropic.Beta.BetaTool = {
             color: { type: 'string', description: 'Main color as a hex code like #2f4060' },
             styles: { type: 'array', items: { type: 'string', enum: [...STYLES] } },
             why: { type: 'string', description: 'One sentence on why it suits this person and what it pairs with in their wardrobe' },
+            match: { type: 'string', enum: ['exact', 'similar'], description: 'exact if this is the very product asked for or shown in the photo, else similar' },
           },
         },
       },
@@ -80,7 +87,22 @@ How to work:
 - Pick pieces that match their style and palette, multiply outfits with what they already own, and fill the gaps they listed. Avoid near-duplicates of what they own.
 - Only report products whose actual product page you saw in your results. Never invent URLs or prices.
 - Vary the finds across categories and stores.
+- For imageUrl, give the store's own product photo (the main image on the product page), never a stock or lifestyle photo from another site.
 - When you are done, call report_finds once with all finds. Do not write a long answer in text.`;
+
+const SEARCH_SYSTEM = `You are Hanger's shopping search. The person tells you what they want to buy, or shows a photo or screenshot of a piece. You search the live web for it and report real products.
+
+How to work:
+- With a photo: first work out exactly what it is (brand, product name, color, material, details such as buttons, collar, sole). If a logo, label, caption or store name is visible, search for that exact product first. Then add close look-alikes from other stores, ideally cheaper ones.
+- With text: find products that match the words closely. Respect any color, material, budget or brand they mention.
+- Search current retailer listings (brand sites and established stores) that show a price and are in stock.
+- Only report products whose actual product page you saw. Never invent URLs or prices.
+- For imageUrl, give the store's own product photo (the main image on the product page), never a stock or lifestyle photo from another site.
+- Mark match "exact" only when you are confident it is the very product; otherwise "similar".
+- In "why", say in one plain sentence how it matches what they asked for and what it goes with in their closet.
+- When you are done, call report_finds once with all finds. Do not write a long answer in text.`;
+
+const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 
 function isHttps(u: unknown): u is string {
   if (typeof u !== 'string') return false;
@@ -103,7 +125,9 @@ async function ogImage(url: string): Promise<string | undefined> {
     const html = (await res.text()).slice(0, 300_000);
     const m =
       /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i.exec(html) ??
-      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(html);
+      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(html) ??
+      /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i.exec(html) ??
+      /"@type"\s*:\s*"Product"[\s\S]{0,4000}?"image"\s*:\s*\[?\s*"([^"]+)"/i.exec(html);
     if (!m) return undefined;
     const img = new URL(m[1].replace(/&amp;/g, '&'), url).href;
     return isHttps(img) ? img : undefined;
@@ -112,11 +136,37 @@ async function ogImage(url: string): Promise<string | undefined> {
   }
 }
 
+/** True if the URL answers with an image. */
+async function isImage(u: unknown): Promise<boolean> {
+  if (!isHttps(u)) return false;
+  try {
+    const res = await fetch(u, { method: 'HEAD', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HangerBot/1.0)' }, signal: AbortSignal.timeout(4000), redirect: 'follow' });
+    return res.ok && (res.headers.get('content-type') ?? '').startsWith('image/');
+  } catch {
+    return false;
+  }
+}
+
 export async function runFinds(req: FindsRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<{ finds: Find[] }> {
   if (!apiKey) throw new StylistNotConfigured('ANTHROPIC_API_KEY is not set on the server');
   const client = new Anthropic({ apiKey });
   const count = Math.min(Math.max(req.count ?? 6, 1), 10);
   const seen = new Set((req.seen ?? []).slice(-300));
+  const photo = req.photo ? DATA_URL.exec(req.photo) : null;
+  if (req.photo && !photo) throw new Error('Send the photo as a data URL.');
+  const query = req.query?.trim().slice(0, 200);
+  const searching = !!(photo || query);
+
+  const searchBrief = [
+    photo
+      ? `Find this piece online: the exact product if you can, plus close look-alikes. ${count} results in total.${query ? ` They added: "${query}".` : ''}`
+      : `Find ${count} products for this search: "${query}".`,
+    req.maxPrice && `Budget: at most ${req.maxPrice} ${req.currency ?? 'USD'} per piece.`,
+    req.region && `They shop in: ${req.region}. Prefer stores that ship there and prices in local currency.`,
+    req.wardrobe.length ? `For the "why" field, what they already own:\n${req.wardrobe.slice(0, 60).map((w) => `- ${w}`).join('\n')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
   const brief = [
     `Find ${count} new clothing pieces for this person.`,
@@ -131,7 +181,19 @@ export async function runFinds(req: FindsRequest, apiKey = process.env.ANTHROPIC
     .filter(Boolean)
     .join('\n\n');
 
-  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: brief }];
+  const messages: Anthropic.Beta.BetaMessageParam[] = [
+    {
+      role: 'user',
+      content: photo
+        ? [
+            { type: 'image', source: { type: 'base64', media_type: photo[1] as 'image/jpeg', data: photo[2] } },
+            { type: 'text', text: searchBrief },
+          ]
+        : searching
+          ? searchBrief
+          : brief,
+    },
+  ];
   let reported: unknown;
 
   for (let turn = 0; turn < 6 && !reported; turn++) {
@@ -141,10 +203,10 @@ export async function runFinds(req: FindsRequest, apiKey = process.env.ANTHROPIC
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: 'medium' },
-      system: SYSTEM,
+      system: searching ? SEARCH_SYSTEM : SYSTEM,
       tools: [
-        { type: 'web_search_20260209', name: 'web_search', max_uses: 8 },
-        { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 6 },
+        { type: 'web_search_20260209', name: 'web_search', max_uses: photo ? 10 : 8 },
+        { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 8 },
         REPORT_TOOL,
       ],
       tool_choice: { type: 'auto' },
@@ -167,12 +229,17 @@ export async function runFinds(req: FindsRequest, apiKey = process.env.ANTHROPIC
   );
   const unique = [...new Map(raw.map((f) => [f.url, f])).values()].slice(0, count);
 
+  // The store's own photo: read it from the product page itself, so it is the real product
+  // shot and not something the model guessed. Fall back to the reported URL if it is an image.
   const finds = await Promise.all(
     unique.map(async (f) => ({
       ...f,
+      match: f.match === 'exact' ? ('exact' as const) : ('similar' as const),
       styles: f.styles.filter((s) => STYLES.includes(s)),
-      imageUrl: isHttps(f.imageUrl) ? f.imageUrl : await ogImage(f.url),
+      imageUrl: (await ogImage(f.url)) ?? ((await isImage(f.imageUrl)) ? f.imageUrl : undefined),
     })),
   );
+  // Exact matches first.
+  finds.sort((a, b) => (a.match === b.match ? 0 : a.match === 'exact' ? -1 : 1));
   return { finds };
 }

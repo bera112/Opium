@@ -22,6 +22,8 @@ import type { State } from './lib/store';
 import { Icon, type IconName } from './components/Icon';
 import { fetchFinds, getCapabilities, NotConfigured, type Capabilities } from './lib/ai';
 import { LiveFinds } from './components/LiveFinds';
+import { StoreSearch } from './components/StoreSearch';
+import { keepStorePhoto } from './lib/image';
 import { notify } from './lib/notify';
 import { dayKey, generateOutfits } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
@@ -31,7 +33,7 @@ import { hideSplash, syncStatusBar, tap } from './lib/native';
 import { IS_ARTIFACT } from './lib/platform';
 
 type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits';
-type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | { kind: 'add' } | null;
+type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | { kind: 'add' } | { kind: 'lens' } | null;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'wardrobe', label: 'Closet', icon: 'hanger' },
@@ -199,6 +201,14 @@ export default function App() {
       },
     });
   };
+  /** A store find you own: copy the store's photo onto the device (background removed) and add it. */
+  const ownFromStore = async (item: Item) => {
+    const image = (item.image && (await keepStorePhoto(item.image))) || item.image;
+    const piece: Item = { ...item, image, why: undefined, foundAt: undefined, match: undefined, addedAt: Date.now() };
+    dispatch(wished.has(item.id) ? { type: 'buy', item: piece } : { type: 'addItem', item: piece });
+    flash(`Added ${item.name} to your closet`);
+  };
+
   const toggleWish = (item: Item) => {
     if (wished.has(item.id)) dispatch({ type: 'unwish', id: item.id });
     else {
@@ -366,6 +376,8 @@ export default function App() {
                 checking={checking}
                 error={findsError}
                 wished={wished}
+                owned={owned}
+                onOwn={ownFromStore}
                 onCheck={() => checkFinds(false)}
                 onSettings={(settings) => dispatch({ type: 'findsSettings', settings })}
                 onViewed={() => dispatch({ type: 'findsViewed' })}
@@ -565,6 +577,22 @@ export default function App() {
             onPhotos={(files) => setModal({ kind: 'bulk', files })}
             onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             onFind={() => setModal({ kind: 'form', mode: 'find' })}
+            onLens={() => setModal({ kind: 'lens' })}
+          />
+        </Modal>
+      )}
+
+      {modal?.kind === 'lens' && (
+        <Modal onClose={close} wide>
+          <StoreSearch
+            mode="own"
+            wardrobe={state.wardrobe}
+            settings={state.findsSettings}
+            available={caps.finds}
+            wished={wished}
+            owned={owned}
+            onToggleWish={toggleWish}
+            onOwn={ownFromStore}
           />
         </Modal>
       )}

@@ -27,6 +27,8 @@ export interface Item {
   /** Live web finds: why it was picked, and when. */
   why?: string;
   foundAt?: number;
+  /** Store search by photo: the exact product, or a look-alike. */
+  match?: 'exact' | 'similar';
   /** Wear tracking for owned pieces. */
   worn?: number;
   lastWorn?: number;

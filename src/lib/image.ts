@@ -1,5 +1,6 @@
 import { hexToHsl, rgbToHex } from './colors';
 import { cutOut } from './cutout';
+import { relayed } from './ai';
 
 /** Resize a photo for storage and estimate the garment's main color. */
 export async function processPhoto(file: File, max = 480, opts: { cutout?: boolean } = {}): Promise<{ dataUrl: string; color: string; cutout?: boolean }> {
@@ -63,4 +64,22 @@ function dominantColor(ctx: CanvasRenderingContext2D, w: number, h: number, whol
   if (!best) return '#f4f4f0';
   const hex = rgbToHex(best.r / best.n, best.g / best.n, best.b / best.n);
   return hexToHsl(hex).l > 0.97 ? '#f4f4f0' : hex;
+}
+
+/**
+ * Copies a store's product photo onto the device, with the plain studio background removed,
+ * so the piece keeps its photo even if the store takes the page down. Undefined if it can't.
+ */
+export async function keepStorePhoto(url: string): Promise<string | undefined> {
+  const via = relayed(url);
+  if (!via) return undefined;
+  try {
+    const res = await fetch(via);
+    if (!res.ok) return undefined;
+    const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) return undefined;
+    return (await processPhoto(new File([blob], 'store-photo', { type: blob.type }), 600, { cutout: true })).dataUrl;
+  } catch {
+    return undefined;
+  }
 }

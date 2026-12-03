@@ -5,10 +5,11 @@ interface Props {
   onPhotos: (files: File[]) => void;
   onManual: () => void;
   onFind: () => void;
+  onLens: () => void;
 }
 
 /** What the "+" in the tab bar opens: the ways to add clothes. */
-export function AddSheet({ onPhotos, onManual, onFind }: Props) {
+export function AddSheet({ onPhotos, onManual, onFind, onLens }: Props) {
   const Row = ({ icon, title, text, onClick }: { icon: IconName; title: string; text: string; onClick?: () => void }) => (
     <button className="add-row" onClick={onClick}>
       <span className="add-icon">
@@ -32,6 +33,7 @@ export function AddSheet({ onPhotos, onManual, onFind }: Props) {
           <small>Add several at once. The background is removed for you.</small>
         </span>
       </FilePick>
+      <Row icon="search" title="Find it online from a screenshot" text="Use a screenshot or photo, and Hanger adds the real product with the store’s photo." onClick={onLens} />
       <Row icon="edit" title="Add without a photo" text="Choose the type and color, and Hanger draws it for you." onClick={onManual} />
       <Row icon="heart" title="Save something from a store" text="Before you buy it, see how it goes with your clothes." onClick={onFind} />
     </div>
