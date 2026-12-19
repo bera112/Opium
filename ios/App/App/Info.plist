@@ -48,11 +48,15 @@
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take photos of your clothes and a full-body photo for virtual try-on.</string>
+	<string>Take photos of your clothes, or of something you want to find in stores.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ask Hanger a question by voice. Only used after you tap the microphone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns what you say into text in the Ask box, so you can check it before sending.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose photos of your clothes, looks you love, or yourself for try-on.</string>
+	<string>Choose photos of your clothes, looks you love, or screenshots of things to find.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save outfit and try-on images to your photo library.</string>
+	<string>Save outfit images to your photo library.</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
