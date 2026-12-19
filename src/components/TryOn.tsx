@@ -101,6 +101,24 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
   };
   const remove = (c: Category) => setItems(items.filter((i) => i.category !== c));
 
+  // Dress the figure in a random outfit from the closet (or everything on offer if the closet is empty).
+  const closet = useMemo(() => {
+    const mine = candidates.filter((c) => owned.has(c.id));
+    return mine.length >= 3 ? mine : candidates;
+  }, [candidates, owned]);
+  const shuffle = () => {
+    const pick = (c: Category) => {
+      const opts = closet.filter((i) => i.category === c && !items.some((w) => w.id === i.id));
+      const all = opts.length ? opts : closet.filter((i) => i.category === c);
+      return all[Math.floor(Math.random() * all.length)];
+    };
+    const next = [pick('top'), pick('bottom'), pick('shoes')];
+    if (Math.random() < 0.5) next.push(pick('outerwear'));
+    if (Math.random() < 0.35) next.push(pick('accessory'));
+    const chosen = next.filter((i): i is Item => !!i);
+    if (chosen.length) setItems(chosen);
+  };
+
   async function onPhoto(file?: File) {
     if (!file) return;
     const { dataUrl } = await processPhoto(file, IS_ARTIFACT ? 900 : 1100);
@@ -131,7 +149,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
 
   return (
     <div className="tryon">
-      <div className="tryon-stage">
+      <div className={`tryon-stage ${mode}`}>
         {result ? (
           <img src={result} alt={mode === 'avatar' ? `Avatar wearing ${items.map((i) => i.name).join(', ')}` : `You wearing ${items.map((i) => i.name).join(', ')}`} />
         ) : (
@@ -152,6 +170,11 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
           </div>
         )}
         {busy && result && <div className="tryon-busy">Dressing…</div>}
+        {result && (
+          <button className="stage-btn" onClick={shuffle} aria-label="Try a random outfit from your closet">
+            <Icon name="shuffle" size={16} /> Shuffle
+          </button>
+        )}
         {ai.state === 'done' && ai.image && (
           <figure className="tryon-ai">
             <img src={ai.image} alt="AI photoreal try-on" />

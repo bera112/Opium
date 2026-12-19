@@ -1,6 +1,6 @@
 import type { Item, Season, Shape, Style } from '../types';
 import { SHAPES } from '../types';
-import { PHOTOS } from './photos';
+import { photoFields } from './photos';
 
 const ALL: Season[] = ['spring', 'summer', 'fall', 'winter'];
 const WARM: Season[] = ['spring', 'summer'];
@@ -9,8 +9,7 @@ const COOL: Season[] = ['fall', 'winter'];
 const NOT_SUMMER: Season[] = ['spring', 'fall', 'winter'];
 
 function make(id: string, name: string, shape: Shape, color: string, styles: Style[], seasons: Season[], extra: Partial<Item> = {}): Item {
-  const photo = PHOTOS[id];
-  const image = photo ? { image: photo.url, imageCredit: { name: photo.store, url: photo.page } } : {};
+  const image = photoFields(id) ?? {};
   return { id, name, shape, category: SHAPES[shape].category, color, styles, seasons, addedAt: 0, ...image, ...extra };
 }
 

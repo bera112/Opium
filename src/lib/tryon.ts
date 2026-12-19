@@ -176,6 +176,12 @@ export function drawAvatar(profile: BodyProfile): { canvas: HTMLCanvasElement; b
     b.lineTo(a.x - (dx * wa) / 2, a.y - (dy * wa) / 2);
     b.arc(a.x, a.y, wa / 2, ang + Math.PI, ang + 2 * Math.PI);
     b.fill();
+    // Round joints, drawn separately so the limb outline never leaves a gap at the knee or elbow.
+    for (const [p, r] of [[a, wa / 2], [z, wb / 2]] as [P, number][]) {
+      b.beginPath();
+      b.arc(p.x, p.y, r, 0, Math.PI * 2);
+      b.fill();
+    }
   };
   // Legs: thigh, calf, foot
   for (const side of [-1, 1]) {
@@ -322,10 +328,45 @@ function drawCentered(g: CanvasRenderingContext2D, img: HTMLCanvasElement, cx: n
   g.restore();
 }
 
-/** Fit by width, but keep the height within [minH, maxH]. */
-function sizeBy(img: HTMLCanvasElement, w: number, minH: number, maxH: number) {
-  const h = Math.max(minH, Math.min(maxH, (w * img.height) / img.width));
-  return { w, h };
+/** Scale to a target width, keeping the photo's proportions, then nudge so the height stays within [minH, maxH]. */
+function fit(img: HTMLCanvasElement, w: number, minH: number, maxH: number) {
+  const ar = img.height / img.width;
+  let h = w * ar;
+  if (h < minH) h = minH;
+  if (h > maxH) h = maxH;
+  return { w: h / ar, h };
+}
+
+/**
+ * Shoe photos often show a pair side by side. If there is a clear gap between two
+ * shoes, return just one of them so each foot gets a single shoe.
+ */
+function singleShoe(img: HTMLCanvasElement): { shoe: HTMLCanvasElement; pair: boolean } {
+  const w = img.width;
+  const h = img.height;
+  let data: Uint8ClampedArray;
+  try {
+    data = img.getContext('2d')!.getImageData(0, 0, w, h).data;
+  } catch {
+    return { shoe: img, pair: false };
+  }
+  const cols = new Array<number>(w).fill(0);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 40) cols[x]++;
+  // Look for an empty run of columns in the middle 25-75% of the width.
+  let best = -1;
+  let run = 0;
+  for (let x = Math.floor(w * 0.25); x < w * 0.75; x++) {
+    if (cols[x] <= h * 0.01) {
+      run++;
+      if (run >= 2) best = x;
+    } else run = 0;
+  }
+  if (best < 0) return { shoe: img, pair: w / h < 1.25 };
+  const cut = document.createElement('canvas');
+  cut.width = best;
+  cut.height = h;
+  cut.getContext('2d')!.drawImage(img, 0, 0, best, h, 0, 0, best, h);
+  return { shoe: cropToContent(cut), pair: false };
 }
 
 export async function composeOutfit(base: HTMLCanvasElement | HTMLImageElement, body: Body, items: Item[]): Promise<{ canvas: HTMLCanvasElement; usedIllustrations: boolean }> {
@@ -356,45 +397,61 @@ export async function composeOutfit(base: HTMLCanvasElement | HTMLImageElement, 
     const waist = hips.y - torso * 0.12;
     const end = bottom.shape === 'shorts' ? knees.y - (knees.y - hips.y) * 0.15 : bottom.shape === 'skirt' ? knees.y + (ankles.y - knees.y) * 0.35 : ankles.y + torso * 0.04;
     const h = end - waist;
-    const w = Math.max(hipW * 1.9, Math.min(hipW * 3.2, (h * img.width) / img.height));
+    const w = Math.max(hipW * 1.7, Math.min(hipW * 2.6, (h * img.width) / img.height));
     drawCentered(g, img, hips.x, waist, w, h);
   }
 
   const shoes = by('shoes');
   if (shoes) {
     const img = await layer(shoes);
-    const w = shoulderW * 0.62;
-    const h = (w * img.height) / img.width;
-    // Most product shots face left; mirror one so they point outwards.
-    drawCentered(g, img, body.ankleL.x - w * 0.12, body.ankleL.y - h * 0.45, w, h);
-    drawCentered(g, img, body.ankleR.x + w * 0.12, body.ankleR.y - h * 0.45, w, h, true);
+    const { shoe, pair } = singleShoe(img);
+    if (pair) {
+      // Two shoes that overlap in the photo: draw them once, across both feet.
+      const w = dist(body.ankleL, body.ankleR) + shoulderW * 0.4;
+      const h = (w * shoe.height) / shoe.width;
+      drawCentered(g, shoe, ankles.x, ankles.y - h * 0.62, w, h);
+    } else {
+      const w = shoulderW * 0.6;
+      const h = Math.min((w * shoe.height) / shoe.width, torso * 0.5);
+      const sw = (h * shoe.width) / shoe.height;
+      // Most product shots face left; mirror one so they point outwards.
+      drawCentered(g, shoe, body.ankleL.x - sw * 0.12, body.ankleL.y - h * 0.5, sw, h);
+      drawCentered(g, shoe, body.ankleR.x + sw * 0.12, body.ankleR.y - h * 0.5, sw, h, true);
+    }
   }
 
   const dress = by('dress');
   const top = by('top');
   const outer = by('outerwear');
   const neck = shoulders.y - torso * 0.14;
+  // Garment photos include the sleeves, so the body of the garment is roughly 55-60% of its width.
+  const topW = (shape: Item['shape']) => shoulderW * (shape === 'tee' ? 1.78 : 1.9);
+  let innerW = 0;
   if (dress) {
     const img = await layer(dress);
     const h = (dress.shape === 'jumpsuit' ? ankles.y + torso * 0.04 : knees.y + (ankles.y - knees.y) * 0.25) - neck;
-    const w = Math.max(shoulderW * 1.3, Math.min(shoulderW * 2.4, (h * img.width) / img.height));
+    const w = Math.max(shoulderW * 1.2, Math.min(shoulderW * 2.2, (h * img.width) / img.height));
     drawCentered(g, img, shoulders.x, neck, w, h);
+    innerW = w;
   } else if (top) {
     const img = await layer(top);
-    const { w, h } = sizeBy(img, shoulderW * (top.shape === 'tee' ? 2.05 : 2.25), torso * 1.12, torso * 1.45);
+    const { w, h } = fit(img, topW(top.shape), torso * 1.05, torso * 1.4);
     drawCentered(g, img, shoulders.x, neck, w, h);
+    innerW = w;
   }
   if (outer) {
     const img = await layer(outer);
     const long = outer.shape === 'coat';
-    const { w, h } = sizeBy(img, shoulderW * 2.35, torso * (long ? 1.7 : 1.15), torso * (long ? 2.1 : 1.5));
+    const target = Math.max(shoulderW * 2.0, innerW * 1.06);
+    const { w, h } = fit(img, target, torso * (long ? 1.75 : 1.1), torso * (long ? 2.2 : 1.45));
     if (top || dress) {
       // Wear it open: split down the middle so what's underneath shows.
-      const gap = shoulderW * 0.32;
+      const gap = shoulderW * 0.28;
       const half = img.width / 2;
       g.save();
-      g.shadowColor = 'rgba(0,0,0,0.2)';
-      g.shadowBlur = 8;
+      g.shadowColor = 'rgba(0,0,0,0.22)';
+      g.shadowBlur = 10;
+      g.shadowOffsetY = 3;
       g.drawImage(img, 0, 0, half, img.height, shoulders.x - w / 2 - gap / 2, neck, w / 2, h);
       g.drawImage(img, half, 0, half, img.height, shoulders.x + gap / 2, neck, w / 2, h);
       g.restore();
@@ -404,17 +461,19 @@ export async function composeOutfit(base: HTMLCanvasElement | HTMLImageElement, 
   const acc = by('accessory');
   if (acc) {
     const img = await layer(acc);
-    const headW = shoulderW * 0.62;
+    const headW = shoulderW * 0.6;
     if (acc.shape === 'cap' || acc.shape === 'beanie') {
-      const w = headW * (acc.shape === 'cap' ? 1.35 : 1.1);
-      const h = (w * img.height) / img.width;
-      drawCentered(g, img, body.nose.x, body.nose.y - torso * 0.42, w, h);
+      // Sit it on the head: the brim or cuff lands just above the eyes.
+      const w = headW * (acc.shape === 'cap' ? 1.3 : 1.12);
+      const h = Math.min((w * img.height) / img.width, headW * 1.0);
+      const brim = body.nose.y - torso * (acc.shape === 'cap' ? 0.1 : 0.06);
+      drawCentered(g, img, body.nose.x, brim - h, (h * img.width) / img.height, h);
     } else if (acc.shape === 'belt') {
-      const w = hipW * 2.1;
-      const h = Math.max(torso * 0.07, (w * img.height) / img.width);
+      const w = hipW * 1.9;
+      const h = Math.min(torso * 0.09, Math.max(torso * 0.05, (w * img.height) / img.width));
       drawCentered(g, img, hips.x, hips.y - torso * 0.16, w, h);
     } else if (acc.shape === 'scarf') {
-      const { w, h } = sizeBy(img, shoulderW * 0.75, torso * 0.7, torso * 1.1);
+      const { w, h } = fit(img, shoulderW * 0.8, torso * 0.5, torso * 0.9);
       drawCentered(g, img, shoulders.x, neck - torso * 0.02, w, h);
     } else {
       const w = shoulderW * 0.7;

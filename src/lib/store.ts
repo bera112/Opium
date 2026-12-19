@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import type { BodyProfile, FindsSettings, Item, SavedOutfit, Season, Style, StyleProfile } from '../types';
-import { PHOTOS } from './photos';
+import { photoFields } from './photos';
 import { STARTER_WARDROBE } from './data';
 import { dayKey } from './outfits';
 
@@ -214,8 +214,8 @@ function load(): State {
       const saved = { ...EMPTY, ...parsed, findsSettings: { ...EMPTY.findsSettings, ...parsed.findsSettings } } as State;
       // Older saves predate the product photos: pick them up for the sample and shop pieces.
       const withPhoto = (i: Item): Item => {
-        const photo = PHOTOS[i.id];
-        return !i.image && photo ? { ...i, image: photo.url, imageCredit: { name: photo.store, url: photo.page } } : i;
+        const photo = photoFields(i.id);
+        return !i.image && photo ? { ...i, ...photo } : i;
       };
       saved.wardrobe = saved.wardrobe.map(withPhoto);
       saved.wishlist = saved.wishlist.map(withPhoto);

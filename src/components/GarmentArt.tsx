@@ -152,7 +152,7 @@ export function ItemArt({ item, className = '' }: { item: Item; className?: stri
   const sources = item.image ? [item.image, relayed(item.image)].filter((s, i, a): s is string => !!s && a.indexOf(s) === i) : [];
   const src = sources[attempt];
   return (
-    <div className={`art ${className} ${src ? (src.startsWith('data:image/png') ? 'cut' : 'photo') : 'drawn'}`}>
+    <div className={`art ${className} ${src ? (src.startsWith('data:image/png') || src.startsWith('cutouts/') ? 'cut' : 'photo') : 'drawn'}`}>
       {src ? (
         <img key={src} src={src} alt={item.name} loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
       ) : (
