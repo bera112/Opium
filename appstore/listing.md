@@ -39,7 +39,7 @@ Hosted with the web app (see `docs/APP_STORE.md`, step 2). Replace the domain wi
 > "Today's outfit" picks a strong look from your closet for today's weather and favours pieces you haven't worn in a while. Plan the week ahead on a calendar and look back at what you wore. Every outfit is scored on color harmony, style and season, with a short reason why it works. Mix & match lets you swipe through each layer, lock the pieces you love and shuffle the rest.
 >
 > TRY IT ON FIRST
-> See any outfit on an adjustable avatar, or on a full-body photo of you. The try-on runs on your phone, and your photo never leaves it.
+> Lay any outfit out flat, swap pieces with a tap, lock what you love and shuffle the rest. Save the board as an image to share.
 >
 > YOUR OWN STYLIST
 > Ask things like "What should I wear to a garden wedding in May?" and get answers built from your own clothes. Hanger learns your style, your palette and the gaps in your wardrobe.
@@ -111,13 +111,13 @@ Free, all countries (or as you prefer). No in-app purchases.
 > Hanger needs no account. On first launch, choose "Explore with a sample closet" to start with 16 sample pieces.
 >
 > Things to try:
-> 1. Closet tab: "Today's outfit" (Settings → Weather adds a city for weather-aware picks). Tap "Try on" to see it on the avatar.
+> 1. Closet tab: "Today's outfit" (Settings → Weather adds a city for weather-aware picks). Tap "Style it" to open it on the outfit board.
 > 2. Outfits tab: Mix & match (swipe each row, Shuffle), Ideas, Planner (calendar) and Pack.
 > The "+" in the tab bar adds clothes.
 > 3. Stylist tab: ask a question in "Ask the stylist". The first time, Hanger asks permission before sending your clothing list to Anthropic (Claude). Tapping "Not now" keeps everything on the device.
 > 4. Shop tab: each idea shows how many outfits it would add to your wardrobe. "Search stores" opens a web search; Hanger sells nothing.
 > 5. Settings (gear, top right): theme, AI on/off, back up, delete all data, privacy policy.
 >
-> Camera and photo access are only used when you add a clothing photo or a try-on photo. Notifications are local, for new web finds.
+> Camera and photo access are only used when you add a clothing photo or a photo for photoreal try-on. Notifications are local, for new web finds.
 
 **Contact:** your name, phone and email (shown only to Apple).

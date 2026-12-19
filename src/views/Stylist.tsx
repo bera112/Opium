@@ -151,7 +151,7 @@ export function Stylist(p: Props) {
               <p>{reason}</p>
               <div className="actions">
                 <button className="btn ghost small" onClick={() => p.onTryOn([item])}>
-                  Try on
+                  Style it
                 </button>
                 <button className="btn ghost small" onClick={() => p.onToggleWish(item)}>
                   <Icon name="heart" size={15} filled={p.wished.has(item.id)} />
@@ -181,7 +181,7 @@ export function Stylist(p: Props) {
                   <div className="actions">
                     <p className="piece-names why">{o.why}</p>
                     <button className="btn primary small" onClick={() => p.onTryOn(o.items)}>
-                      Try it on
+                      Style it
                     </button>
                     <button className="btn ghost small" onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
                       Save

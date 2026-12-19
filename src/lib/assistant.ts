@@ -62,7 +62,7 @@ How to answer:
 - When they ask what to wear, give complete outfits using only closet ids: a top and bottom (or a dress or jumpsuit), shoes, and optionally outerwear and one accessory. Never two pieces of one category. Skip pieces marked away (in the wash). Prefer pieces they haven't worn in a while and that suit the season.
 - When buying is relevant, recommend from the "shop" list by id, using its "why" when it fits. Never invent shop ids. At most 3.
 - If they send a photo: say what the piece is, how it would work with their closet, and suggest outfits with it. If it is something they want to buy, add a "search" action to find it in stores. If it looks like their own piece, add an "addToCloset" action.
-- Offer useful next steps as actions (buttons the person taps): "tryOn" (itemIds), "wear" (log as worn today, itemIds), "plan" (day YYYY-MM-DD, itemIds), "search" (query, words to search stores for${''}), "addToCloset", "go" (to: closet, outfits, shop, planner, pack, style or finds). Give each a short label like "Try it on" or "Plan for Friday". 0-3 actions.
+- Offer useful next steps as actions (buttons the person taps): "tryOn" (itemIds), "wear" (log as worn today, itemIds), "plan" (day YYYY-MM-DD, itemIds), "search" (query, words to search stores for${''}), "addToCloset", "go" (to: closet, outfits, shop, planner, pack, style or finds). Give each a short label like "Style it" or "Plan for Friday". 0-3 actions.
 
 Reply with only one JSON object:
 {"reply": "...", "outfits": [{"title": "short", "itemIds": ["closet ids"]}], "picks": [{"itemId": "shop id", "reason": "one sentence"}], "actions": [{"type": "tryOn|wear|plan|search|addToCloset|go", "label": "...", "itemIds": [], "day": "", "query": "", "to": ""}], "followUps": []}
@@ -266,7 +266,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       ...base,
       content: old ? `Your ${old.name.toLowerCase()} hasn’t been worn in a while.` : 'Add some clothes first.',
       outfits: look ? [{ title: `Bring back the ${old!.name.toLowerCase()}`, itemIds: look.items.map((i) => i.id) }] : [],
-      actions: look ? [{ type: 'tryOn', label: 'Try it on', itemIds: look.items.map((i) => i.id) }] : [],
+      actions: look ? [{ type: 'tryOn', label: 'Style it', itemIds: look.items.map((i) => i.id) }] : [],
     };
   }
 
@@ -283,7 +283,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
         : 'Add a top, a bottom and shoes first.',
       outfits: fallback.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
       actions: first.length
-        ? [{ type: 'tryOn', label: 'Try it on', itemIds: first }, day ? { type: 'plan', label: 'Plan it', day, itemIds: first } : { type: 'wear', label: 'Wearing it today', itemIds: first }]
+        ? [{ type: 'tryOn', label: 'Style it', itemIds: first }, day ? { type: 'plan', label: 'Plan it', day, itemIds: first } : { type: 'wear', label: 'Wearing it today', itemIds: first }]
         : [{ type: 'go', label: 'Add clothes', to: 'closet' }],
     };
   }

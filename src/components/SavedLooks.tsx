@@ -65,7 +65,7 @@ export function SavedLooks({ outfits, owned, resolve, onOpen, onTryOn, onWear, o
               footer={
                 <div className="actions">
                   <button className="btn primary small" onClick={() => onTryOn(its)}>
-                    Try on
+                    Style it
                   </button>
                   <button className="btn ghost small" onClick={() => onWear(o)}>
                     {o.worn ? `Wore it today (${o.worn}×)` : 'Wore it today'}

@@ -1,6 +1,6 @@
 import type { Item } from '../types';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
-import { garmentLayer } from './tryon';
+import { garmentLayer } from './layers';
 import { sortBySlot, scoreLabel } from './outfits';
 import { IS_NATIVE, shareFile } from './native';
 

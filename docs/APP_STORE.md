@@ -64,7 +64,7 @@ Install **TestFlight** from the App Store and add yourself as an internal tester
 - [ ] First launch shows the introduction; both buttons work
 - [ ] Adding a photo asks for camera/photo permission with the right text
 - [ ] The first AI action shows the consent screen; "Not now" sends nothing
-- [ ] Try-on with a full-body photo works on the device
+- [ ] Outfit board: swap, lock, shuffle, drag and save image work on the device
 - [ ] Share an outfit image, then back up to Files
 - [ ] Settings → Delete all my data empties the app
 - [ ] Dark mode (iOS Settings → Display) looks right
@@ -78,7 +78,7 @@ Review usually takes 1–3 days. Common rejections, and what's already in place 
 
 | Guideline | Risk | In place |
 |---|---|---|
-| 4.2 Minimum functionality | "just a website" | Native share, haptics, notifications, camera, offline use, on-device try-on |
+| 4.2 Minimum functionality | "just a website" | Native share, haptics, notifications, camera, offline use, outfit board |
 | 5.1.1 Data collection | no privacy policy or deletion | Policy linked in the app and the listing; Delete all my data in Settings |
 | 5.1.2 AI data sharing | sharing without consent | Consent screen before the first AI request; toggle in Settings |
 | 2.1 Completeness | broken features during review | AI features hide cleanly when the server is down; give reviewers the sample-closet path |

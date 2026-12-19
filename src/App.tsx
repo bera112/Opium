@@ -662,6 +662,10 @@ export default function App() {
             body={state.body}
             aiAvailable={caps.tryon}
             onBody={(body) => dispatch({ type: 'body', body })}
+            onSave={(items, score, reasons) => {
+              saveOutfit(items, score, reasons);
+              flash('Outfit saved');
+            }}
           />
         </Modal>
       )}

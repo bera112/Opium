@@ -4,7 +4,7 @@ An AI clothing helper. The app opens on a conversation with a stylist that knows
 piece in your closet: ask what to wear, plan your week, send a photo of something you
 saw, or ask what to buy next. It answers with real outfits from your clothes and buttons
 that act: try it on, plan it, log it as worn, add it to your closet, or search stores.
-Everything else (closet, outfits, shop, try-on, packing) is still there, and the
+Everything else (closet, outfits, shop, outfit board, packing) is still there, and the
 assistant uses all of it.
 
 ## The assistant
@@ -66,10 +66,10 @@ assistant uses all of it.
   It checks automatically (daily, every 3 days or weekly) whenever the app is open or comes back to
   the foreground, never repeats a find, and sends you a notification when something new turns up.
   Finds work like any shop item: match stats, outfits, try-on and wishlist.
-- **Virtual try-on** – "Try on" on any outfit, recommendation or shop item. It dresses a full-body
-  photo of you (pose detection runs on your device with MediaPipe; the photo never leaves it) or an
-  adjustable avatar, and you can swap pieces from your wardrobe, wishlist or the shop while trying
-  things on. With a FASHN API key on the server, **Photoreal AI try-on** renders the outfit on you.
+- **Outfit board** – "Style it" on any outfit, recommendation or shop item lays the pieces out flat.
+  Tap a piece to swap it (from your wardrobe, wishlist or the shop), lock pieces and shuffle the
+  rest, drag to arrange, and save it as an image. With a FASHN API key on the server, **On you**
+  renders the outfit on a full-body photo.
 
 Everything is stored in your browser (localStorage). A sample wardrobe is loaded on first
 open; "Clear everything" at the bottom of the Wardrobe tab starts fresh.

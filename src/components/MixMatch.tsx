@@ -199,7 +199,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
             <Icon name="shuffle" size={16} /> Shuffle
           </button>
           <button className="btn ghost" disabled={!complete} onClick={() => onTryOn(items)}>
-            Try on
+            Style it
           </button>
           <button className="btn ghost" disabled={!complete || savedKeys.has(outfitKey(items))} onClick={() => onSave(items, score, reasons, 'any')}>
             {savedKeys.has(outfitKey(items)) ? 'Saved' : 'Save'}

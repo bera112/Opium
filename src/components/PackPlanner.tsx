@@ -190,7 +190,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
                   ))}
                 </div>
                 <button className="btn ghost small" onClick={() => onTryOn(d.items)}>
-                  Try on
+                  Style it
                 </button>
               </div>
             ))}

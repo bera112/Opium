@@ -9,11 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b && tsc -p tsconfig.server.json",
-    "predev": "node scripts/copy-assets.mjs",
-    "prebuild": "node scripts/copy-assets.mjs",
     "ios": "npm run build && cap sync ios && cap open ios",
     "ios:sync": "npm run build && cap sync ios",
-    "build:artifact": "node scripts/copy-assets.mjs && tsc -b && vite build --mode artifact --outDir dist-artifact && node scripts/artifact-assets.mjs"
+    "build:artifact": "tsc -b && vite build --mode artifact --outDir dist-artifact && node scripts/artifact-assets.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -27,7 +25,6 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@capacitor/text-zoom": "^8.0.1",
-    "@mediapipe/tasks-vision": "^1.2.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zod": "^4.6.7"

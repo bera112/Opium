@@ -139,7 +139,7 @@ export function ItemDetail(p: Props) {
             {isOwned ? (
               <>
                 <button className="btn primary" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
-                  Try it on
+                  Style it
                 </button>
                 <button className="btn ghost" onClick={() => p.onWore(item)}>
                   Wore it today
@@ -176,7 +176,7 @@ export function ItemDetail(p: Props) {
                   {item.url || item.buy ? `Shop at ${item.store ?? 'the store'}` : 'Find it in stores'} <Icon name="external" size={15} />
                 </a>
                 <button className="btn ghost" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
-                  Try it on
+                  Style it
                 </button>
                 {isWished ? (
                   <button className="btn ghost" onClick={() => p.onUnwish(item.id)}>
@@ -229,7 +229,7 @@ export function ItemDetail(p: Props) {
               footer={
                 <div className="actions">
                   <button className="btn primary small" onClick={() => p.onTryOn(o.items)}>
-                    Try on
+                    Style it
                   </button>
                   <button className="btn ghost small" disabled={p.savedKeys.has(o.key)} onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
                     {p.savedKeys.has(o.key) ? 'Saved' : 'Save'}

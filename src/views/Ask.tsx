@@ -49,7 +49,7 @@ export function Ask(p: Props) {
   const starters = [
     'Plan my week',
     'What should I buy next?',
-    ...(favourite ? [`How else can I wear my ${favourite.name.toLowerCase()}?`] : []),
+    ...(favourite ? [`New ways to wear my ${favourite.name.toLowerCase()}`] : []),
     'Pack for a weekend away',
   ];
 
@@ -139,16 +139,19 @@ export function Ask(p: Props) {
         <section className="ask-home">
           {p.today}
 
-          <ul className="ask-suggest">
-            {starters.map((q) => (
-              <li key={q}>
-                <button onClick={() => send(q)}>
-                  <span>{q}</span>
-                  <Icon name="arrowRight" size={16} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="ask-examples">
+            <h2>Try an example</h2>
+            <ul className="ask-suggest">
+              {starters.map((q) => (
+                <li key={q}>
+                  <button onClick={() => send(q)}>
+                    <span>{q}</span>
+                    <Icon name="arrowRight" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 
@@ -178,7 +181,7 @@ export function Ask(p: Props) {
                       <b>{o.title}</b>
                       <span className="actions">
                         <button className="btn ghost small" onClick={() => p.onTryOn(items)}>
-                          Try on
+                          Style it
                         </button>
                         <button className="btn ghost small" onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>
                           Save
@@ -271,8 +274,8 @@ export function Ask(p: Props) {
             </button>
           </span>
         )}
-        <FilePick className="ask-cam" accept="image/*" onFiles={pick} title="Send a photo" label="Send a photo">
-          <Icon name="camera" size={20} />
+        <FilePick className="ask-cam" accept="image/*" onFiles={pick} title="Add a photo" label="Add a photo">
+          <Icon name="plus" size={22} />
         </FilePick>
         <textarea
           ref={input}
@@ -285,7 +288,7 @@ export function Ask(p: Props) {
               send(text);
             }
           }}
-          placeholder={photo ? 'Ask about this photo' : 'Ask about your clothes'}
+          placeholder={photo ? 'Ask about this photo' : 'Ask Hanger'}
           aria-label="Message"
         />
         <button className="ask-send" disabled={busy || (!text.trim() && !photo)} aria-label="Send">

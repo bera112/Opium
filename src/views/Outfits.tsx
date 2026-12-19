@@ -157,7 +157,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
               footer={
                 <div className="actions">
                   <button className="btn primary small" onClick={() => onTryOn(o.items)}>
-                    Try on
+                    Style it
                   </button>
                   <button className="btn ghost small" disabled={savedKeys.has(o.key)} onClick={() => onSave(o.items, o.score, o.reasons, occasion)}>
                     {savedKeys.has(o.key) ? 'Saved' : 'Save'}

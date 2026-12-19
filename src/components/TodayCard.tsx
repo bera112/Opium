@@ -83,7 +83,7 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
               Wear this
             </button>
             <button className="pill" onClick={() => onTryOn(items)}>
-              Try on
+              Style it
             </button>
             <button className="pill" onClick={() => setOffset(offset + 1)}>
               Another

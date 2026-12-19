@@ -1,131 +1,159 @@
-import { price, total } from '../lib/money';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import type { BodyProfile, Category, Item } from '../types';
 import { CATEGORY_LABEL } from '../types';
-import { composeOutfit, drawAvatar, garmentImageForAI, preparePhoto, type Body } from '../lib/tryon';
+import { price, total } from '../lib/money';
+import { scoreOutfit, sortBySlot } from '../lib/outfits';
+import { garmentImageForAI } from '../lib/layers';
 import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
+import { renderOutfitCard, saveImage } from '../lib/share';
+import { IS_ARTIFACT } from '../lib/platform';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 import { FilePick } from './FilePick';
-import { IS_ARTIFACT } from '../lib/platform';
-import { saveImage } from '../lib/share';
 
-const SKINS: [string, string][] = [
-  ['#f1d3bd', 'Very light'],
-  ['#e0b394', 'Light'],
-  ['#c99a76', 'Medium'],
-  ['#a87452', 'Tan'],
-  ['#7d5236', 'Brown'],
-  ['#55372a', 'Deep brown'],
-];
-const SWAP_ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
+/**
+ * Outfit board: the pieces laid flat, like a styled flat-lay.
+ * Tap a piece to swap it, lock the ones you want to keep, shuffle the rest, drag to arrange.
+ */
+
+const SLOTS: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
+type Box = { x: number; y: number; w: number; h: number; z: number };
+
+/** Where each slot sits on the 4:5 board, in percent. Depends on which slots are filled. */
+function layout(cats: Set<Category>): Partial<Record<Category, Box>> {
+  if (cats.has('dress'))
+    return {
+      dress: { x: 6, y: 4, w: 50, h: 78, z: 2 },
+      outerwear: { x: 52, y: 3, w: 44, h: 46, z: 1 },
+      shoes: { x: 50, y: 66, w: 40, h: 22, z: 3 },
+      accessory: { x: 58, y: 47, w: 34, h: 26, z: 3 },
+    };
+  if (cats.has('outerwear'))
+    return {
+      outerwear: { x: 3, y: 3, w: 50, h: 52, z: 1 },
+      top: { x: 48, y: 5, w: 46, h: 40, z: 2 },
+      bottom: { x: 10, y: 48, w: 40, h: 50, z: 2 },
+      shoes: { x: 50, y: 66, w: 40, h: 22, z: 3 },
+      accessory: { x: 58, y: 45, w: 34, h: 26, z: 3 },
+    };
+  return {
+    top: { x: 6, y: 3, w: 54, h: 44, z: 2 },
+    bottom: { x: 12, y: 46, w: 42, h: 52, z: 1 },
+    shoes: { x: 52, y: 66, w: 40, h: 22, z: 3 },
+    accessory: { x: 60, y: 38, w: 34, h: 28, z: 3 },
+  };
+}
+
+const BOARDS = [
+  { id: 'black', label: 'Black', bg: '#0c0c0c' },
+  { id: 'stone', label: 'Stone', bg: '#e9e6e1' },
+  { id: 'white', label: 'White', bg: '#ffffff' },
+] as const;
 
 interface Props {
   initial: Item[];
   candidates: Item[];
   owned: Set<string>;
   body: BodyProfile;
+  /** The photoreal service is configured (server builds only). */
   aiAvailable: boolean;
   onBody: (b: Partial<BodyProfile>) => void;
+  onSave?: (items: Item[], score: number, reasons: string[]) => void;
 }
 
-/** On iPhone (and the iOS app) use the share sheet so it can go to Photos; elsewhere download. */
-export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }: Props) {
-  const [items, setItems] = useState<Item[]>(initial);
-  const [mode, setMode] = useState<'photo' | 'avatar'>(body.photo ? 'photo' : 'avatar');
-  const [result, setResult] = useState<string>();
-  const [note, setNote] = useState<string>();
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [swapCat, setSwapCat] = useState<Category | null>(null);
+export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, onSave }: Props) {
+  const [items, setItems] = useState<Item[]>(() => sortBySlot(initial));
+  const [locked, setLocked] = useState<Set<Category>>(new Set());
+  const [open, setOpen] = useState<Category | null>(null);
+  const [board, setBoard] = useState<(typeof BOARDS)[number]['id']>('black');
+  const [offsets, setOffsets] = useState<Record<string, { dx: number; dy: number }>>({});
+  const [saved, setSaved] = useState(false);
   const [ai, setAi] = useState<{ state: 'idle' | 'busy' | 'done' | 'error'; image?: string; message?: string }>({ state: 'idle' });
-  const [base, setBase] = useState<{ canvas: HTMLCanvasElement; body: Body } | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
 
-  // Prepare the base (photo with detected pose, or the avatar).
-  useEffect(() => {
-    let live = true;
-    setError(undefined);
-    if (mode === 'avatar') {
-      setBase(drawAvatar(body));
-      return;
-    }
-    if (!body.photo) {
-      setBase(null);
-      return;
-    }
-    setBusy(true);
-    preparePhoto(body.photo)
-      .then((b) => live && setBase(b))
-      .catch((e: Error) => live && (setBase(null), setError(e.message)))
-      .finally(() => live && setBusy(false));
-    return () => {
-      live = false;
-    };
-  }, [mode, body]);
+  const cats = useMemo(() => new Set(items.map((i) => i.category)), [items]);
+  const boxes = useMemo(() => layout(cats), [cats]);
+  const score = useMemo(() => scoreOutfit(items), [items]);
+  const cost = total(items.filter((i) => !owned.has(i.id)));
+  const hasDress = cats.has('dress');
 
-  // Re-dress whenever the outfit or base changes.
-  useEffect(() => {
-    if (!base) {
-      setResult(undefined);
-      return;
-    }
-    let live = true;
-    setBusy(true);
-    composeOutfit(base.canvas, base.body, items)
-      .then(({ canvas, usedIllustrations }) => {
-        if (!live) return;
-        setResult(canvas.toDataURL('image/jpeg', 0.9));
-        setNote(usedIllustrations ? 'Some pieces have no cut-out photo, so their illustration is shown.' : undefined);
-      })
-      .catch((e: Error) => live && setError(e.message))
-      .finally(() => live && setBusy(false));
-    return () => {
-      live = false;
-    };
-  }, [base, items]);
+  // Shuffle from the closet when there is one; otherwise from everything on offer.
+  const pool = useMemo(() => {
+    const mine = candidates.filter((c) => owned.has(c.id));
+    return mine.length >= 3 ? mine : candidates;
+  }, [candidates, owned]);
+  const options = useMemo(() => (open ? candidates.filter((c) => c.category === open) : []), [open, candidates]);
 
-  useEffect(() => {
+  const change = (next: Item[]) => {
+    setItems(sortBySlot(next));
+    setSaved(false);
     setAi({ state: 'idle' });
-  }, [items, body.photo]);
-
-  const swapOptions = useMemo(() => (swapCat ? candidates.filter((c) => c.category === swapCat) : []), [swapCat, candidates]);
-  // Only offer one-pieces to people who own or want one.
-  const hasOnePieces = useMemo(() => candidates.some((c) => c.category === 'dress' && (owned.has(c.id) || !c.id.startsWith('shop-'))), [candidates, owned]);
+  };
 
   const swap = (item: Item) => {
     let next = items.filter((i) => i.category !== item.category);
     if (item.category === 'dress') next = next.filter((i) => i.category !== 'top' && i.category !== 'bottom');
     if (item.category === 'top' || item.category === 'bottom') next = next.filter((i) => i.category !== 'dress');
-    setItems([...next, item]);
+    change([...next, item]);
   };
-  const remove = (c: Category) => setItems(items.filter((i) => i.category !== c));
+  const remove = (c: Category) => {
+    change(items.filter((i) => i.category !== c));
+    setOpen(null);
+  };
+  const toggleLock = (c: Category) =>
+    setLocked((l) => {
+      const n = new Set(l);
+      if (n.has(c)) n.delete(c);
+      else n.add(c);
+      return n;
+    });
 
-  // Dress the figure in a random outfit from the closet (or everything on offer if the closet is empty).
-  const closet = useMemo(() => {
-    const mine = candidates.filter((c) => owned.has(c.id));
-    return mine.length >= 3 ? mine : candidates;
-  }, [candidates, owned]);
   const shuffle = () => {
     const pick = (c: Category) => {
-      const opts = closet.filter((i) => i.category === c && !items.some((w) => w.id === i.id));
-      const all = opts.length ? opts : closet.filter((i) => i.category === c);
+      const current = items.find((i) => i.category === c);
+      const fresh = pool.filter((i) => i.category === c && i.id !== current?.id);
+      const all = fresh.length ? fresh : pool.filter((i) => i.category === c);
       return all[Math.floor(Math.random() * all.length)];
     };
-    const next = [pick('top'), pick('bottom'), pick('shoes')];
-    if (Math.random() < 0.5) next.push(pick('outerwear'));
-    if (Math.random() < 0.35) next.push(pick('accessory'));
-    const chosen = next.filter((i): i is Item => !!i);
-    if (chosen.length) setItems(chosen);
+    const keep = items.filter((i) => locked.has(i.category));
+    const keepCats = new Set(keep.map((i) => i.category));
+    const want: Category[] = keepCats.has('dress') ? ['shoes'] : ['top', 'bottom', 'shoes'];
+    if (keepCats.has('outerwear') || Math.random() < 0.5) want.push('outerwear');
+    if (keepCats.has('accessory') || Math.random() < 0.35) want.push('accessory');
+    const fill = want.filter((c) => !keepCats.has(c)).map(pick).filter((i): i is Item => !!i);
+    setOffsets({});
+    change([...keep, ...fill]);
+  };
+
+  // Drag to arrange. A press without movement opens the piece's swap list.
+  const down = (e: RPointerEvent, it: Item) => {
+    const o = offsets[it.id] ?? { dx: 0, dy: 0 };
+    drag.current = { id: it.id, x: e.clientX, y: e.clientY, dx: o.dx, dy: o.dy, moved: false };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const move = (e: RPointerEvent) => {
+    const d = drag.current;
+    const r = stage.current?.getBoundingClientRect();
+    if (!d || !r) return;
+    const mx = e.clientX - d.x;
+    const my = e.clientY - d.y;
+    if (!d.moved && Math.hypot(mx, my) < 6) return;
+    d.moved = true;
+    setOffsets((o) => ({ ...o, [d.id]: { dx: d.dx + (mx / r.width) * 100, dy: d.dy + (my / r.height) * 100 } }));
+  };
+  const up = (it: Item) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d && !d.moved) setOpen(open === it.category ? null : it.category);
   };
 
   async function onPhoto(file?: File) {
     if (!file) return;
     const { dataUrl } = await processPhoto(file, IS_ARTIFACT ? 900 : 1100);
     onBody({ photo: dataUrl });
-    setMode('photo');
   }
-
   async function runAi() {
     if (!body.photo) return;
     setAi({ state: 'busy' });
@@ -137,159 +165,174 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
         if (!it) continue;
         garments.push({ image: await garmentImageForAI(it), category: c === 'bottom' ? ('bottoms' as const) : c === 'dress' ? ('one-pieces' as const) : ('tops' as const) });
       }
-      if (!garments.length) throw new Error('Add a top, bottom or dress to try on.');
+      if (!garments.length) throw new Error('Add a top, bottom or dress first.');
       const res = await aiTryOn(body.photo, garments.slice(0, 3));
       setAi({ state: 'done', image: res.image });
     } catch (e) {
-      setAi({ state: 'error', message: e instanceof NotConfigured ? 'Photoreal try-on isn’t available in this version yet.' : (e as Error).message });
+      setAi({ state: 'error', message: e instanceof NotConfigured ? 'Not available in this version yet.' : (e as Error).message });
     }
   }
 
-  const cost = total(items.filter((i) => !owned.has(i.id)));
+  const exportImage = async () => saveImage(await renderOutfitCard(items, score.score), 'hanger-outfit.jpg', 'My outfit');
+  const bg = BOARDS.find((b) => b.id === board)!;
+  const swapStrip = (
+    <div className="swap-strip">
+      {options.map((o) => (
+        <button key={o.id} className={`strip-item ${items.some((i) => i.id === o.id) ? 'on' : ''}`} aria-label={`Wear ${o.name}`} aria-pressed={items.some((i) => i.id === o.id)} onClick={() => swap(o)}>
+          <ItemArt item={o} className="mini" />
+          {!owned.has(o.id) && <span className="strip-price">{o.price ? price(o) : 'shop'}</span>}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="tryon">
-      <div className={`tryon-stage ${mode}`}>
-        {result ? (
-          <img src={result} alt={mode === 'avatar' ? `Avatar wearing ${items.map((i) => i.name).join(', ')}` : `You wearing ${items.map((i) => i.name).join(', ')}`} />
-        ) : (
-          <div className="tryon-empty">
-            {busy ? (
-              'Getting ready…'
-            ) : mode === 'photo' ? (
-              <>
-                <Icon name="person" size={40} />
-                <p>{error ? 'That photo didn’t work. Try another one: head to toe, facing the camera.' : 'Add a full-body photo to see the clothes on you.'}</p>
-                <button className="btn ghost small" onClick={() => setMode('avatar')}>
-                  Use the avatar instead
-                </button>
-              </>
-            ) : (
-              ''
-            )}
-          </div>
-        )}
-        {busy && result && <div className="tryon-busy">Dressing…</div>}
-        {result && (
-          <button className="stage-btn" onClick={shuffle} aria-label="Try a random outfit from your closet">
-            <Icon name="shuffle" size={16} /> Shuffle
-          </button>
-        )}
-        {ai.state === 'done' && ai.image && (
-          <figure className="tryon-ai">
-            <img src={ai.image} alt="AI photoreal try-on" />
-            <figcaption>AI photoreal</figcaption>
-          </figure>
-        )}
+    <div className="board-screen">
+      <div className="board-head">
+        <h2>Outfit</h2>
+        <p className="muted">
+          {items.length} {items.length === 1 ? 'piece' : 'pieces'}
+          {cost ? ` · ${cost} to buy` : ''}
+        </p>
       </div>
 
-      <div className="tryon-side">
-        <h2>Virtual try-on</h2>
-        <div className="seg">
-          <button className={mode === 'photo' ? 'on' : ''} onClick={() => setMode('photo')}>
-            <Icon name="person" size={15} /> On me
-          </button>
-          <button className={mode === 'avatar' ? 'on' : ''} onClick={() => setMode('avatar')}>
-            Avatar
-          </button>
+      <div ref={stage} className={`board board-${board}`} style={{ background: bg.bg }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`}>
+        {items.length === 0 && <p className="board-empty">Add a piece below.</p>}
+        {items.map((it) => {
+          const b = boxes[it.category];
+          if (!b) return null;
+          const o = offsets[it.id] ?? { dx: 0, dy: 0 };
+          return (
+            <button
+              key={it.id}
+              className={`board-piece ${open === it.category ? 'on' : ''}`}
+              style={{ left: `${b.x + o.dx}%`, top: `${b.y + o.dy}%`, width: `${b.w}%`, height: `${b.h}%`, zIndex: open === it.category ? 9 : b.z }}
+              onPointerDown={(e) => down(e, it)}
+              onPointerMove={move}
+              onPointerUp={() => up(it)}
+              onPointerCancel={() => (drag.current = null)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setOpen(open === it.category ? null : it.category);
+                }
+              }}
+              aria-label={`${it.name}. Tap to change, drag to move.`}
+            >
+              <ItemArt item={it} className="board-art" />
+              {locked.has(it.category) && (
+                <span className="board-lock" aria-hidden>
+                  <Icon name="lock" size={12} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+        <div className="board-bgs" role="radiogroup" aria-label="Board colour">
+          {BOARDS.map((b) => (
+            <button key={b.id} role="radio" aria-checked={board === b.id} aria-label={`${b.label} board`} className={`bg-dot ${board === b.id ? 'on' : ''}`} style={{ background: b.bg }} onClick={() => setBoard(b.id)} />
+          ))}
         </div>
+      </div>
 
-        {mode === 'photo' ? (
-          <div className="field">
-            <FilePick className="btn ghost small" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
-              <Icon name="camera" size={15} /> {body.photo ? 'Change my photo' : 'Add a full-body photo'}
-            </FilePick>
-            <p className="muted tiny">Stand facing the camera, head to toe, plain background. Your photo stays on this device.</p>
-          </div>
-        ) : (
-          <div className="field">
-            <span className="field-label">Skin tone</span>
-            <div className="swatches" role="group" aria-label="Skin tone">
-              {SKINS.map(([hex, name]) => (
-                <button key={hex} className={`swatch ${body.skin === hex ? 'on' : ''}`} style={{ background: hex }} aria-label={`${name} skin`} title={name} aria-pressed={body.skin === hex} onClick={() => onBody({ skin: hex })} />
-              ))}
-            </div>
-            <span className="field-label">Body</span>
-            <div className="chips" role="group" aria-label="Build">
-              {(['slim', 'regular', 'broad'] as const).map((b) => (
-                <button key={b} className={`chip ${body.build === b ? 'on' : ''}`} aria-pressed={body.build === b} onClick={() => onBody({ build: b })}>
-                  {b}
-                </button>
-              ))}
-            </div>
-            <div className="chips" role="group" aria-label="Figure">
-              {(['straight', 'curvy'] as const).map((f) => (
-                <button key={f} className={`chip ${(body.figure ?? 'straight') === f ? 'on' : ''}`} aria-pressed={(body.figure ?? 'straight') === f} onClick={() => onBody({ figure: f })}>
-                  {f}
-                </button>
-              ))}
-            </div>
-          </div>
+      <div className="board-bar">
+        <button className="pill solid" onClick={shuffle} disabled={!pool.length}>
+          <Icon name="shuffle" size={16} /> Shuffle
+        </button>
+        {onSave && (
+          <button
+            className="pill"
+            disabled={saved || items.length < 2}
+            onClick={() => {
+              onSave(items, score.score, score.reasons);
+              setSaved(true);
+            }}
+          >
+            {saved ? 'Saved' : 'Save'}
+          </button>
         )}
+        <button className="pill" onClick={exportImage} disabled={!items.length}>
+          <Icon name="share" size={15} /> Image
+        </button>
+      </div>
 
-        {error && <p className="error">{error}</p>}
-        {note && !error && <p className="muted tiny">{note}</p>}
-
-        <h3>Wearing {cost && <span className="buy-note">{cost} to buy</span>}</h3>
-        <div className="wearing">
-          {SWAP_ORDER.map((c) => {
-            const it = items.find((i) => i.category === c);
-            if (!it && (c === 'dress' || (c === 'top' && items.some((i) => i.category === 'dress')) || (c === 'bottom' && items.some((i) => i.category === 'dress')))) return null;
-            return (
-              <div key={c} className={`wear-slot ${swapCat === c ? 'on' : ''}`}>
-                <button className="wear-main" onClick={() => setSwapCat(swapCat === c ? null : c)} aria-expanded={swapCat === c} aria-label={it ? `Change ${it.name}` : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}>
+      <ul className="group-list" aria-label="Pieces">
+        {SLOTS.map((c) => {
+          const it = items.find((i) => i.category === c);
+          if (!it && (c === 'dress' || (hasDress && (c === 'top' || c === 'bottom')))) return null;
+          const isOpen = open === c;
+          return (
+            <li key={c} className={isOpen ? 'open' : ''}>
+              <div className="group-row">
+                <button className="group-main" onClick={() => setOpen(isOpen ? null : c)} aria-expanded={isOpen}>
                   {it ? (
                     <ItemArt item={it} className="mini" />
                   ) : (
                     <span className="mini add">
-                      <Icon name="plus" size={18} />
+                      <Icon name="plus" size={16} />
                     </span>
                   )}
-                  <span className={it ? '' : 'muted'}>{it ? it.name : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}</span>
+                  <span className="group-text">
+                    <span>{it ? it.name : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}</span>
+                    <small>{it && !owned.has(it.id) ? `${CATEGORY_LABEL[c]} · ${it.price ? price(it) : 'to buy'}` : CATEGORY_LABEL[c]}</small>
+                  </span>
+                  <Icon name="chevronDown" size={16} />
                 </button>
                 {it && (
-                  <button className="link small" onClick={() => remove(c)} aria-label={`Take off ${it.name}`}>
-                    Take off
+                  <button className={`row-icon ${locked.has(c) ? 'on' : ''}`} onClick={() => toggleLock(c)} aria-pressed={locked.has(c)} aria-label={locked.has(c) ? `Unlock ${it.name}` : `Keep ${it.name} when shuffling`}>
+                    <Icon name={locked.has(c) ? 'lock' : 'unlock'} size={18} />
                   </button>
                 )}
               </div>
-            );
-          })}
-          {!items.some((i) => i.category === 'dress') && hasOnePieces && (
-            <button className="link small" onClick={() => setSwapCat(swapCat === 'dress' ? null : 'dress')}>
-              Swap in a dress or jumpsuit
-            </button>
-          )}
-        </div>
-
-        {swapCat && (
-          <div className="swap-strip">
-            {swapOptions.map((o) => (
-              <button key={o.id} className={`strip-item ${items.some((i) => i.id === o.id) ? 'on' : ''}`} aria-label={`Wear ${o.name}`} aria-pressed={items.some((i) => i.id === o.id)} title={`${o.name}${owned.has(o.id) ? '' : o.price ? ` · ${price(o)}` : ''}`} onClick={() => swap(o)}>
-                <ItemArt item={o} className="mini" />
-                {!owned.has(o.id) && <span className="strip-price">{o.price ? price(o) : 'shop'}</span>}
+              {isOpen && (
+                <div className="group-swap">
+                  {swapStrip}
+                  {it && (
+                    <button className="text-btn" onClick={() => remove(c)}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+        {!hasDress && candidates.some((c) => c.category === 'dress' && owned.has(c.id)) && (
+          <li className={open === 'dress' ? 'open' : ''}>
+            <div className="group-row">
+              <button className="group-main" onClick={() => setOpen(open === 'dress' ? null : 'dress')} aria-expanded={open === 'dress'}>
+                <span className="group-text">
+                  <span>Swap in a dress or jumpsuit</span>
+                </span>
+                <Icon name="chevronDown" size={16} />
               </button>
-            ))}
-          </div>
+            </div>
+            {open === 'dress' && <div className="group-swap">{swapStrip}</div>}
+          </li>
         )}
+      </ul>
 
-        <div className="actions">
-          {result && (
-            <button className="btn ghost small" onClick={() => saveImage(ai.image ?? result, 'hanger-try-on.jpg', 'My Hanger try-on')}>
-              <Icon name="share" size={15} /> {!IS_ARTIFACT && typeof navigator.share === 'function' ? 'Share' : 'Save image'}
-            </button>
+      {aiAvailable && (
+        <section className="board-onme">
+          <h3>On you</h3>
+          {ai.state === 'done' && ai.image ? (
+            <img className="onme-result" src={ai.image} alt={`You wearing ${items.map((i) => i.name).join(', ')}`} />
+          ) : (
+            <p className="muted">A photoreal render of this outfit on your own photo. Sends your photo and the pieces to the try-on service.</p>
           )}
-          {mode === 'photo' && body.photo && (
-            <button className="btn primary small" onClick={runAi} disabled={ai.state === 'busy' || !aiAvailable} title={aiAvailable ? '' : 'Not available in this version'}>
-              
-              {ai.state === 'busy' ? 'Rendering, about 30s' : 'Photoreal AI try-on'}
-            </button>
-          )}
-        </div>
-        {mode === 'photo' && body.photo && !aiAvailable && !IS_ARTIFACT && <p className="muted tiny">Photoreal AI try-on isn’t available in this version yet.</p>}
-        {ai.state === 'error' && <p className="error">{ai.message}</p>}
-        {mode === 'photo' && body.photo && aiAvailable && <p className="muted tiny">AI try-on sends your photo and the garment images to the try-on service.</p>}
-      </div>
+          <div className="board-bar">
+            <FilePick className="pill" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
+              <Icon name="camera" size={15} /> {body.photo ? 'Change photo' : 'Add a full-body photo'}
+            </FilePick>
+            {body.photo && (
+              <button className="pill solid" onClick={runAi} disabled={ai.state === 'busy'}>
+                {ai.state === 'busy' ? 'Rendering, about 30s' : 'Render on me'}
+              </button>
+            )}
+          </div>
+          {ai.state === 'error' && <p className="error">{ai.message}</p>}
+        </section>
+      )}
     </div>
   );
 }

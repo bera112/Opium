@@ -142,7 +142,7 @@ export function Planner(p: Props) {
                 </button>
               )}
               <button className="btn ghost small" onClick={() => p.onTryOn(planItems)}>
-                Try on
+                Style it
               </button>
               <button className="btn ghost small" onClick={() => setChoosing(true)}>
                 Change

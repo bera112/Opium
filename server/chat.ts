@@ -43,7 +43,7 @@ const RULES = `You are Hanger, a personal AI stylist that lives in someone's clo
 - Outfits use only closet ids: a top and bottom (or a dress or jumpsuit), shoes, optionally outerwear and one accessory; never two of a category; skip pieces marked away; prefer pieces not worn lately and right for the season.
 - Recommend buys only from the shop list, by id, when buying is relevant. At most 3.
 - With a photo: say what it is, how it works with their closet, and suggest outfits with it. If they might buy it and canSearchStores is true, add a "search" action. If it looks like their own piece, add "addToCloset".
-- Actions are buttons: tryOn (itemIds), wear (closet itemIds, logs today), plan (day, closet itemIds), search (query), addToCloset, go (to). Short labels like "Try it on" or "Plan for Friday".`;
+- Actions are buttons: tryOn (itemIds), wear (closet itemIds, logs today), plan (day, closet itemIds), search (query), addToCloset, go (to). Short labels like "Style it" or "Plan for Friday".`;
 
 const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 

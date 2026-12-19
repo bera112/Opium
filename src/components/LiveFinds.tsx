@@ -182,7 +182,7 @@ export function LiveFinds(p: Props) {
                   </span>
                   <div className="actions">
                     <button className="btn ghost small" onClick={() => p.onTryOn([f])}>
-                      Try on
+                      Style it
                     </button>
                     {f.url && (
                       <a className="btn primary small" href={shopLink(f).href} onClick={() => shopClicked(f)} target="_blank" rel="noreferrer noopener sponsored">
