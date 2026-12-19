@@ -34,6 +34,20 @@ interface Props {
   onDeleteChat: (id: string) => void;
 }
 
+type Recognition = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start(): void;
+  stop(): void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+};
+const SpeechAPI = (typeof window !== 'undefined' &&
+  ((window as unknown as { SpeechRecognition?: new () => Recognition }).SpeechRecognition ??
+    (window as unknown as { webkitSpeechRecognition?: new () => Recognition }).webkitSpeechRecognition)) as (new () => Recognition) | undefined;
+
 export function Ask(p: Props) {
   const { ctx, turns } = p;
   const [text, setText] = useState('');
@@ -44,6 +58,44 @@ export function Ask(p: Props) {
   const lastPhoto = useRef<string>();
   const [running, setRunning] = useState<string>();
   const [drawer, setDrawer] = useState(false);
+  const [listening, setListening] = useState(false);
+  const rec = useRef<Recognition | null>(null);
+
+  // Talk instead of type: speech fills the box, you check it and send.
+  function listen() {
+    if (!SpeechAPI) return;
+    if (listening) {
+      rec.current?.stop();
+      return;
+    }
+    const r = new SpeechAPI();
+    r.lang = navigator.language || 'en-US';
+    r.interimResults = true;
+    r.continuous = false;
+    const before = text ? `${text.trimEnd()} ` : '';
+    r.onresult = (e) => {
+      let said = '';
+      for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
+      setText(before + said);
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setError('Microphone access is off. Allow it in your browser or Settings, or type instead.');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') setError('Couldn’t hear that. Try again or type instead.');
+    };
+    r.onend = () => {
+      setListening(false);
+      input.current?.focus();
+    };
+    rec.current = r;
+    setError(undefined);
+    try {
+      r.start();
+      setListening(true);
+    } catch {
+      setListening(false);
+    }
+  }
+  useEffect(() => () => rec.current?.stop(), []);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -63,7 +115,7 @@ export function Ask(p: Props) {
   ];
 
   async function send(q: string) {
-    const question = q.trim() || (photo ? 'What do you think of this? How would I wear it?' : '');
+    const question = q.trim() || (photo ? 'Find this, or something like it, and tell me how I’d wear it with my clothes.' : '');
     if (!question || busy) return;
     const shot = photo;
     const mine: AssistantTurn = { role: 'user', content: question, image: shot?.thumb, at: Date.now() };
@@ -181,6 +233,12 @@ export function Ask(p: Props) {
                   </button>
                 </li>
               ))}
+              <li>
+                <FilePick accept="image/*" onFiles={pick}>
+                  <span>Shop from a screenshot</span>
+                  <Icon name="camera" size={18} />
+                </FilePick>
+              </li>
             </ul>
           </div>
         </section>
@@ -240,6 +298,9 @@ export function Ask(p: Props) {
                     <a className="btn ghost small" href={shopLink(item).href} onClick={() => shopClicked(item)} target="_blank" rel="noreferrer noopener sponsored">
                       Shop
                     </a>
+                    <button className="btn ghost small" disabled={busy} onClick={() => send(`Find cheaper alternatives to the ${item.name.toLowerCase()}${item.price != null ? ` (about ${price(item)})` : ''}`)}>
+                      Cheaper
+                    </button>
                     <button className="btn ghost small icon-only" onClick={() => p.onToggleWish(item)} aria-label={p.wished.has(item.id) ? 'Remove from wishlist' : 'Save to wishlist'}>
                       <Icon name="heart" size={15} filled={p.wished.has(item.id)} />
                     </button>
@@ -319,12 +380,18 @@ export function Ask(p: Props) {
               send(text);
             }
           }}
-          placeholder={photo ? 'Ask about this photo' : 'Ask Hanger'}
+          placeholder={listening ? 'Listening…' : photo ? 'Ask about this photo, or just send' : 'Ask Hanger'}
           aria-label="Message"
         />
-        <button className="ask-send" disabled={busy || (!text.trim() && !photo)} aria-label="Send">
-          <Icon name="arrowRight" size={20} />
-        </button>
+        {SpeechAPI && !text.trim() && !photo ? (
+          <button type="button" className={`ask-mic ${listening ? 'on' : ''}`} onClick={listen} aria-label={listening ? 'Stop listening' : 'Speak'} aria-pressed={listening} title={listening ? 'Stop' : 'Speak'}>
+            <Icon name="mic" size={21} />
+          </button>
+        ) : (
+          <button className="ask-send" disabled={busy || (!text.trim() && !photo)} aria-label="Send">
+            <Icon name="arrowRight" size={20} />
+          </button>
+        )}
       </form>
     </div>
   );

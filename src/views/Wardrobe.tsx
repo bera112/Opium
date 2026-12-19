@@ -71,6 +71,16 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
   const search = useRef<HTMLInputElement>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showStats, setShowStats] = useState(false);
+  // One line of stats up front (Whering reviewers asked for stats to be easier to find).
+  const glance = useMemo(() => {
+    const now = Date.now();
+    const here = wardrobe.filter((i) => !i.away);
+    const idle = here.filter((i) => !i.lastWorn || now - i.lastWorn > 30 * DAYS).length;
+    const top = [...here].sort((a, b) => (b.worn ?? 0) - (a.worn ?? 0))[0];
+    const parts = [idle ? `${plural(idle, 'piece')} not worn in 30 days` : 'Everything worn this month'];
+    if (top?.worn) parts.push(`most worn: ${top.name.toLowerCase()}`);
+    return parts.join(' · ');
+  }, [wardrobe]);
 
   const insights = useMemo(() => {
     const all = generateOutfits(wardrobe, { includeAccessories: false, diverse: false, limit: Infinity });
@@ -166,11 +176,12 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
       )}
 
 
-      <div className="stats-toggle">
-        <button className="link" onClick={() => setShowStats(!showStats)} aria-expanded={showStats}>
-          {showStats ? 'Hide stats' : 'Stats'}
+      {wardrobe.length > 0 && (
+        <button className="stats-line" onClick={() => setShowStats(!showStats)} aria-expanded={showStats}>
+          <span>{glance}</span>
+          <b>{showStats ? 'Hide' : 'Stats'}</b>
         </button>
-      </div>
+      )}
       {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}
 
       <div className="toolbar" id="closet-tools">
