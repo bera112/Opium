@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reducer, STARTER } from './store';
+import { chatTitle, EMPTY, reducer, STARTER } from './store';
 import { todaysOutfit } from './outfits';
 
 describe('wear tracking', () => {
@@ -104,5 +104,39 @@ describe('weather-aware outfit', () => {
     const hot = dressFor({ high: 31, low: 24, code: 0, rainChance: 0, label: 'Clear' });
     expect(hot.season).toBe('summer');
     expect(todaysOutfit(STARTER.wardrobe, 0, hot)!.items.some((i) => i.category === 'outerwear')).toBe(false);
+  });
+});
+
+describe('chat history', () => {
+  const q = (content: string, at = 1) => ({ role: 'user' as const, content, at });
+  const a = (content: string, at = 2) => ({ role: 'assistant' as const, content, at });
+
+  it('archives the open chat when a new one starts, titled by its first question', () => {
+    let s = reducer(EMPTY, { type: 'chat', turns: [q('What should I wear to a wedding in June?'), a('The navy blazer.')] });
+    s = reducer(s, { type: 'newChat' });
+    expect(s.chat).toEqual([]);
+    expect(s.chats).toHaveLength(1);
+    expect(s.chats![0].title).toBe('What should I wear to a wedding in June?');
+    expect(s.chats![0].at).toBe(2);
+  });
+
+  it('does nothing for an empty chat', () => {
+    expect(reducer(EMPTY, { type: 'newChat' })).toBe(EMPTY);
+  });
+
+  it('opens an old chat and keeps the current one in the history', () => {
+    let s = reducer(EMPTY, { type: 'chat', turns: [q('first')] });
+    s = reducer(s, { type: 'newChat' });
+    s = reducer(s, { type: 'chat', turns: [q('second')] });
+    const id = s.chats![0].id;
+    s = reducer(s, { type: 'openChat', id });
+    expect(s.chat![0].content).toBe('first');
+    expect(s.chats!.map((c) => c.title)).toEqual(['second']);
+    s = reducer(s, { type: 'deleteChat', id: s.chats![0].id });
+    expect(s.chats).toEqual([]);
+  });
+
+  it('shortens long titles', () => {
+    expect(chatTitle([q('x'.repeat(100))])).toHaveLength(58);
   });
 });

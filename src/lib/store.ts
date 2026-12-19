@@ -45,6 +45,34 @@ export interface State {
   picksSeenAt?: number;
   /** The conversation with the assistant, newest last. */
   chat?: AssistantTurn[];
+  /** Earlier conversations, newest first. */
+  chats?: ChatThread[];
+}
+
+export interface ChatThread {
+  id: string;
+  title: string;
+  /** Time of the last message. */
+  at: number;
+  turns: AssistantTurn[];
+}
+
+const CHATS_CAP = 30;
+
+/** A conversation's title: its first question, shortened. */
+export function chatTitle(turns: AssistantTurn[]): string {
+  const first = turns.find((t) => t.role === 'user');
+  const text = (first?.content || 'Photo').replace(/\s+/g, ' ').trim();
+  return text.length > 60 ? `${text.slice(0, 57).trimEnd()}…` : text;
+}
+
+/** Moves the open conversation into the history (if it has anything in it). */
+function archiveChat(state: State): ChatThread[] {
+  const turns = state.chat ?? [];
+  const list = state.chats ?? [];
+  if (!turns.length) return list;
+  const thread: ChatThread = { id: uid('chat'), title: chatTitle(turns), at: turns[turns.length - 1].at ?? Date.now(), turns };
+  return [thread, ...list].slice(0, CHATS_CAP);
 }
 
 export interface PackState {
@@ -95,7 +123,10 @@ export type Action =
   | { type: 'signal'; kind: SignalKind; item: Item }
   | { type: 'picks'; items: Item[] }
   | { type: 'picksSeen' }
-  | { type: 'chat'; turns: AssistantTurn[] };
+  | { type: 'chat'; turns: AssistantTurn[] }
+  | { type: 'newChat' }
+  | { type: 'openChat'; id: string }
+  | { type: 'deleteChat'; id: string };
 
 const SIGNAL_CAP = 600;
 
@@ -254,6 +285,16 @@ function baseReducer(state: State, action: Action): State {
     }
     case 'chat':
       return { ...state, chat: action.turns.slice(-40) };
+    case 'newChat':
+      return state.chat?.length ? { ...state, chats: archiveChat(state), chat: [] } : state;
+    case 'openChat': {
+      const thread = state.chats?.find((c) => c.id === action.id);
+      if (!thread) return state;
+      const others = archiveChat(state).filter((c) => c.id !== action.id);
+      return { ...state, chats: others, chat: thread.turns };
+    }
+    case 'deleteChat':
+      return { ...state, chats: (state.chats ?? []).filter((c) => c.id !== action.id) };
     case 'picksSeen':
       return { ...state, picksSeenAt: Date.now() };
     case 'findsSettings':

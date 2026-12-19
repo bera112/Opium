@@ -332,6 +332,10 @@ export default function App() {
             ctx={assistantCtx}
             turns={state.chat ?? []}
             setTurns={(turns) => dispatch({ type: 'chat', turns })}
+            chats={state.chats ?? []}
+            onNewChat={() => dispatch({ type: 'newChat' })}
+            onOpenChat={(id) => dispatch({ type: 'openChat', id })}
+            onDeleteChat={(id) => dispatch({ type: 'deleteChat', id })}
             ai={caps.stylist}
             wished={wished}
             onOpen={open}

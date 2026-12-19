@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item } from '../types';
 import { askAssistant, localAnswer, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
 import { NotConfigured } from '../lib/ai';
@@ -9,6 +9,8 @@ import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
 import { Icon } from '../components/Icon';
+import { ChatDrawer } from '../components/ChatDrawer';
+import { chatTitle, type ChatThread } from '../lib/store';
 
 interface Props {
   ctx: AssistantContext;
@@ -25,6 +27,11 @@ interface Props {
   onAction: (a: AssistantAction, photo?: string) => Promise<Item[] | void>;
   /** Today's outfit, shown above the suggestions. */
   today?: ReactNode;
+  /** Earlier conversations, newest first. */
+  chats: ChatThread[];
+  onNewChat: () => void;
+  onOpenChat: (id: string) => void;
+  onDeleteChat: (id: string) => void;
 }
 
 export function Ask(p: Props) {
@@ -36,6 +43,8 @@ export function Ask(p: Props) {
   /** The last photo sent, kept in memory so "Add to my closet" can use it. */
   const lastPhoto = useRef<string>();
   const [running, setRunning] = useState<string>();
+  const [drawer, setDrawer] = useState(false);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -127,13 +136,35 @@ export function Ask(p: Props) {
   return (
     <div className={`ask ${empty ? 'is-empty' : ''}`}>
       <div className="ask-head">
+        <button className="icon-btn" onClick={() => setDrawer(true)} aria-label="Chats" aria-expanded={drawer} title="Chats">
+          <Icon name="menu" size={20} />
+        </button>
         <h1>Ask</h1>
         {!empty && (
-          <button className="icon-btn" onClick={() => p.setTurns([])} aria-label="New conversation" title="New conversation">
-            <Icon name="edit" size={18} />
+          <button className="icon-btn" onClick={p.onNewChat} aria-label="New chat" title="New chat">
+            <Icon name="newChat" size={19} />
           </button>
         )}
       </div>
+
+      <ChatDrawer
+        open={drawer}
+        chats={p.chats}
+        current={empty ? undefined : chatTitle(turns)}
+        onClose={closeDrawer}
+        onOpen={(id) => {
+          p.onOpenChat(id);
+          setError(undefined);
+          setDrawer(false);
+        }}
+        onDelete={p.onDeleteChat}
+        onNew={() => {
+          p.onNewChat();
+          setError(undefined);
+          setDrawer(false);
+          setTimeout(() => input.current?.focus(), 300);
+        }}
+      />
 
       {empty && (
         <section className="ask-home">
