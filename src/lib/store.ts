@@ -1,7 +1,8 @@
 import { useEffect, useReducer } from 'react';
-import type { BodyProfile, FindsSettings, Item, SavedOutfit, Season, Style, StyleProfile } from '../types';
+import type { BodyProfile, FindsSettings, Item, SavedOutfit, Season, Signal, SignalKind, Style, StyleProfile } from '../types';
 import { photoFields } from './photos';
 import { STARTER_WARDROBE } from './data';
+import type { AssistantTurn } from './assistant';
 import { dayKey } from './outfits';
 
 export interface State {
@@ -37,6 +38,13 @@ export interface State {
   shopNudges?: boolean;
   /** The trip you're packing for, kept between visits. */
   pack?: PackState;
+  /** What you looked at, saved, opened in a store, skipped or bought: the recommender learns from these. */
+  signals?: Signal[];
+  /** Picks the server's daily shopper made for you (Supabase), newest first. */
+  picks?: Item[];
+  picksSeenAt?: number;
+  /** The conversation with the assistant, newest last. */
+  chat?: AssistantTurn[];
 }
 
 export interface PackState {
@@ -83,7 +91,23 @@ export type Action =
   | { type: 'findsChecked' }
   | { type: 'findsViewed' }
   | { type: 'findDismiss'; id: string }
-  | { type: 'findsSettings'; settings: Partial<FindsSettings> };
+  | { type: 'findsSettings'; settings: Partial<FindsSettings> }
+  | { type: 'signal'; kind: SignalKind; item: Item }
+  | { type: 'picks'; items: Item[] }
+  | { type: 'picksSeen' }
+  | { type: 'chat'; turns: AssistantTurn[] };
+
+const SIGNAL_CAP = 600;
+
+/** Adds one interaction to the taste history (deduped: one view per piece per hour). */
+export function withSignal(state: State, kind: SignalKind, item: Item | undefined): State {
+  if (!item) return state;
+  const now = Date.now();
+  const list = state.signals ?? [];
+  if (kind === 'view' && list.some((x) => x.k === 'view' && x.id === item.id && now - x.t < 3600_000)) return state;
+  const sig: Signal = { k: kind, id: item.id, shape: item.shape, color: item.color, styles: item.styles, price: item.price, store: item.store, t: now };
+  return { ...state, signals: [sig, ...list].slice(0, SIGNAL_CAP) };
+}
 
 // Storage key kept from the app's first name so existing wardrobes carry over.
 const KEY = 'opium.v1';
@@ -100,6 +124,23 @@ export function uid(prefix = 'id'): string {
 }
 
 export function reducer(state: State, action: Action): State {
+  const next = baseReducer(state, action);
+  if (next === state) return next;
+  switch (action.type) {
+    case 'wish':
+      return withSignal(next, 'wish', action.item);
+    case 'unwish':
+      return withSignal(next, 'unwish', state.wishlist.find((i) => i.id === action.id));
+    case 'buy':
+      return withSignal(next, 'buy', action.item);
+    case 'findDismiss':
+      return withSignal(next, 'dismiss', state.finds.find((i) => i.id === action.id) ?? state.picks?.find((i) => i.id === action.id));
+    default:
+      return next;
+  }
+}
+
+function baseReducer(state: State, action: Action): State {
   switch (action.type) {
     case 'addItem':
       return { ...state, wardrobe: [action.item, ...state.wardrobe] };
@@ -133,7 +174,7 @@ export function reducer(state: State, action: Action): State {
       const outfit = state.outfits.find((o) => o.id === action.id);
       if (!outfit) return state;
       const ids = outfit.itemIds.filter((id) => state.wardrobe.some((w) => w.id === id));
-      const worn = reducer(state, { type: 'wearItems', ids, outfit: true });
+      const worn = baseReducer(state, { type: 'wearItems', ids, outfit: true });
       return { ...worn, outfits: worn.outfits.map((o) => (o.id === action.id ? { ...o, worn: o.worn + 1 } : o)) };
     }
     case 'wearItems': {
@@ -200,7 +241,21 @@ export function reducer(state: State, action: Action): State {
     case 'findsViewed':
       return { ...state, findsViewedAt: Date.now() };
     case 'findDismiss':
-      return { ...state, finds: state.finds.filter((f) => f.id !== action.id) };
+      return { ...state, finds: state.finds.filter((f) => f.id !== action.id), picks: state.picks?.filter((f) => f.id !== action.id) };
+    case 'signal':
+      return withSignal(state, action.kind, action.item);
+    case 'picks': {
+      const gone = new Set((state.signals ?? []).filter((x) => x.k === 'dismiss').map((x) => x.id));
+      const have = new Set(state.wardrobe.map((i) => i.id));
+      const known = new Map((state.picks ?? []).map((i) => [i.id, i]));
+      for (const i of action.items) if (!gone.has(i.id) && !have.has(i.id)) known.set(i.id, i);
+      const picks = [...known.values()].sort((a, b) => (b.foundAt ?? 0) - (a.foundAt ?? 0)).slice(0, 40);
+      return { ...state, picks };
+    }
+    case 'chat':
+      return { ...state, chat: action.turns.slice(-40) };
+    case 'picksSeen':
+      return { ...state, picksSeenAt: Date.now() };
     case 'findsSettings':
       return { ...state, findsSettings: { ...state.findsSettings, ...action.settings } };
   }

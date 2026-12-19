@@ -1,46 +1,80 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { StylistNotConfigured, type StylistItem } from './stylist';
+import { StylistNotConfigured } from './stylist';
 
-/** "Ask the stylist": a short conversation about the person's own wardrobe. */
+/**
+ * The assistant: Hanger's main screen. The app sends everything it knows (closet, wear log,
+ * plans, taste, ranked shop picks from the on-device recommender) and the conversation,
+ * optionally with a photo. Claude answers with a reply plus outfits, picks and actions
+ * the app turns into buttons.
+ */
 
 export interface ChatRequest {
-  wardrobe: StylistItem[];
-  catalog: StylistItem[];
-  styleName?: string;
+  context: Record<string, unknown>;
   messages: { role: 'user' | 'assistant'; content: string }[];
+  /** Photo with the last question (data URL). */
+  photo?: string;
 }
 
 const Answer = z.object({
-  reply: z.string().describe('the answer, 1-4 short sentences, warm and specific, naming their pieces'),
-  outfits: z
-    .array(z.object({ title: z.string(), itemIds: z.array(z.string()) }))
-    .describe('0-3 complete outfits from their wardrobe ids that answer the question'),
-  picks: z.array(z.object({ itemId: z.string(), reason: z.string() })).describe('0-3 catalog ids worth buying, only if relevant'),
+  reply: z.string().describe('1-4 short sentences, warm and specific, naming their pieces'),
+  outfits: z.array(z.object({ title: z.string(), itemIds: z.array(z.string()) })).describe('0-3 complete outfits from closet ids'),
+  picks: z.array(z.object({ itemId: z.string(), reason: z.string() })).describe('0-3 ids from the shop list, only if buying is relevant'),
+  actions: z
+    .array(
+      z.object({
+        type: z.enum(['tryOn', 'wear', 'plan', 'search', 'addToCloset', 'go']),
+        label: z.string(),
+        itemIds: z.array(z.string()),
+        day: z.string().describe('YYYY-MM-DD for plan, else empty'),
+        query: z.string().describe('store search words for search, else empty'),
+        to: z.string().describe('for go: closet, outfits, shop, planner, pack, style or finds; else empty'),
+      }),
+    )
+    .describe('0-3 buttons for useful next steps'),
+  followUps: z.array(z.string()).describe('2-3 short questions they might ask next'),
 });
 export type ChatAnswer = z.infer<typeof Answer>;
 
-export const CHAT_RULES = `You are Hanger's personal stylist, chatting with someone about their own clothes.
-Answer what they ask using the wardrobe below. When they ask what to wear, give complete outfits from their wardrobe ids: a top and bottom (or a dress) plus shoes, outerwear and one accessory optional, never two of a category. Suggest catalog pieces only when buying is relevant, by catalog id. If something can't be done with what they own, say so and suggest what would help. Keep replies short and concrete.`;
+const RULES = `You are Hanger, a personal AI stylist that lives in someone's clothing app. You can see their whole closet, what they wore lately, what they plan to wear, their taste, and a ranked list of pieces to buy that Hanger's recommender picked for them ("shop").
+
+- Be warm, sharp and brief: 1-4 short sentences. Name their actual pieces. No emojis.
+- Outfits use only closet ids: a top and bottom (or a dress or jumpsuit), shoes, optionally outerwear and one accessory; never two of a category; skip pieces marked away; prefer pieces not worn lately and right for the season.
+- Recommend buys only from the shop list, by id, when buying is relevant. At most 3.
+- With a photo: say what it is, how it works with their closet, and suggest outfits with it. If they might buy it and canSearchStores is true, add a "search" action. If it looks like their own piece, add "addToCloset".
+- Actions are buttons: tryOn (itemIds), wear (closet itemIds, logs today), plan (day, closet itemIds), search (query), addToCloset, go (to). Short labels like "Try it on" or "Plan for Friday".`;
+
+const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 
 export async function runChat(req: ChatRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<ChatAnswer> {
   if (!apiKey) throw new StylistNotConfigured('ANTHROPIC_API_KEY is not set on the server');
   const msgs = (req.messages ?? []).filter((m) => m.content?.trim()).slice(-12);
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('Send a question.');
+  const photo = req.photo ? DATA_URL.exec(req.photo) : null;
+  const messages: Anthropic.Beta.BetaMessageParam[] = msgs.map((m, n) =>
+    n === msgs.length - 1 && photo
+      ? {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: photo[1] as 'image/jpeg', data: photo[2] } },
+            { type: 'text', text: m.content },
+          ],
+        }
+      : m,
+  );
   const client = new Anthropic({ apiKey });
-  const context = JSON.stringify({ style: req.styleName, wardrobe: req.wardrobe, catalog: req.catalog });
   const res = await client.beta.messages.parse({
     model: 'claude-opus-5-5',
     max_tokens: 8000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     output_config: { effort: 'low', format: zodOutputFormat(Answer) },
-    // The wardrobe rarely changes between turns, so cache it.
-    system: [{ type: 'text', text: `${CHAT_RULES}\n\nTheir data:\n${context}`, cache_control: { type: 'ephemeral' } }],
-    messages: msgs,
+    // The closet rarely changes between turns, so cache it.
+    system: [{ type: 'text', text: `${RULES}\n\nTheir data:\n${JSON.stringify(req.context ?? {})}`, cache_control: { type: 'ephemeral' } }],
+    messages,
   });
-  if (res.stop_reason === 'refusal') throw new Error('The stylist can’t help with that one.');
-  if (!res.parsed_output) throw new Error('The stylist didn’t finish. Try again.');
+  if (res.stop_reason === 'refusal') throw new Error('I can’t help with that one.');
+  if (!res.parsed_output) throw new Error('I didn’t finish that answer. Try again.');
   return res.parsed_output;
 }

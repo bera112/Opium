@@ -1,9 +1,34 @@
-# Hanger — your wardrobe, styled
+# Hanger — your AI stylist
 
-A web app that keeps your whole wardrobe, builds outfits from it, and helps you
-shop by showing how every new piece would work with the clothes you already own.
+An AI clothing helper. The app opens on a conversation with a stylist that knows every
+piece in your closet: ask what to wear, plan your week, send a photo of something you
+saw, or ask what to buy next. It answers with real outfits from your clothes and buttons
+that act: try it on, plan it, log it as worn, add it to your closet, or search stores.
+Everything else (closet, outfits, shop, try-on, packing) is still there, and the
+assistant uses all of it.
 
-## What it does
+## The assistant
+
+- **Home screen: Stylist** (`src/views/Ask.tsx`, `src/lib/assistant.ts`). Claude gets the
+  closet, recent wear, plans, a taste summary and a ranked shop list, and replies with
+  outfits, picks and actions (`tryOn`, `wear`, `plan`, `search`, `addToCloset`, `go`).
+  Ids are checked against the closet before anything is shown.
+- **Works without AI too**: an on-device brain answers the common asks (what to wear,
+  plan my week, what to buy, what haven't I worn, packing) when Claude isn't connected.
+- **Recommender** (`src/lib/recommend.ts`): every piece is a feature vector (type, category,
+  style, season, colour on the hue circle, price band). Your taste is a "like" and a
+  "not for me" vector built from your closet, saved outfits and every view, try-on, store
+  click, save, skip and buy, fading with a 30-day half-life. Picks are scored on affinity,
+  new outfits unlocked, wardrobe gaps, price fit and near-duplicates, with a Thompson-sampling
+  bandit per garment type for exploration and maximal-marginal-relevance for variety.
+- **Commission links** (`server/affiliate.ts`, `api/go.ts`): every Shop button in the app goes
+  through `/api/go`, which adds your affiliate ID. Set one or more on the server:
+  `SKIMLINKS_ID` (one ID covers most fashion stores), `SOVRN_KEY`, `AMAZON_TAG`
+  (+ `AMAZON_DOMAIN`). Store links from the AI shopper are signed (`LINK_SECRET`), so `/api/go`
+  is not an open redirect. With no IDs set, links go to the store unchanged. A disclosure
+  shows under Shop buttons once a programme is set up.
+
+## Everything else it does
 
 - **Wardrobe** – catalogue your clothes (upload a photo or pick a type + color; the
   main color is detected from photos automatically). See how many good outfit
@@ -74,6 +99,7 @@ The app talks to two small serverless functions in `api/` (Vercel-style; also se
 | Stylist chat & photo auto-fill | `ANTHROPIC_API_KEY` | `server/chat.ts`, `server/describe.ts` |
 | Live finds | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with web search + web fetch (`server/finds.ts`) |
 | Photoreal try-on | `FASHN_API_KEY` | FASHN try-on API (`server/tryon.ts`); optional `FASHN_MODEL` |
+| Commission links | `SKIMLINKS_ID`, `SOVRN_KEY`, `AMAZON_TAG`, `AMAZON_DOMAIN`, `LINK_SECRET` | `server/affiliate.ts`; all optional |
 
 For local development put them in `.env.local`. Without keys everything still works: the stylist
 falls back to the on-device profile and try-on to the on-device version.

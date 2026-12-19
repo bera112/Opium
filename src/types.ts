@@ -39,6 +39,8 @@ export interface Item {
   image?: string;
   /** Attribution for stock photos, e.g. the Unsplash photographer. */
   imageCredit?: { name: string; url: string };
+  /** Signed path to Hanger's shopping link (/api/go?...), set by the server for store finds. */
+  buy?: string;
   addedAt: number;
 }
 
@@ -126,4 +128,18 @@ export interface BodyProfile {
   build: 'slim' | 'regular' | 'broad';
   /** Avatar figure: straight or curvy (narrower waist, fuller hips). */
   figure?: 'straight' | 'curvy';
+}
+
+/** Something you did with a piece. The recommender learns your taste from these. */
+export type SignalKind = 'view' | 'click' | 'wish' | 'unwish' | 'dismiss' | 'buy' | 'tryon';
+
+export interface Signal {
+  k: SignalKind;
+  id: string;
+  shape: Shape;
+  color: string;
+  styles: Style[];
+  price?: number;
+  store?: string;
+  t: number;
 }

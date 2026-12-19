@@ -64,20 +64,20 @@ export function ConsentDialog({ onChoose }: { onChoose: (ok: boolean) => void })
 
 const SLIDES = [
   {
-    title: 'All your clothes in one app',
-    text: 'Take a photo of each piece once. Hanger removes the background and keeps everything organized.',
+    title: 'Your own AI stylist',
+    text: 'Ask Hanger anything about your clothes: what to wear today, what goes with your new jeans, what to pack for Lisbon. It answers with real outfits from your closet.',
     art: ['shirt', 'jeans', 'sneakers'] as const,
     colors: ['#a9c4e0', '#2f4060', '#f2f2ee'],
   },
   {
-    title: 'An outfit for every day',
-    text: 'Every day Hanger suggests a look from what you own. Each outfit gets a match score out of 100 for color, style and season. Try it on before you wear it.',
+    title: 'It knows your closet',
+    text: 'Snap each piece once and Hanger cuts it out and learns it. Send a photo of anything and it tells you how to wear it, or tries it on you.',
     art: ['coat', 'knit', 'boots'] as const,
     colors: ['#b98a55', '#9a9a9a', '#6b4426'],
   },
   {
-    title: 'Wear more, buy less',
-    text: 'Plan the week, pack for trips with fewer clothes, and before you buy something, see if it really adds new outfits.',
+    title: 'It shops like you',
+    text: 'Hanger learns your taste from what you wear, save and skip, then finds pieces that add the most new outfits to what you already own.',
     art: ['jacket', 'trousers', 'bag'] as const,
     colors: ['#b4532a', '#cdb894', '#a8743f'],
   },

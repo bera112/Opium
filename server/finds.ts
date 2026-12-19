@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { StylistNotConfigured } from './stylist';
+import { goPath } from './affiliate';
 
 /**
  * Live finds: Claude searches the web for new pieces that suit the person's style and
@@ -44,6 +45,8 @@ export interface Find {
   why: string;
   /** For photo searches: the exact product, or a close look-alike. */
   match?: 'exact' | 'similar';
+  /** Signed shopping link (/api/go...), the commission version of url. */
+  buy?: string;
 }
 
 const REPORT_TOOL: Anthropic.Beta.BetaTool = {
@@ -237,6 +240,7 @@ export async function runFinds(req: FindsRequest, apiKey = process.env.ANTHROPIC
       match: f.match === 'exact' ? ('exact' as const) : ('similar' as const),
       styles: f.styles.filter((s) => STYLES.includes(s)),
       imageUrl: (await ogImage(f.url)) ?? ((await isImage(f.imageUrl)) ? f.imageUrl : undefined),
+      buy: goPath(f.url),
     })),
   );
   // Exact matches first.

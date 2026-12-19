@@ -8,6 +8,7 @@ import { perOutfit } from '../views/Shop';
 import { ItemArt } from './GarmentArt';
 import { OutfitCard } from './OutfitCard';
 import { Icon } from './Icon';
+import { commissionOn, shopClicked, shopLink } from '../lib/buy';
 
 interface Props {
   item: Item;
@@ -171,7 +172,10 @@ export function ItemDetail(p: Props) {
               </>
             ) : (
               <>
-                <button className="btn primary" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
+                <a className="btn primary" href={shopLink(item).href} target="_blank" rel="noreferrer noopener sponsored" onClick={() => shopClicked(item)}>
+                  {item.url || item.buy ? `Shop at ${item.store ?? 'the store'}` : 'Find it in stores'} <Icon name="external" size={15} />
+                </a>
+                <button className="btn ghost" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
                   Try it on
                 </button>
                 {isWished ? (
@@ -183,16 +187,7 @@ export function ItemDetail(p: Props) {
                     <Icon name="heart" size={16} /> Wishlist
                   </button>
                 )}
-                {!item.url && (
-                  <a className="btn ghost" href={`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(item.name)}`} target="_blank" rel="noreferrer noopener">
-                    Search stores <Icon name="external" size={15} />
-                  </a>
-                )}
-                {item.url && (
-                  <a className="btn ghost" href={item.url} target="_blank" rel="noreferrer noopener">
-                    Open store <Icon name="external" size={15} />
-                  </a>
-                )}
+                {commissionOn() && <p className="disclosure">Hanger may earn a commission when you buy through these links. Prices are the same for you.</p>}
                 <div className="more-row">
                   <button className="link" onClick={() => p.onBuy(item)}>
                     I bought it

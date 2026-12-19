@@ -8,6 +8,7 @@ import { IS_ARTIFACT } from '../lib/platform';
 import { FilePick } from './FilePick';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { shopClicked, shopLink } from '../lib/buy';
 
 interface Props {
   /** 'shop': results go to the wishlist. 'own': you already have it and want it in your closet. */
@@ -66,7 +67,7 @@ export function StoreSearch(p: Props) {
     const have = p.owned.has(f.id);
     return (
       <article key={f.id} className="find">
-        <a className="find-art" href={f.url} target="_blank" rel="noreferrer noopener" aria-label={`${f.name} at ${f.store} (opens the store)`}>
+        <a className="find-art" href={shopLink(f).href} onClick={() => shopClicked(f)} target="_blank" rel="noreferrer noopener sponsored" aria-label={`${f.name} at ${f.store} (opens the store)`}>
           <ItemArt item={f} />
           {f.match === 'exact' && <span className="ribbon">Exact match</span>}
         </a>
@@ -115,7 +116,7 @@ export function StoreSearch(p: Props) {
               </button>
             )}
             {f.url && (
-              <a className="btn ghost small" href={f.url} target="_blank" rel="noreferrer noopener">
+              <a className="btn ghost small" href={shopLink(f).href} onClick={() => shopClicked(f)} target="_blank" rel="noreferrer noopener sponsored">
                 Store <Icon name="external" size={14} />
               </a>
             )}

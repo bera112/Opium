@@ -15,12 +15,16 @@ import { localCurrency, setDisplayCurrency } from './lib/money';
 import { AddSheet } from './components/AddSheet';
 import type { OutfitsView } from './views/Outfits';
 import { Stylist } from './views/Stylist';
+import { Ask } from './views/Ask';
+import type { AssistantAction, AssistantContext } from './lib/assistant';
+import { configureShop } from './lib/buy';
+import { dataUrlToBlob } from './lib/platform';
 import { TryOn } from './components/TryOn';
 import { BulkAdd } from './components/BulkAdd';
 import { exportBackup, readBackup } from './lib/backup';
 import type { State } from './lib/store';
 import { Icon, type IconName } from './components/Icon';
-import { fetchFinds, getCapabilities, NotConfigured, type Capabilities } from './lib/ai';
+import { fetchFinds, getCapabilities, NotConfigured, searchStores, type Capabilities } from './lib/ai';
 import { LiveFinds } from './components/LiveFinds';
 import { StoreSearch } from './components/StoreSearch';
 import { keepStorePhoto } from './lib/image';
@@ -32,20 +36,20 @@ import { hasAiConsent, registerConsentAsker, setConsentState } from './lib/conse
 import { hideSplash, syncStatusBar, tap } from './lib/native';
 import { IS_ARTIFACT } from './lib/platform';
 
-type Tab = 'wardrobe' | 'stylist' | 'shop' | 'outfits';
+type Tab = 'ask' | 'wardrobe' | 'stylist' | 'shop' | 'outfits';
 type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | { kind: 'add' } | { kind: 'lens' } | null;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'ask', label: 'Stylist', icon: 'sparkle' },
   { id: 'wardrobe', label: 'Closet', icon: 'hanger' },
   { id: 'outfits', label: 'Outfits', icon: 'layers' },
   { id: 'shop', label: 'Shop', icon: 'bag' },
-  { id: 'stylist', label: 'Stylist', icon: 'wand' },
 ];
 
 export default function App() {
   const [state, dispatch] = useStore();
   const cloud = useCloudSync(state, dispatch);
-  const [tab, setTab] = useState<Tab>('wardrobe');
+  const [tab, setTab] = useState<Tab>('ask');
   const [modal, setModal] = useState<ModalState>(null);
   const [lock, setLock] = useState<Item[]>([]);
   const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
@@ -85,7 +89,7 @@ export default function App() {
     void hideSplash();
     // First launch: introduce the app. People who already added their own clothes skip it.
     if (!state.welcomed) {
-      if (state.wardrobe.some((i) => !i.id.startsWith('own-') || i.image)) dispatch({ type: 'prefs', prefs: { welcomed: true } });
+      if (state.wardrobe.some((i) => !i.id.startsWith('own-') || i.image?.startsWith('data:'))) dispatch({ type: 'prefs', prefs: { welcomed: true } });
       else setWelcome(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,6 +98,10 @@ export default function App() {
   useEffect(() => {
     getCapabilities().then(setCaps);
   }, []);
+  // Shop buttons: commission links when the server is there, and every click teaches the recommender.
+  useEffect(() => {
+    configureShop({ server: !!caps.shopLinks, affiliate: !!caps.affiliate, onClick: (item) => dispatch({ type: 'signal', kind: 'click', item }) });
+  }, [caps.shopLinks, caps.affiliate, dispatch]);
 
   /** Pieces in the closet right now (not in the wash). */
   const available = useMemo(() => state.wardrobe.filter((i) => !i.away), [state.wardrobe]);
@@ -110,6 +118,7 @@ export default function App() {
     return [...state.wardrobe, ...state.wishlist, ...state.finds, ...CATALOG].filter((i) => !seen.has(i.id) && seen.add(i.id));
   }, [state.wardrobe, state.wishlist, state.finds]);
   const tryOn = (items: Item[]) => {
+    for (const i of items) if (!state.wardrobe.some((w) => w.id === i.id)) dispatch({ type: 'signal', kind: 'tryon', item: i });
     // A single piece: dress it with the best matching pieces you own.
     const full = items.length === 1 ? generateOutfits(available, { lock: items, limit: 1 })[0]?.items : undefined;
     setModal({ kind: 'tryon', items: full ?? items });
@@ -188,7 +197,10 @@ export default function App() {
   })();
   const loggedToday = (state.wearLog?.find((e) => e.day === today)?.itemIds ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i);
   const close = useCallback(() => setModal(null), []);
-  const open = (item: Item) => setModal({ kind: 'detail', id: item.id });
+  const open = (item: Item) => {
+    if (!owned.has(item.id)) dispatch({ type: 'signal', kind: 'view', item });
+    setModal({ kind: 'detail', id: item.id });
+  };
   const saveOutfit = (items: Item[], score: number, reasons: string[], occasion: Style | 'any' = 'any') => {
     dispatch({ type: 'saveOutfit', outfit: { id: uid('fit'), itemIds: items.map((i) => i.id), score, reasons, occasion, savedAt: Date.now(), worn: 0 } });
     flash('Outfit saved', undefined, {
@@ -214,6 +226,67 @@ export default function App() {
     else {
       dispatch({ type: 'wish', item });
       flash('Added to wishlist');
+    }
+  };
+
+  // ---------- The assistant ----------
+  const shopPool = useMemo(() => {
+    const seen = new Set<string>();
+    return [...state.finds, ...(state.picks ?? []), ...state.wishlist, ...CATALOG].filter((i) => !owned.has(i.id) && !seen.has(i.id) && seen.add(i.id));
+  }, [state.finds, state.picks, state.wishlist, owned]);
+  const assistantCtx = useMemo<AssistantContext>(
+    () => ({
+      wardrobe: state.wardrobe,
+      shop: shopPool,
+      wishlist: state.wishlist,
+      saved: state.outfits,
+      signals: state.signals ?? [],
+      plans: state.plans ?? {},
+      wearLog: state.wearLog ?? [],
+      styleName: state.style?.styleName,
+      lookup: find,
+      canSearch: caps.finds,
+      maxPrice: state.findsSettings.maxPrice,
+    }),
+    [state.wardrobe, shopPool, state.wishlist, state.outfits, state.signals, state.plans, state.wearLog, state.style, find, caps.finds, state.findsSettings.maxPrice],
+  );
+  const runAction = async (a: AssistantAction, photo?: string): Promise<Item[] | void> => {
+    const items = (ids: string[]) => ids.map((id) => lookup.get(id)).filter((i): i is Item => !!i);
+    switch (a.type) {
+      case 'tryOn':
+        return setModal({ kind: 'tryon', items: items(a.itemIds) });
+      case 'wear':
+        return wearToday(a.itemIds);
+      case 'plan':
+        dispatch({ type: 'plan', day: a.day, itemIds: a.itemIds });
+        return flash('Added to your planner', undefined, {
+          label: 'Open Planner',
+          run: () => {
+            setPlannerDay({ day: a.day, n: Date.now() });
+            setOutfitsView('planner');
+            setTab('outfits');
+            setToast(null);
+          },
+        });
+      case 'addToCloset':
+        if (photo) return setModal({ kind: 'bulk', files: [new File([dataUrlToBlob(photo)], 'photo.jpg', { type: 'image/jpeg' })] });
+        return setModal({ kind: 'add' });
+      case 'search': {
+        const found = await searchStores({ query: a.query, wardrobe: state.wardrobe, settings: state.findsSettings });
+        if (!found.length) flash('No store results for that right now.');
+        return found;
+      }
+      case 'go': {
+        const to = a.to;
+        if (to === 'closet') return setTab('wardrobe');
+        if (to === 'style') return setTab('stylist');
+        if (to === 'shop' || to === 'finds') {
+          setShopView(to === 'finds' ? 'live' : 'catalog');
+          return setTab('shop');
+        }
+        setOutfitsView(to === 'planner' ? 'planner' : to === 'pack' ? 'pack' : 'mix');
+        return setTab('outfits');
+      }
     }
   };
 
@@ -252,6 +325,20 @@ export default function App() {
       </header>
 
       <main>
+        {tab === 'ask' && (
+          <Ask
+            ctx={assistantCtx}
+            turns={state.chat ?? []}
+            setTurns={(turns) => dispatch({ type: 'chat', turns })}
+            ai={caps.stylist}
+            wished={wished}
+            onOpen={open}
+            onTryOn={tryOn}
+            onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
+            onToggleWish={toggleWish}
+            onAction={runAction}
+          />
+        )}
         {tab === 'wardrobe' && (
           <Wardrobe
             wardrobe={state.wardrobe}
@@ -626,9 +713,10 @@ export default function App() {
             onDone={(start) => {
               setWelcome(false);
               dispatch({ type: 'prefs', prefs: { welcomed: true } });
-              setTab('wardrobe');
+              setTab(start === 'own' ? 'wardrobe' : 'ask');
+              window.setTimeout(() => window.scrollTo({ top: 0 }), 50);
               if (start === 'own') {
-                if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image)) dispatch({ type: 'replace', state: { ...state, ...EMPTY, welcomed: true, theme: state.theme, aiConsent: state.aiConsent } });
+                if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image?.startsWith('data:'))) dispatch({ type: 'replace', state: { ...state, ...EMPTY, welcomed: true, theme: state.theme, aiConsent: state.aiConsent } });
                 setModal({ kind: 'form', mode: 'wardrobe' });
               }
             }}

@@ -5,6 +5,7 @@ import { price } from '../lib/money';
 import { notificationsAllowed, notificationsSupported, requestNotifications } from '../lib/notify';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { shopClicked, shopLink } from '../lib/buy';
 import { IS_ARTIFACT } from '../lib/platform';
 import { StoreSearch } from './StoreSearch';
 
@@ -184,8 +185,8 @@ export function LiveFinds(p: Props) {
                       Try on
                     </button>
                     {f.url && (
-                      <a className="btn ghost small" href={f.url} target="_blank" rel="noreferrer noopener">
-                        Store <Icon name="external" size={14} />
+                      <a className="btn primary small" href={shopLink(f).href} onClick={() => shopClicked(f)} target="_blank" rel="noreferrer noopener sponsored">
+                        Shop <Icon name="external" size={14} />
                       </a>
                     )}
                     <button className="btn ghost small icon-only" onClick={() => p.onDismiss(f.id)} aria-label={`Hide ${f.name}: not for me`} title="Not for me">

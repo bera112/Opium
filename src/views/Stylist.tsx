@@ -7,10 +7,10 @@ import { processPhoto } from '../lib/image';
 import { scoreOutfit, sortBySlot } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
+import { searchLink } from '../lib/buy';
 import { Icon } from '../components/Icon';
 import { FilePick } from '../components/FilePick';
 import { PageHead } from '../components/PageHead';
-import { StylistChat } from '../components/StylistChat';
 import { IS_ARTIFACT } from '../lib/platform';
 
 interface Props {
@@ -79,7 +79,7 @@ export function Stylist(p: Props) {
   return (
     <div className="stylist">
       <PageHead
-        title="Stylist"
+        title="Your style"
         sub={profile.source === 'ai' ? `Your AI style read from ${new Date(profile.createdAt).toLocaleDateString()}.` : 'Your style, learned from what you own, save and wishlist.'}
       />
       <section className="style-card">
@@ -134,18 +134,6 @@ export function Stylist(p: Props) {
         </div>
       </section>
 
-      <StylistChat
-        wardrobe={wardrobe.filter((i) => !i.away)}
-        catalog={catalog.filter((c) => !owned.has(c.id))}
-        styleName={profile.styleName}
-        available={p.aiAvailable}
-        lookup={lookup}
-        wished={p.wished}
-        onOpen={p.onOpen}
-        onTryOn={p.onTryOn}
-        onSaveOutfit={p.onSaveOutfit}
-        onToggleWish={p.onToggleWish}
-      />
       <div className="section-head">
         <h3>Picked for you</h3>
       </div>
@@ -213,7 +201,7 @@ export function Stylist(p: Props) {
             <ul className="lookfor">
               {profile.lookFor.map((l) => (
                 <li key={l.name}>
-                  <a href={`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(l.name)}`} target="_blank" rel="noreferrer noopener">
+                  <a href={searchLink(l.name)} target="_blank" rel="noreferrer noopener sponsored">
                     {l.name} <Icon name="external" size={14} />
                   </a>
                   <span>{l.why}</span>
