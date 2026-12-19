@@ -10,7 +10,7 @@ const NOT_SUMMER: Season[] = ['spring', 'fall', 'winter'];
 
 function make(id: string, name: string, shape: Shape, color: string, styles: Style[], seasons: Season[], extra: Partial<Item> = {}): Item {
   const photo = PHOTOS[id];
-  const image = photo ? { image: photo.url, imageCredit: { name: photo.name, url: `${photo.profile}?utm_source=hanger&utm_medium=referral` } } : {};
+  const image = photo ? { image: photo.url, imageCredit: { name: photo.store, url: photo.page } } : {};
   return { id, name, shape, category: SHAPES[shape].category, color, styles, seasons, addedAt: 0, ...image, ...extra };
 }
 

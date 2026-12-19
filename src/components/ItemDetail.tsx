@@ -78,10 +78,6 @@ export function ItemDetail(p: Props) {
               Photo:{' '}
               <a href={item.imageCredit.url} target="_blank" rel="noreferrer noopener">
                 {item.imageCredit.name}
-              </a>{' '}
-              on{' '}
-              <a href="https://unsplash.com/?utm_source=hanger&utm_medium=referral" target="_blank" rel="noreferrer noopener">
-                Unsplash
               </a>
             </p>
           )}

@@ -15,7 +15,7 @@ export class NotConfigured extends Error {}
 
 /** A store photo through Hanger's image relay, or undefined where there is no server. */
 export function relayed(url: string): string | undefined {
-  if (IS_ARTIFACT || !/^https:\/\//.test(url) || url.startsWith('https://images.unsplash.com/')) return undefined;
+  if (IS_ARTIFACT || !/^https:\/\//.test(url)) return undefined;
   return `${API_BASE}/api/img?u=${encodeURIComponent(url)}`;
 }
 export { ConsentDeclined };

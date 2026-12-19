@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { BodyProfile, Item } from '../types';
 import { GarmentSvg } from '../components/GarmentArt';
 import { IS_ARTIFACT } from './platform';
+import { relayed } from './ai';
 import { cropToContent, cutOut } from './cutout';
 
 async function loadBase64(url: string): Promise<Uint8Array> {
@@ -279,11 +280,15 @@ export function garmentLayer(item: Item): Promise<Layer> {
   if (!p) {
     p = (async () => {
       if (item.image) {
-        try {
-          const cut = removeBackground(await loadImage(item.image));
-          if (cut) return { canvas: cut, fromPhoto: true };
-        } catch {
-          /* fall through to the illustration */
+        // Store photos often lack CORS headers, so a tainted canvas falls back to the image relay.
+        for (const src of [item.image, relayed(item.image)]) {
+          if (!src) continue;
+          try {
+            const cut = removeBackground(await loadImage(src));
+            if (cut) return { canvas: cut, fromPhoto: true };
+          } catch {
+            /* try the next source, then the illustration */
+          }
         }
       }
       return { canvas: await illustration(item), fromPhoto: false };
