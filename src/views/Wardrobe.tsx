@@ -10,7 +10,6 @@ import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
 import type { CloudStatus } from '../lib/cloud';
-import { TodayCard } from '../components/TodayCard';
 import { WardrobeStats } from '../components/WardrobeStats';
 import type { Place } from '../lib/weather';
 import { STARTER_WARDROBE } from '../lib/data';
@@ -61,7 +60,7 @@ function matches(text: string, q: string) {
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarter, onClear, cloud = 'off', wornToday, sampleNoticeHidden, onWear, onTryOn, onHideSample, onBulk, onAllBack, plannedToday, weatherPlace, onSetupWeather, onBackup, onRestore, restorePending, shopNudges = true, loggedToday, plannedTomorrow, onPlanTomorrow, onUndoWear }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, cloud = 'off', sampleNoticeHidden, onHideSample, onBulk, onAllBack, onBackup, onRestore, restorePending }: Props) {
   const away = wardrobe.filter((i) => i.away);
   const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
   const [q, setQ] = useState('');
@@ -120,8 +119,8 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
   if (!wardrobe.length) {
     return (
       <div className="empty-state">
-        <h2>Your closet is empty</h2>
-        <p>Add the clothes you own. Snap a photo or pick a type and color, and Hanger builds outfits from them and tells you which new pieces are worth buying.</p>
+        <h2>No clothes yet</h2>
+        <p>Add what you own. A photo is enough.</p>
         <div className="actions center">
           <button className="btn primary" onClick={onAdd}>
             <Icon name="plus" size={16} /> Add your first piece
@@ -141,23 +140,8 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
     <div>
       <PageHead
         title="Closet"
-        sub={
-          <>
-            {plural(wardrobe.length, 'piece')} that make <b>{plural(insights.outfits, 'great outfit')}</b>
-          </>
-        }
+        sub={`${plural(wardrobe.length, 'piece')} · ${plural(insights.outfits, 'outfit')}`}
       >
-        <button
-          className="btn ghost icon-only head-icon"
-          aria-label="Search your closet"
-          title="Search"
-          onClick={() => {
-            search.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            search.current?.focus({ preventScroll: true });
-          }}
-        >
-          <Icon name="search" size={17} />
-        </button>
         <FilePick className="btn ghost" accept="image/*" multiple onFiles={onBulk} title="Add several photos at once" label="Add photos">
           <Icon name="camera" size={16} /> <span className="hide-sm">Add photos</span>
         </FilePick>
@@ -168,74 +152,23 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onShopCategory, onLoadStarte
 
       {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
         <div className="sample-note">
-          <span>
-            This is a <b>sample closet</b> so you can try things out. Add your own clothes, or start with an empty wardrobe.
-          </span>
-          <span className="actions">
-            <button className="btn primary small" onClick={onAdd}>
-              <Icon name="plus" size={14} /> Add my clothes
-            </button>
-            <button className="btn ghost small" onClick={onClear}>
-              Start empty
-            </button>
-            <button className="btn ghost small icon-only" onClick={onHideSample} aria-label="Dismiss">
-              <Icon name="close" size={14} />
-            </button>
-          </span>
+          <span>Sample closet</span>
+          <button className="text-btn" onClick={onAdd}>
+            Add yours
+          </button>
+          <button className="text-btn" onClick={onClear}>
+            Start empty
+          </button>
+          <button className="icon-btn small" onClick={onHideSample} aria-label="Dismiss">
+            <Icon name="close" size={14} />
+          </button>
         </div>
       )}
 
-      <TodayCard
-        planned={plannedToday}
-        logged={loggedToday}
-        tomorrow={plannedTomorrow}
-        onPlanTomorrow={onPlanTomorrow}
-        onUndo={onUndoWear}
-        place={weatherPlace}
-        onSetupWeather={onSetupWeather}
-        wardrobe={wardrobe.filter((i) => !i.away)}
-        wornToday={wornToday}
-        onWear={onWear}
-        onTryOn={onTryOn}
-        onOpen={onOpen}
-      />
-
-      {(insights.mvp || insights.gaps.length > 0 || insights.idle.length > 0) && (
-        <section className="insights">
-          {insights.mvp && (
-            <button className="insight mvp" onClick={() => onOpen(insights.mvp!)}>
-              <ItemArt item={insights.mvp} className="mini" />
-              <span>
-                <b>{insights.mvp.name}</b> is your most versatile piece. It’s in {plural(insights.mvpUses, 'outfit')}.
-              </span>
-            </button>
-          )}
-          {insights.idle.length > 0 && (
-            <div className="insight idle">
-              <span>You haven’t worn these in over a month:</span>
-              <span className="idle-row">
-                {insights.idle.map((i) => (
-                  <button key={i.id} onClick={() => onOpen(i)} title={i.name} aria-label={i.name}>
-                    <ItemArt item={i} className="mini" />
-                  </button>
-                ))}
-              </span>
-            </div>
-          )}
-          {insights.gaps.slice(0, 2).map((g) => (
-            <button key={g.text} className="insight gap" onClick={() => (shopNudges ? onShopCategory(g.c) : onAdd())}>
-              <span>{g.text}</span>
-              <span className="go">
-                {shopNudges ? `See ${CATEGORY_LABEL[g.c].toLowerCase()} ideas` : `Add ${CATEGORY_LABEL[g.c].toLowerCase()} you own`} <Icon name="arrowRight" size={15} />
-              </span>
-            </button>
-          ))}
-        </section>
-      )}
 
       <div className="stats-toggle">
         <button className="link" onClick={() => setShowStats(!showStats)} aria-expanded={showStats}>
-          {showStats ? 'Hide wardrobe stats' : 'Show wardrobe stats'}
+          {showStats ? 'Hide stats' : 'Stats'}
         </button>
       </div>
       {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}

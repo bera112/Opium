@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Category, Item, Shape } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
-import { matchStats, plural, type MatchStats } from '../lib/outfits';
+import { matchStats, type MatchStats } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
@@ -22,6 +22,8 @@ interface Props {
   setView: (v: 'catalog' | 'live') => void;
   liveNew: number;
   live: ReactNode;
+  /** Item ids in the recommender's order (best first). */
+  rank?: string[];
 }
 
 type Sort = 'match' | 'value' | 'low' | 'high';
@@ -36,7 +38,7 @@ export function perOutfit(i: Item, outfits: number): string | undefined {
   return money(Math.round(v / outfits), i.id.startsWith('shop-') ? displayCurrency() : (i.currency ?? 'USD'));
 }
 
-export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onAddFind, onToggleWish, view, setView, liveNew, live }: Props) {
+export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onAddFind, onToggleWish, view, setView, liveNew, live, rank }: Props) {
   const [sort, setSort] = useState<Sort>('match');
   const [onlyWish, setOnlyWish] = useState(false);
   const [q, setQ] = useState('');
@@ -63,6 +65,8 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
   const ownedShapes = useMemo(() => new Set(wardrobe.map((i) => i.shape)), [wardrobe]);
   const familiar = (i: Item) => !ONE_FAMILY.has(i.shape) || [...ONE_FAMILY].some((s) => ownedShapes.has(s));
 
+  const rankOf = useMemo(() => new Map((rank ?? []).map((id, n) => [id, n])), [rank]);
+
   const shown = items
     .filter((i) => category === 'all' || i.category === category)
     .filter((i) => !onlyWish || wished.has(i.id))
@@ -74,6 +78,11 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
       const sb = stats.get(b.id)!;
       const cost = (i: Item, s: MatchStats) => (s.outfits ? (priceValue(i) ?? 0) / s.outfits : Infinity);
       if (sort === 'value') return cost(a, sa) - cost(b, sb);
+      if (rank?.length) {
+        const ra = rankOf.get(a.id) ?? Infinity;
+        const rb = rankOf.get(b.id) ?? Infinity;
+        if (ra !== rb) return ra - rb;
+      }
       // Accessories go with almost anything, so let core pieces lead the ranking.
       // Ties (common in small closets) go to the better value.
       const w = (i: Item) => (i.category === 'accessory' ? 0.85 : 1) * (familiar(i) ? 1 : 0.6);
@@ -81,13 +90,12 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
     });
 
   const wishTotal = total(wishlist.filter((w) => !owned.has(w.id)));
-  const topPick = sort === 'match' && !onlyWish && !q ? shown[0] : undefined;
 
   return (
     <div>
       <PageHead
         title="Shop"
-        sub={view === 'live' ? 'New pieces from around the web, picked for your style.' : 'Ideas to shop for, ranked by how well each one works with what you own.'}
+        sub={view === 'live' ? 'New from stores, picked for you.' : 'Ranked for you and your closet.'}
       >
         <button className="btn primary" onClick={onAddFind}>
           <Icon name="plus" size={16} /> Add from a store
@@ -128,7 +136,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
           <input type="search" placeholder="Search ideas" aria-label="Search ideas" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
-          <option value="match">Best for my wardrobe</option>
+          <option value="match">For you</option>
           <option value="value">Best value per outfit</option>
           <option value="low">Price: low to high</option>
           <option value="high">Price: high to low</option>
@@ -140,9 +148,9 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
         {shown.map((i) => {
           const s = stats.get(i.id)!;
           return (
-            <div key={i.id} className={`item-card shop-card ${i === topPick ? 'top-pick' : ''}`}>
+            <div key={i.id} className="item-card shop-card">
               <button className="card-hit" onClick={() => onOpen(i)} aria-label={`Open ${i.name}`} />
-              {i === topPick && <span className="ribbon">Best match</span>}
+
               <button
                 className={`heart-btn ${wished.has(i.id) ? 'on' : ''}`}
                 onClick={() => onToggleWish(i)}
@@ -154,13 +162,8 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               <ItemArt item={i} />
               <span className="name">{i.name}</span>
               <span className="sub">
-                {i.store ?? (i.price != null ? 'Typical price' : '')}
-                {i.price != null && <b> {i.store ? '· ' : ''}{i.store ? price(i) : `~${price(i)}`}</b>}
+                {[i.store, i.price != null ? (i.store ? price(i) : `~${price(i)}`) : undefined, s.outfits ? `+${s.outfits} outfits` : undefined].filter(Boolean).join(' · ')}
               </span>
-              <span className={`match ${!s.outfits ? 'lo' : s.rel >= 0.8 ? 'hi' : s.rel >= 0.45 ? 'mid' : 'lo'}`}>
-                {s.outfits ? `Adds ${plural(s.outfits, 'outfit')}` : 'Nothing to wear it with yet'}
-              </span>
-              {perOutfit(i, s.outfits) && <span className="value-line">~{perOutfit(i, s.outfits)} per outfit</span>}
             </div>
           );
         })}

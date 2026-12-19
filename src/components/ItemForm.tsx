@@ -5,7 +5,6 @@ import { PALETTE, colorName } from '../lib/colors';
 import { processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
-import { Icon } from './Icon';
 import { ConsentDeclined, describeGarment, NotConfigured } from '../lib/ai';
 import { sameKind, similarOwned } from '../lib/outfits';
 import { FilePick } from './FilePick';
@@ -135,12 +134,12 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
           )}
           {reading === 'busy' && (
             <p className="autofill busy">
-              <Icon name="sparkle" size={14} /> Reading the photo…
+              Reading the photo…
             </p>
           )}
           {reading === 'done' && (
             <p className="autofill">
-              <Icon name="sparkle" size={14} /> Filled in from the photo. Check it over.
+              Filled in from the photo. Check it over.
             </p>
           )}
           {reading === 'failed' && <p className="autofill muted">Couldn’t read that one. Fill it in below.</p>}

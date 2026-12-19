@@ -120,7 +120,7 @@ export function Stylist(p: Props) {
             )}
           </div>
           <button className="btn primary" onClick={analyze} disabled={busy}>
-            <Icon name="sparkle" size={16} />
+            
             {busy ? 'Studying your style…' : profile.source === 'ai' ? 'Analyze again' : 'Find my style'}
           </button>
           {!p.aiAvailable && !error && <p className="muted tiny">{IS_ARTIFACT ? 'Claude isn’t available in this view. Your style profile is worked out on your device.' : 'The AI stylist isn’t available in this version yet. Your style profile is worked out on your device.'}</p>}

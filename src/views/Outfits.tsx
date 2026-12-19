@@ -30,11 +30,11 @@ interface Props {
 export type OutfitsView = 'mix' | 'ideas' | 'saved' | 'planner' | 'pack';
 
 const SUBS: Record<OutfitsView, string> = {
-  mix: 'Swipe a row to change that piece. Tap Keep to hold a piece while you shuffle the rest. The number is a match score out of 100.',
-  ideas: 'Outfits made from your clothes. The number is a match score out of 100 for color, style and season.',
-  saved: 'Outfits you saved. Give them names so they’re easy to find.',
-  planner: 'Plan the days ahead and see what you wore.',
-  pack: 'The fewest pieces that give you a different outfit every day of your trip.',
+  mix: 'Swipe a row to change it. Keep holds a piece.',
+  ideas: 'Made from your clothes.',
+  saved: '',
+  planner: '',
+  pack: 'The fewest pieces for every day of your trip.',
 };
 
 
@@ -80,7 +80,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
           </button>
         ))}
       </div>
-      <p className="view-hint">{SUBS[view]}</p>
+      {SUBS[view] && <p className="view-hint">{SUBS[view]}</p>}
 
       {view === 'pack' ? (
         pack

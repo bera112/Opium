@@ -281,7 +281,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody }:
           )}
           {mode === 'photo' && body.photo && (
             <button className="btn primary small" onClick={runAi} disabled={ai.state === 'busy' || !aiAvailable} title={aiAvailable ? '' : 'Not available in this version'}>
-              <Icon name="sparkle" size={15} />
+              
               {ai.state === 'busy' ? 'Rendering, about 30s' : 'Photoreal AI try-on'}
             </button>
           )}

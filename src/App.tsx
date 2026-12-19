@@ -16,7 +16,8 @@ import { AddSheet } from './components/AddSheet';
 import type { OutfitsView } from './views/Outfits';
 import { Stylist } from './views/Stylist';
 import { Ask } from './views/Ask';
-import type { AssistantAction, AssistantContext } from './lib/assistant';
+import { TodayCard } from './components/TodayCard';
+import { shopPicks, type AssistantAction, type AssistantContext } from './lib/assistant';
 import { configureShop } from './lib/buy';
 import { dataUrlToBlob } from './lib/platform';
 import { TryOn } from './components/TryOn';
@@ -40,7 +41,7 @@ type Tab = 'ask' | 'wardrobe' | 'stylist' | 'shop' | 'outfits';
 type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | { kind: 'add' } | { kind: 'lens' } | null;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'ask', label: 'Stylist', icon: 'sparkle' },
+  { id: 'ask', label: 'Ask', icon: 'chat' },
   { id: 'wardrobe', label: 'Closet', icon: 'hanger' },
   { id: 'outfits', label: 'Outfits', icon: 'layers' },
   { id: 'shop', label: 'Shop', icon: 'bag' },
@@ -75,7 +76,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     const root = document.documentElement;
-    const theme = state.theme ?? 'system';
+    const theme = state.theme ?? 'dark';
     // In the artifact the viewer sets the theme unless the person picked one here.
     if (theme !== 'system') root.setAttribute('data-theme', theme);
     else if (!IS_ARTIFACT) root.removeAttribute('data-theme');
@@ -250,6 +251,7 @@ export default function App() {
     }),
     [state.wardrobe, shopPool, state.wishlist, state.outfits, state.signals, state.plans, state.wearLog, state.style, find, caps.finds, state.findsSettings.maxPrice],
   );
+  const shopRank = useMemo(() => (tab === 'shop' ? shopPicks(assistantCtx, 80).map((p) => p.item.id) : undefined), [tab, assistantCtx]);
   const runAction = async (a: AssistantAction, photo?: string): Promise<Item[] | void> => {
     const items = (ids: string[]) => ids.map((id) => lookup.get(id)).filter((i): i is Item => !!i);
     switch (a.type) {
@@ -337,6 +339,26 @@ export default function App() {
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
             onToggleWish={toggleWish}
             onAction={runAction}
+            today={
+              <TodayCard
+                planned={(state.plans?.[today] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
+                logged={loggedToday}
+                onUndo={
+                  loggedToday.length
+                    ? () => {
+                        dispatch({ type: 'wearItems', ids: [], day: today, outfit: true });
+                        flash('Today’s log removed');
+                      }
+                    : undefined
+                }
+                place={state.weatherPlace}
+                wardrobe={available}
+                wornToday={state.wornToday}
+                onWear={wearToday}
+                onTryOn={tryOn}
+                onOpen={open}
+              />
+            }
           />
         )}
         {tab === 'wardrobe' && (
@@ -452,6 +474,7 @@ export default function App() {
             view={shopView}
             setView={setShopView}
             liveNew={liveNew}
+            rank={shopRank}
             live={
               <LiveFinds
                 finds={state.finds.filter((f) => !owned.has(f.id))}

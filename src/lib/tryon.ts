@@ -127,8 +127,8 @@ export function drawAvatar(profile: BodyProfile): { canvas: HTMLCanvasElement; b
 
   // Backdrop: a soft studio sweep that matches the app theme.
   const bg = g.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.5, H * 0.75);
-  bg.addColorStop(0, dark ? '#3a342e' : '#faf7f2');
-  bg.addColorStop(1, dark ? '#211d1a' : '#e7dfd3');
+  bg.addColorStop(0, dark ? '#1d1d1d' : '#faf7f2');
+  bg.addColorStop(1, dark ? '#0b0b0b' : '#e7dfd3');
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
   const floor = g.createRadialGradient(W / 2, 905, 10, W / 2, 905, 150);
@@ -263,7 +263,24 @@ function removeBackground(img: HTMLImageElement): HTMLCanvasElement | null {
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
   c.getContext('2d', { willReadFrequently: true })!.drawImage(img, 0, 0, c.width, c.height);
-  return cutOut(c);
+  const cut = cutOut(c);
+  return cut && defringe(cut);
+}
+
+/** Drops the pale halo a cut-out keeps from its white studio background (shows up on dark stages). */
+function defringe(c: HTMLCanvasElement): HTMLCanvasElement {
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  const d = ctx.getImageData(0, 0, c.width, c.height);
+  const px = d.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const a = px[i + 3];
+    if (a === 0 || a === 255) continue;
+    const light = (px[i] + px[i + 1] + px[i + 2]) / 3;
+    if (a < 110) px[i + 3] = 0;
+    else if (light > 205) px[i + 3] = Math.round(a * 0.35);
+  }
+  ctx.putImageData(d, 0, 0);
+  return c;
 }
 
 async function illustration(item: Item): Promise<HTMLCanvasElement> {

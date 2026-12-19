@@ -157,7 +157,7 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
                 </label>
                 {r.status === 'reading' && (
                   <span className="bulk-status">
-                    <Icon name="sparkle" size={13} /> Reading
+                    Reading
                   </span>
                 )}
                 {r.status === 'failed' && <span className="bulk-status muted">Fill in by hand</span>}

@@ -3,7 +3,6 @@ import { findPlace, weatherAvailable, type Place } from '../lib/weather';
 import type { State } from '../lib/store';
 import { IS_ARTIFACT } from '../lib/platform';
 import { IS_NATIVE } from '../lib/native';
-import { Icon } from './Icon';
 import { GarmentSvg } from './GarmentArt';
 import { CURRENCIES, localCurrency } from '../lib/money';
 
@@ -26,10 +25,7 @@ const SUPPORT_URL = './support.html';
 export function ConsentDialog({ onChoose }: { onChoose: (ok: boolean) => void }) {
   return (
     <div className="consent">
-      <span className="consent-mark">
-        <Icon name="sparkle" size={22} />
-      </span>
-      <h2>Use Hanger’s AI features?</h2>
+      <h2>Allow AI features?</h2>
       <p>To style you, read photos of your clothes, find new pieces and render try-ons, Hanger sends some of your data to AI services:</p>
       <ul>
         <li>
@@ -142,7 +138,7 @@ interface SettingsProps {
 
 export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges }: SettingsProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const theme = state.theme ?? 'system';
+  const theme = state.theme ?? 'dark';
   return (
     <div className="settings">
       <h2>Settings</h2>
@@ -150,7 +146,7 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
       <section>
         <h3>Appearance</h3>
         <div className="seg">
-          {(['system', 'light', 'dark'] as const).map((t) => (
+          {(['dark', 'light', 'system'] as const).map((t) => (
             <button key={t} className={theme === t ? 'on' : ''} aria-pressed={theme === t} onClick={() => onTheme(t)}>
               {t === 'system' ? 'Automatic' : t === 'light' ? 'Light' : 'Dark'}
             </button>

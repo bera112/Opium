@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'app.hanger.wardrobe',
   appName: 'Hanger',
   webDir: 'dist',
-  backgroundColor: '#f5f2ed',
+  backgroundColor: '#000000',
   ios: {
     contentInset: 'never',
     scheme: 'Hanger',
@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
     allowsLinkPreview: false,
   },
   plugins: {
-    SplashScreen: { launchShowDuration: 600, launchAutoHide: true, backgroundColor: '#f5f2ed', showSpinner: false },
+    SplashScreen: { launchShowDuration: 600, launchAutoHide: true, backgroundColor: '#000000', showSpinner: false },
     LocalNotifications: { presentationOptions: ['banner', 'sound'] },
   },
 };

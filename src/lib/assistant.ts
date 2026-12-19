@@ -58,15 +58,14 @@ export interface AssistantContext {
 export const ASSISTANT_RULES = `You are Hanger, a personal AI stylist that lives in someone's clothing app. You can see their whole closet, what they wore lately, what they plan to wear, what they save, and a ranked list of pieces to buy that Hanger's recommender picked for their taste.
 
 How to answer:
-- Be warm, sharp and brief: 1-4 short sentences. Name their actual pieces. No emojis.
+- Be plain and brief: one or two short sentences, like a good tailor. No greetings, compliments, filler or emojis. Name their actual pieces.
 - When they ask what to wear, give complete outfits using only closet ids: a top and bottom (or a dress or jumpsuit), shoes, and optionally outerwear and one accessory. Never two pieces of one category. Skip pieces marked away (in the wash). Prefer pieces they haven't worn in a while and that suit the season.
 - When buying is relevant, recommend from the "shop" list by id, using its "why" when it fits. Never invent shop ids. At most 3.
 - If they send a photo: say what the piece is, how it would work with their closet, and suggest outfits with it. If it is something they want to buy, add a "search" action to find it in stores. If it looks like their own piece, add an "addToCloset" action.
 - Offer useful next steps as actions (buttons the person taps): "tryOn" (itemIds), "wear" (log as worn today, itemIds), "plan" (day YYYY-MM-DD, itemIds), "search" (query, words to search stores for${''}), "addToCloset", "go" (to: closet, outfits, shop, planner, pack, style or finds). Give each a short label like "Try it on" or "Plan for Friday". 0-3 actions.
-- Add 2-3 short followUps: natural next questions they might tap.
 
 Reply with only one JSON object:
-{"reply": "...", "outfits": [{"title": "short", "itemIds": ["closet ids"]}], "picks": [{"itemId": "shop id", "reason": "one sentence"}], "actions": [{"type": "tryOn|wear|plan|search|addToCloset|go", "label": "...", "itemIds": [], "day": "", "query": "", "to": ""}], "followUps": ["..."]}
+{"reply": "...", "outfits": [{"title": "short", "itemIds": ["closet ids"]}], "picks": [{"itemId": "shop id", "reason": "one sentence"}], "actions": [{"type": "tryOn|wear|plan|search|addToCloset|go", "label": "...", "itemIds": [], "day": "", "query": "", "to": ""}], "followUps": []}
 Use empty arrays when there is nothing to show.`;
 
 const daysAgo = (t?: number) => (t ? Math.round((Date.now() - t) / 86400000) : undefined);
@@ -224,14 +223,13 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (photo) {
     return {
       ...base,
-      content: 'Nice photo. I can’t look at photos without my AI connection, but I can add it to your closet and style it from there.',
+      content: 'Photos need the AI connection. You can still add it to your closet.',
       actions: [{ type: 'addToCloset', label: 'Add to my closet' }, ...(ctx.canSearch ? [{ type: 'search' as const, label: 'Find it in stores', query: question || 'this piece' }] : [])],
-      followUps: ['What should I wear today?', 'What should I buy next?'],
     };
   }
 
   if (/pack|trip|travel|holiday|vacation/.test(q)) {
-    return { ...base, content: 'Let’s pack light: tell the packing planner how many days and what you’ll be doing, and it’ll pick a capsule from your closet.', actions: [{ type: 'go', label: 'Open the packing planner', to: 'pack' }], followUps: ['Plan my week', 'What should I wear today?'] };
+    return { ...base, content: 'The packing planner picks a small capsule for your trip.', actions: [{ type: 'go', label: 'Open the packing planner', to: 'pack' }], followUps: ['Plan my week', 'What should I wear today?'] };
   }
 
   if (/week|plan/.test(q) && !/wear.*today/.test(q)) {
@@ -243,10 +241,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     });
     return {
       ...base,
-      content: looks.length ? `Here’s a week from your closet, with nothing repeated two days running. Tap a look to plan it.` : 'Add a few tops, bottoms and shoes and I’ll plan your week.',
+      content: looks.length ? `Three days to start. No repeats.` : 'Add tops, bottoms and shoes first.',
       outfits: looks.map((o, n) => ({ title: new Date(days[n]).toLocaleDateString('en-US', { weekday: 'long' }), itemIds: o.items.map((i) => i.id) })).slice(0, 3),
       actions: looks.slice(0, 3).map((o, n) => ({ type: 'plan' as const, label: `Plan ${new Date(days[n]).toLocaleDateString('en-US', { weekday: 'short' })}`, day: days[n], itemIds: o.items.map((i) => i.id) })),
-      followUps: ['What should I buy next?', 'What haven’t I worn in a while?'],
     };
   }
 
@@ -255,11 +252,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     return {
       ...base,
       content: picks.length
-        ? `Based on what you wear and save, these would add the most. The ${picks[0].item.name.toLowerCase()} alone would add ${picks[0].outfits} new outfits.`
-        : 'You’re in good shape: nothing in the shop beats what you already own right now.',
+        ? `These add the most to what you own.`
+        : 'Nothing here beats what you already own.',
       picks: picks.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
       actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: picks[0] ? `${colorName(picks[0].item.color)} ${SHAPES[picks[0].item.shape].label}` : 'wardrobe basics' }] : [{ type: 'go', label: 'See all ideas', to: 'shop' }],
-      followUps: ['What should I wear today?', 'Plan my week'],
     };
   }
 
@@ -268,10 +264,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     const look = old ? generateOutfits(pool, { lock: [old], limit: 1 })[0] : undefined;
     return {
       ...base,
-      content: old ? `Your ${old.name.toLowerCase()} hasn’t had much love. Here’s an easy way to wear it.` : 'Add some clothes first.',
+      content: old ? `Your ${old.name.toLowerCase()} hasn’t been worn in a while.` : 'Add some clothes first.',
       outfits: look ? [{ title: `Bring back the ${old!.name.toLowerCase()}`, itemIds: look.items.map((i) => i.id) }] : [],
       actions: look ? [{ type: 'tryOn', label: 'Try it on', itemIds: look.items.map((i) => i.id) }] : [],
-      followUps: ['What should I buy next?', 'Plan my week'],
     };
   }
 
@@ -284,19 +279,17 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     return {
       ...base,
       content: fallback.length
-        ? `${occasion ? `For something ${occasion === 'smart' ? 'smart' : occasion}` : 'For today'}, I’d go with the first one: ${fallback[0].reasons[0]?.toLowerCase() ?? 'it all works together'}.`
-        : 'I need a few more pieces (a top, a bottom and shoes) to put a look together.',
+        ? `${fallback[0].reasons[0] ?? 'This works together'}.`
+        : 'Add a top, a bottom and shoes first.',
       outfits: fallback.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
       actions: first.length
         ? [{ type: 'tryOn', label: 'Try it on', itemIds: first }, day ? { type: 'plan', label: 'Plan it', day, itemIds: first } : { type: 'wear', label: 'Wearing it today', itemIds: first }]
         : [{ type: 'go', label: 'Add clothes', to: 'closet' }],
-      followUps: ['Something smarter', 'What should I buy to go with it?', 'Plan my week'],
     };
   }
 
   return {
     ...base,
-    content: 'I can dress you from your closet, plan your week, tell you what to buy next, try things on you, and pack for trips. What do you need?',
-    followUps: ['What should I wear today?', 'What should I buy next?', 'Plan my week'],
+    content: 'Try: what to wear, plan my week, what to buy, or pack for a trip.',
   };
 }
