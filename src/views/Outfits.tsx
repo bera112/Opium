@@ -32,7 +32,7 @@ interface Props {
 export type OutfitsView = 'mix' | 'ideas' | 'saved' | 'planner' | 'pack';
 
 const SUBS: Record<OutfitsView, string> = {
-  mix: 'Swipe a row to change it. Keep holds a piece.',
+  mix: '',
   ideas: 'Made from your clothes.',
   saved: '',
   planner: '',
@@ -69,24 +69,40 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
         )}
       </PageHead>
 
-      <div className="seg shop-seg scroll-seg" role="tablist">
+      <div className="seg shop-seg" role="tablist">
         {(
           [
-            ['mix', 'Mix & match'],
-            ['ideas', 'Ideas'],
-            ['saved', 'Saved'],
-            ['planner', 'Planner'],
-            ['pack', 'Pack'],
-          ] as [OutfitsView, string][]
-        ).map(([v, label]) => (
-          <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
+            ['mix', 'Make', ['mix', 'ideas']],
+            ['saved', 'Saved', ['saved']],
+            ['planner', 'Plan', ['planner', 'pack']],
+          ] as [OutfitsView, string, OutfitsView[]][]
+        ).map(([v, label, group]) => (
+          <button key={v} role="tab" aria-selected={group.includes(view)} className={group.includes(view) ? 'on' : ''} onClick={() => !group.includes(view) && setView(v)}>
             {label}
             {v === 'saved' && savedCount > 0 && <span className="seg-n">{savedCount}</span>}
           </button>
         ))}
       </div>
       <div key={view} className="view-fade">
-      {SUBS[view] && <p className="view-hint">{SUBS[view]}</p>}
+      {(view === 'mix' || view === 'ideas') && canDress && (
+        <p className="view-hint">
+          {view === 'mix' ? 'Swipe a row to change it.' : SUBS.ideas}{' '}
+          <button className="inline-link" onClick={() => setView(view === 'mix' ? 'ideas' : 'mix')}>
+            {view === 'mix' ? 'See ideas' : 'Build your own'}
+          </button>
+        </p>
+      )}
+      {(view === 'planner' || view === 'pack') && (
+        <div className="sub-switch" role="group" aria-label="Plan">
+          <button className={`inline-link ${view === 'planner' ? 'on' : ''}`} aria-pressed={view === 'planner'} onClick={() => setView('planner')}>
+            This week
+          </button>
+          <button className={`inline-link ${view === 'pack' ? 'on' : ''}`} aria-pressed={view === 'pack'} onClick={() => setView('pack')}>
+            A trip
+          </button>
+        </div>
+      )}
+      {view === 'pack' && <p className="view-hint">{SUBS.pack}</p>}
 
       {!canDress && (view === 'mix' || view === 'ideas') ? (
         <div className="empty-state next-step">

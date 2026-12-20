@@ -1,3 +1,4 @@
+import { FilePick } from './FilePick';
 import { useState } from 'react';
 import { findPlace, weatherAvailable, type Place } from '../lib/weather';
 import type { State } from '../lib/store';
@@ -134,6 +135,8 @@ interface SettingsProps {
   onBackup: () => void;
   onDeleteAll: () => void;
   onShowWelcome: () => void;
+  onRestore: (file: File) => void;
+  restorePending?: { count: number; confirm: () => void; cancel: () => void };
   /** Where the wardrobe is actually saved right now. */
   cloud?: string;
 }
@@ -144,7 +147,7 @@ export function storageText(cloud?: string): string {
   return IS_NATIVE ? 'Your wardrobe and photos are stored only on this device. Back them up to move to a new phone.' : 'Your wardrobe is saved on this device, in this browser. Back it up to move it.';
 }
 
-export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges, cloud }: SettingsProps) {
+export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges, cloud, onRestore, restorePending }: SettingsProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const theme = state.theme ?? 'dark';
   return (
@@ -202,10 +205,24 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         <p className="muted tiny">
           {storageText(cloud)}
         </p>
+        {restorePending && (
+          <p className="restore-ask">
+            Replace your wardrobe with the backup ({restorePending.count} pieces)?{' '}
+            <button className="link" onClick={restorePending.confirm}>
+              Yes, restore it
+            </button>{' '}
+            <button className="link muted-link" onClick={restorePending.cancel}>
+              Cancel
+            </button>
+          </p>
+        )}
         <div className="actions">
           <button className="btn ghost small" onClick={onBackup}>
             Back up to a file
           </button>
+          <FilePick className="btn ghost small" accept="application/json,.json" onFiles={(f) => onRestore(f[0])}>
+            Restore a backup
+          </FilePick>
           {confirmDelete ? (
             <button className="btn primary small danger-solid" onClick={() => (setConfirmDelete(false), onDeleteAll())}>
               Tap again to delete everything

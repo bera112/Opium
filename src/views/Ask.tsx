@@ -128,7 +128,7 @@ export function Ask(p: Props) {
     nudges ? 'What should I buy next?' : 'What am I not wearing?',
     ...(favourite ? [`New ways to wear my ${favourite.name.toLowerCase()}`] : []),
     'Pack for a weekend away',
-  ];
+  ].slice(0, 3);
 
   async function send(q: string) {
     const question = q.trim() || (photo ? 'Find this, or something like it, and tell me how I’d wear it with my clothes.' : '');
@@ -260,7 +260,6 @@ export function Ask(p: Props) {
           )}
 
           <div className="ask-examples">
-            <h2>Try an example</h2>
             <ul className="ask-suggest">
               {starters.map((q) => (
                 <li key={q}>
@@ -270,12 +269,6 @@ export function Ask(p: Props) {
                   </button>
                 </li>
               ))}
-              <li>
-                <FilePick accept="image/*" onFiles={pick}>
-                  <span>{nudges ? 'Shop from a screenshot' : 'Ask about a photo'}</span>
-                  <Icon name="camera" size={18} />
-                </FilePick>
-              </li>
             </ul>
           </div>
         </section>

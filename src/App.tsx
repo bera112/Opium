@@ -385,6 +385,29 @@ export default function App() {
     },
   });
 
+  const onRestore = async (file: File) => {
+              try {
+                setRestoring(await readBackup(file));
+              } catch (e) {
+                flash((e as Error).message);
+              }
+            };
+  const restorePending =
+              restoring
+                ? {
+                    count: restoring.wardrobe.length,
+                    confirm: () => {
+                      const before = state;
+                      dispatch({ type: 'replace', state: restoring });
+                      setRestoring(null);
+                      flash('Wardrobe restored', () => {
+                        dispatch({ type: 'replace', state: before });
+                        setToast(null);
+                      });
+                    },
+                    cancel: () => setRestoring(null),
+                  }
+                : undefined;
   const aiBusy = useAiBusy();
   const [launching, setLaunching] = useState(true);
   useGlide();
@@ -518,30 +541,6 @@ export default function App() {
                 flash((e as Error).message);
               }
             }}
-            onRestore={async (file) => {
-              try {
-                setRestoring(await readBackup(file));
-              } catch (e) {
-                flash((e as Error).message);
-              }
-            }}
-            restorePending={
-              restoring
-                ? {
-                    count: restoring.wardrobe.length,
-                    confirm: () => {
-                      const before = state;
-                      dispatch({ type: 'replace', state: restoring });
-                      setRestoring(null);
-                      flash('Wardrobe restored', () => {
-                        dispatch({ type: 'replace', state: before });
-                        setToast(null);
-                      });
-                    },
-                    cancel: () => setRestoring(null),
-                  }
-                : undefined
-            }
           />
         )}
         {tab === 'stylist' && (
@@ -866,6 +865,8 @@ export default function App() {
               flash('All your data was deleted');
             }}
             onShowWelcome={() => (close(), setWelcome(true))}
+            onRestore={onRestore}
+            restorePending={restorePending}
           />
         </Modal>
       )}

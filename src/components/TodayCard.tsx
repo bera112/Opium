@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Item } from '../types';
-import { currentSeason, dayKey, scoreOutfit, sortBySlot, todaysOutfit } from '../lib/outfits';
+import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
 import { dressFor, temp, todaysWeather, weatherAvailable, type Place, type Weather } from '../lib/weather';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
@@ -56,7 +56,6 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
         : suggested?.items;
   if (!items?.length) return null;
   const title = logged ? 'Wearing today' : usePlan ? 'Planned for today' : 'Today';
-  const score = Math.round(scoreOutfit(items, dress?.season ?? currentSeason()).score * 100);
 
   return (
     <section className="today">
@@ -65,11 +64,15 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
         <span className="muted">
           {DATE.format(new Date())}
           {weather && ` · ${temp(weather.high)} ${weather.label.toLowerCase()}`}
-          <span className="today-score" title="How well these pieces go together">
-            {' · '}
-            {score}% match
-          </span>
         </span>
+        {!logged && (
+          <button className="icon-btn today-next" aria-label="Show another outfit" title="Another" onClick={() => {
+              setPinned(null);
+              setOffset(offset + 1);
+            }}>
+            <Icon name="shuffle" size={16} />
+          </button>
+        )}
       </div>
       <div className="today-pieces">
         {items.map((i) => (
@@ -101,12 +104,6 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
             </button>
             <button className="pill" onClick={() => onTryOn(items)}>
               Style it
-            </button>
-            <button className="pill" onClick={() => {
-                setPinned(null);
-                setOffset(offset + 1);
-              }}>
-              Another
             </button>
           </>
         )}

@@ -5,6 +5,7 @@ import { currentSeason, generateOutfits, outfitKey, scoreLabel, scoreOutfit, sor
 import { shareOutfit } from '../lib/share';
 import { tap } from '../lib/native';
 import { ItemArt } from './GarmentArt';
+import { More } from './More';
 import { Icon } from './Icon';
 
 interface Props {
@@ -138,13 +139,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
                   aria-label={`Keep this ${r.label.toLowerCase()} when shuffling`}
                   title="Keep this piece when you shuffle"
                 >
-                  {locked.has(r.id) ? (
-                    <>
-                      <Icon name="check" size={12} /> Kept
-                    </>
-                  ) : (
-                    'Keep'
-                  )}
+                  <Icon name={locked.has(r.id) ? 'lock' : 'unlock'} size={14} />
                 </button>
               </div>
               <div
@@ -188,28 +183,21 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
             {complete && <small>{reasons[0]}</small>}
           </span>
         </div>
-        {complete && (
-          <ul className="reasons">
-            {reasons.slice(0, 3).map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        )}
         <div className="actions">
           <button className="btn primary" onClick={() => shuffle()}>
             <Icon name="shuffle" size={16} /> Shuffle
           </button>
-          <button className="btn ghost" disabled={!complete} onClick={() => onTryOn(items)}>
-            Style it
-          </button>
           <button className="btn ghost" disabled={!complete || savedKeys.has(outfitKey(items))} onClick={() => onSave(items, score, reasons, 'any')}>
             {savedKeys.has(outfitKey(items)) ? 'Saved' : 'Save'}
           </button>
-          <button className="btn ghost icon-only" disabled={!complete} onClick={() => shareOutfit(items, score)} aria-label="Save as image">
-            <Icon name="share" size={16} />
-          </button>
+          <More
+            label="More for this outfit"
+            items={[
+              { label: 'Style it', icon: 'person', run: () => onTryOn(items), disabled: !complete },
+              { label: 'Save as image', icon: 'share', run: () => shareOutfit(items, score), disabled: !complete },
+            ]}
+          />
         </div>
-        <p className="muted tiny">The score is out of 100: color, style and season working together.</p>
       </aside>
     </div>
   );

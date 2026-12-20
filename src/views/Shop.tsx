@@ -6,6 +6,7 @@ import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
 import { matchStats, type MatchStats } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
+import { More } from '../components/More';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
 
@@ -42,7 +43,7 @@ export function perOutfit(i: Item, outfits: number): string | undefined {
   return money(amount, i.id.startsWith('shop-') ? displayCurrency() : (i.currency ?? 'USD'));
 }
 
-export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onAddFind, onToggleWish, view, setView, liveNew, live, rank }: Props) {
+export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onToggleWish, view, setView, liveNew, live, rank }: Props) {
   const [sort, setSort] = useState<Sort>('match');
   const [onlyWish, setOnlyWish] = useState(false);
   const [q, setQ] = useState('');
@@ -103,9 +104,6 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
         title="Shop"
         sub={view === 'live' ? 'New from stores, picked for you' : 'Ranked for you and your closet'}
       >
-        <button className="btn primary head-btn" onClick={onAddFind} aria-label="Add from a store" title="Add from a store">
-          <Icon name="plus" size={17} /> <span className="hide-sm">Add from a store</span>
-        </button>
       </PageHead>
 
       <div className="seg shop-seg" role="tablist">
@@ -133,21 +131,24 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               {CATEGORY_LABEL[c]}
             </button>
           ))}
-          <button data-noglide className={`chip heart ${onlyWish ? 'on' : ''}`} aria-pressed={onlyWish} onClick={() => setOnlyWish(!onlyWish)}>
-            <Icon name="heart" size={14} filled={onlyWish} /> Wishlist {wished.size ? `${[...wished].filter((id) => !owned.has(id)).length}` : ''}
-            {onlyWish && wishTotal ? ` · ${wishTotal}` : ''}
-          </button>
         </div>
         <label className="search">
           <Icon name="search" size={16} />
           <input type="search" placeholder="Search ideas" aria-label="Search ideas" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
-          <option value="match">For you</option>
-          <option value="value">Best value per outfit</option>
-          <option value="low">Price: low to high</option>
-          <option value="high">Price: high to low</option>
-        </select>
+        <button className={`icon-btn filter-btn ${onlyWish ? 'active' : ''}`} aria-pressed={onlyWish} onClick={() => setOnlyWish(!onlyWish)} aria-label={onlyWish ? 'Showing your wishlist' : 'Show your wishlist'} title={onlyWish && wishTotal ? `Wishlist · ${wishTotal}` : 'Wishlist'}>
+          <Icon name="heart" size={17} filled={onlyWish} />
+        </button>
+        <More
+          label="Sort"
+          icon="sliders"
+          items={([
+            ['match', 'For you'],
+            ['value', 'Best value per outfit'],
+            ['low', 'Price: low to high'],
+            ['high', 'Price: high to low'],
+          ] as [Sort, string][]).map(([v, l]) => ({ label: l, icon: sort === v ? 'check' : undefined, run: () => setSort(v) }))}
+        />
       </div>
 
       {shown.length === 0 && <p className="empty">Nothing here yet.</p>}

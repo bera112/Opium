@@ -9,7 +9,6 @@ import { FilePick } from '../components/FilePick';
 import { SEASONS, type Season } from '../types';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
-import { storageText } from '../components/AppScreens';
 import { PageHead } from '../components/PageHead';
 import type { CloudStatus } from '../lib/cloud';
 import { WardrobeStats } from '../components/WardrobeStats';
@@ -35,7 +34,7 @@ interface Props {
   weatherPlace?: Place;
   onSetupWeather: () => void;
   onBackup: () => void;
-  onRestore: (file: File) => void;
+  onRestore?: (file: File) => void;
   restorePending?: { count: number; confirm: () => void; cancel: () => void };
   /** Off in "buy less" mode: gaps suggest adding what you own instead of shopping. */
   shopNudges?: boolean;
@@ -62,7 +61,7 @@ function matches(text: string, q: string) {
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, cloud = 'off', sampleNoticeHidden, onHideSample, onBulk, onAllBack, onBackup, onRestore, restorePending }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, sampleNoticeHidden, onBulk, onAllBack }: Props) {
   const away = wardrobe.filter((i) => i.away);
   const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
   const [q, setQ] = useState('');
@@ -71,7 +70,6 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
   const [sort, setSort] = useState<Sort>('recent');
   const [showFilters, setShowFilters] = useState(false);
   const search = useRef<HTMLInputElement>(null);
-  const [confirmClear, setConfirmClear] = useState(false);
   const [showStats, setShowStats] = useState(false);
   // One line of stats up front (Whering reviewers asked for stats to be easier to find).
   const glance = useMemo(() => {
@@ -174,27 +172,15 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
           </>
         }
       >
-        <FilePick className="btn ghost head-btn" accept="image/*" multiple onFiles={onBulk} title="Add several photos at once" label="Add photos">
-          <Icon name="camera" size={17} /> <span className="hide-sm">Add photos</span>
-        </FilePick>
-        <button className="btn primary head-btn" onClick={onAdd} aria-label="Add item" title="Add item">
-          <Icon name="plus" size={17} /> <span className="hide-sm">Add item</span>
-        </button>
       </PageHead>
 
       {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
-        <div className="sample-note quiet">
-          <span>Sample closet</span>
-          <button className="inline-link strong" onClick={onAdd}>
-            Add yours
+        <p className="sample-note quiet">
+          These are sample clothes.{' '}
+          <button className="inline-link strong" onClick={onClear}>
+            Start your own
           </button>
-          <button className="inline-link" onClick={onClear}>
-            Start empty
-          </button>
-          <button className="icon-btn tiny-x" onClick={onHideSample} aria-label="Dismiss">
-            <Icon name="close" size={13} />
-          </button>
-        </div>
+        </p>
       )}
 
 
@@ -290,47 +276,6 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
           </button>
         ))}
       </div>
-      <p className="footer-note">
-        {cloud === 'saving' ? 'Saving…' : cloud === 'loading' ? 'Loading your wardrobe…' : cloud === 'error' ? 'Couldn’t reach your saved wardrobe; changes stay on this device for now.' : storageText(cloud)}{' '}
-        {confirmClear ? (
-          <>
-            Remove every item, wishlist entry and saved outfit?{' '}
-            <button className="link" onClick={() => (setConfirmClear(false), onClear())}>
-              Yes, clear everything
-            </button>{' '}
-            <button className="link muted-link" onClick={() => setConfirmClear(false)}>
-              Cancel
-            </button>
-          </>
-        ) : (
-          <button className="link" onClick={() => setConfirmClear(true)}>
-            Clear everything
-          </button>
-        )}
-      </p>
-      <p className="footer-note backup">
-        {restorePending ? (
-          <>
-            Replace your wardrobe with the backup ({restorePending.count} pieces)?{' '}
-            <button className="link" onClick={restorePending.confirm}>
-              Yes, restore it
-            </button>{' '}
-            <button className="link muted-link" onClick={restorePending.cancel}>
-              Cancel
-            </button>
-          </>
-        ) : (
-          <>
-            <button className="link" onClick={onBackup}>
-              Back up to a file
-            </button>
-            {' · '}
-            <FilePick className="link" accept="application/json,.json" onFiles={(f) => onRestore(f[0])}>
-              Restore from a backup
-            </FilePick>
-          </>
-        )}
-      </p>
     </div>
   );
 }

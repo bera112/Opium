@@ -1575,3 +1575,19 @@ html.hidden-tab body::before { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .backdrop:has(> .modal.morph) { animation: none; }
 .flyer { position: fixed; z-index: 800; margin: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
+
+/* Calm pass: fewer controls per screen */
+.more { position: relative; display: inline-flex; }
+.more-menu { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 210px; background: var(--surface, var(--tile)); border: 1px solid var(--line, rgba(255,255,255,0.08)); border-radius: 16px; padding: 6px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); z-index: 40; display: grid; transform-origin: bottom right; animation: more-in 0.22s cubic-bezier(0.32, 1.2, 0.5, 1); }
+.toolbar .more-menu, .page-head .more-menu { bottom: auto; top: calc(100% + 8px); transform-origin: top right; }
+.more-menu button { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; font-size: 0.9333rem; text-align: left; padding: 11px 12px; border-radius: 10px; }
+.more-menu button:hover, .more-menu button:focus-visible { background: var(--tile-2, rgba(255,255,255,0.06)); }
+.more-menu button:disabled { opacity: 0.4; }
+@keyframes more-in { from { opacity: 0; transform: scale(0.9); } }
+.sub-switch { display: flex; gap: 18px; margin: 4px 2px 14px; }
+.sub-switch .inline-link { color: var(--muted); font-weight: 600; }
+.sub-switch .inline-link.on { color: var(--ink); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.today-top { display: flex; align-items: center; gap: 8px; }
+.today-top .today-next { margin-left: auto; width: 34px; height: 34px; }
+.mix-label .lock { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+p.sample-note { display: block; margin: 0 0 12px; }
