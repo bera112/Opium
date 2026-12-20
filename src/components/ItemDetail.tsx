@@ -180,15 +180,9 @@ export function ItemDetail(p: Props) {
                 <button className="btn ghost" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
                   Style it
                 </button>
-                {isWished ? (
-                  <button className="btn ghost" onClick={() => p.onUnwish(item.id)}>
-                    <Icon name="heart" filled size={16} /> On wishlist
-                  </button>
-                ) : (
-                  <button className="btn ghost" onClick={() => p.onWish(item)}>
-                    <Icon name="heart" size={16} /> Wishlist
-                  </button>
-                )}
+                <button className="btn ghost" aria-pressed={isWished} onClick={() => (isWished ? p.onUnwish(item.id) : p.onWish(item))}>
+                  <Icon name="heart" filled={isWished} size={16} /> {isWished ? 'On wishlist' : 'Wishlist'}
+                </button>
                 {commissionOn() && <p className="disclosure">Hanger may earn a commission when you buy through these links. Prices are the same for you.</p>}
                 <div className="more-row">
                   <button className="link" onClick={() => p.onBuy(item)}>

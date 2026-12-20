@@ -3,6 +3,7 @@ import { Orb } from './components/Orb';
 import { Launch } from './components/Launch';
 import { useAiBusy } from './lib/aiBusy';
 import { useGlide } from './lib/glide';
+import { useMicro } from './lib/micro';
 import { celebrate } from './lib/motion';
 import { NavBar, type Shortcut } from './components/NavBar';
 import { SearchSheet } from './components/SearchSheet';
@@ -387,6 +388,7 @@ export default function App() {
   const aiBusy = useAiBusy();
   const [launching, setLaunching] = useState(true);
   useGlide();
+  useMicro();
   useEffect(() => {
     // Pause the ambient background when the app is not on screen.
     const sync = () => document.documentElement.classList.toggle('hidden-tab', document.hidden);

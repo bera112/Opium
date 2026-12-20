@@ -1507,7 +1507,7 @@ html.drawer-open .app { transform: translateX(min(30vw, 120px)); filter: brightn
 
 /* Sheets rise on a soft spring, like iOS */
 .modal { animation: sheet-rise 0.42s var(--ease) backwards; }
-.backdrop { animation: fade 0.25s ease both; }
+.backdrop { animation: fade 0.25s ease backwards; }
 @keyframes sheet-rise { from { transform: translateY(36px) scale(0.985); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .modal { animation: fade 0.15s both; } }
 .tabs.glides { --glide-bg: var(--thumb); --glide-shadow: none; }
@@ -1565,3 +1565,13 @@ body::before {
 html.hidden-tab body::before { animation-play-state: paused; }
 @keyframes ambient { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(4%, 3%) rotate(6deg); } 100% { transform: translate(-3%, 5%) rotate(-4deg); } }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+/* 60fps pass: like burst, shared-element sheet, springy toast */
+.burst .like-ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid; }
+.burst .petal { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; }
+.modal.morph { animation: none; will-change: transform, opacity; }
+.toast { animation: toast-in 0.5s cubic-bezier(0.32, 1.25, 0.5, 1) backwards; }
+@keyframes toast-in { from { transform: translate(-50%, 28px) scale(0.92); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.backdrop:has(> .modal.morph) { animation: none; }
+.flyer { position: fixed; z-index: 800; margin: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }

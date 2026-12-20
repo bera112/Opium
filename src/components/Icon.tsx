@@ -50,6 +50,7 @@ export function Icon({ name, size = 18, filled, ...rest }: { name: IconName; siz
       strokeLinejoin="round"
       aria-hidden="true"
       className="icon"
+      data-icon={name}
       {...rest}
     >
       <path d={PATHS[name]} />
