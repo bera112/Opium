@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ChatThread } from '../lib/store';
 import { Icon } from './Icon';
 import { trapTab } from './Modal';
@@ -39,6 +40,8 @@ export function ChatDrawer({ open, chats, current, onClose, onOpen, onDelete, on
   useEffect(() => {
     // Closed: hidden from taps, keyboard and screen readers while it slides away.
     if (layer.current) layer.current.inert = !open;
+    // The page slides over with the drawer instead of sitting still under it.
+    document.documentElement.classList.toggle('drawer-open', open);
     if (!open) {
       setQuery('');
       setSearching(false);
@@ -60,6 +63,8 @@ export function ChatDrawer({ open, chats, current, onClose, onOpen, onDelete, on
     };
   }, [open, onClose]);
 
+  useEffect(() => () => document.documentElement.classList.remove('drawer-open'), []);
+
   useEffect(() => {
     if (searching) search.current?.focus();
   }, [searching]);
@@ -78,7 +83,7 @@ export function ChatDrawer({ open, chats, current, onClose, onOpen, onDelete, on
     return out;
   }, [chats, query]);
 
-  return (
+  return createPortal(
     <div ref={layer} className={`drawer-layer ${open ? 'open' : ''}`} aria-hidden={!open}>
       <div className="drawer-scrim" onClick={onClose} />
       <div ref={panel} className="drawer" role="dialog" aria-modal="true" aria-label="Chats" tabIndex={-1}>
@@ -141,6 +146,7 @@ export function ChatDrawer({ open, chats, current, onClose, onOpen, onDelete, on
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

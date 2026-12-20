@@ -1,4 +1,7 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NavBar, type Shortcut } from './components/NavBar';
+import { SearchSheet } from './components/SearchSheet';
+import { useSwipe } from './lib/gestures';
 import type { Category, Item, Style } from './types';
 import { CATALOG } from './lib/data';
 import { EMPTY, STARTER, uid, useStore } from './lib/store';
@@ -50,7 +53,34 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 export default function App() {
   const [state, dispatch] = useStore();
   const cloud = useCloudSync(state, dispatch);
-  const [tab, setTab] = useState<Tab>('ask');
+  const [tab, setTabRaw] = useState<Tab>('ask');
+  const [swipeDir, setSwipeDir] = useState<'left' | 'right' | null>(null);
+  const [flip, setFlip] = useState(0);
+  const setTab = useCallback((t: Tab, dir: 'left' | 'right' | null = null) => {
+    setSwipeDir(dir);
+    setFlip((n) => n + 1);
+    setTabRaw(t);
+    window.scrollTo({ top: 0 });
+  }, []);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [askDraft, setAskDraft] = useState<{ text: string; n: number }>({ text: '', n: 0 });
+  const [drawerSignal, setDrawerSignal] = useState(0);
+  const [small, setSmall] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  // Phones: scrolling down slims the tab bar to icons; scrolling up brings the labels back.
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setSmall(y > 120 && y > last);
+      last = y;
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  useEffect(() => setSmall(false), [tab]);
   const [modal, setModal] = useState<ModalState>(null);
   /** Bumped to start a fresh add form after "Add and add another". */
   const [formKey, setFormKey] = useState(0);
@@ -298,41 +328,85 @@ export default function App() {
 
   const detailItem = modal?.kind === 'detail' ? lookup.get(modal.id) : undefined;
 
+  const goOutfits = (v: OutfitsView) => {
+    setOutfitsView(v);
+    setTab('outfits');
+  };
+  const goShop = (v: 'live' | 'catalog') => {
+    setShopView(v);
+    setTab('shop');
+  };
+  const createActions: Shortcut[] = [
+    { label: 'From a screenshot', icon: 'search', run: () => setModal({ kind: 'lens' }) },
+    { label: 'Without a photo', icon: 'edit', run: () => setModal({ kind: 'form', mode: 'wardrobe' }) },
+    { label: 'Something from a store', icon: 'heart', run: () => setModal({ kind: 'form', mode: 'find' }) },
+    { label: 'Plan the week', icon: 'calendar', run: () => goOutfits('planner') },
+    { label: 'Pack a trip', icon: 'bag', run: () => goOutfits('pack') },
+  ];
+  const shortcuts: Partial<Record<Tab, Shortcut[]>> = {
+    ask: [
+      { label: 'New chat', icon: 'newChat', run: () => (dispatch({ type: 'newChat' }), setTab('ask')) },
+      { label: 'Past chats', icon: 'menu', run: () => (setTab('ask'), setDrawerSignal((n) => n + 1)) },
+    ],
+    wardrobe: [
+      { label: 'Add a piece', icon: 'plus', run: () => setModal({ kind: 'form', mode: 'wardrobe' }) },
+      { label: 'Search the closet', icon: 'search', run: () => setSearchOpen(true) },
+    ],
+    outfits: [
+      { label: 'Mix and match', icon: 'shuffle', run: () => goOutfits('mix') },
+      { label: 'Plan the week', icon: 'calendar', run: () => goOutfits('planner') },
+      { label: 'Pack a trip', icon: 'bag', run: () => goOutfits('pack') },
+      { label: 'Saved looks', icon: 'heart', run: () => goOutfits('saved') },
+    ],
+    shop: [
+      { label: 'Picked for you', icon: 'sparkle', run: () => goShop('live') },
+      { label: 'Browse the shop', icon: 'bag', run: () => goShop('catalog') },
+      { label: 'Save from a store', icon: 'heart', run: () => setModal({ kind: 'form', mode: 'find' }) },
+    ],
+  };
+  const order = TABS.map((t) => t.id);
+  useSwipe(mainRef, {
+    enabled: !modal && !searchOpen,
+    onLeft: () => {
+      const i = order.indexOf(tab);
+      if (i < order.length - 1) setTab(order[i + 1], 'left');
+    },
+    onRight: () => {
+      const i = order.indexOf(tab);
+      if (i > 0) setTab(order[i - 1], 'right');
+      else if (tab === 'ask') setDrawerSignal((n) => n + 1);
+    },
+  });
+
   return (
     <div className="app">
       <header className="top">
         <div className="brand">
-          <span className="logo-mark">
-            <Icon name="hanger" size={20} />
-          </span>
+          <img className="logo-mark" src={`${import.meta.env.BASE_URL}icon-180.png`} alt="" width={28} height={28} />
           <span className="logo">Hanger</span>
         </div>
-        <nav className="tabs">
-          {TABS.map((t, n) => (
-            <Fragment key={t.id}>
-              {n === 2 && (
-                <button className="tab add-tab" onClick={() => setModal({ kind: 'add' })} aria-label="Add clothes" title="Add clothes">
-                  <span className="add-dot">
-                    <Icon name="plus" size={22} />
-                  </span>
-                </button>
-              )}
-              <button className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-                <Icon name={t.icon} size={19} />
-                {t.label}
-                {t.id === 'shop' && liveNew > 0 && <span className="count">{liveNew}</span>}
-              </button>
-            </Fragment>
-          ))}
-        </nav>
+        <NavBar
+          tabs={TABS}
+          tab={tab}
+          onTab={(t) => setTab(t)}
+          badge={{ shop: liveNew }}
+          small={small}
+          onSearch={() => setSearchOpen(true)}
+          onPhotos={(files) => setModal({ kind: 'bulk', files })}
+          create={createActions}
+          shortcuts={shortcuts}
+        />
         <button className="gear" onClick={() => setModal({ kind: 'settings' })} aria-label="Settings">
           <Icon name="settings" size={20} />
         </button>
       </header>
 
-      <main>
+      <main ref={mainRef} className={swipeDir ? `enter-${swipeDir}-${flip % 2}` : undefined}>
         {tab === 'ask' && (
           <Ask
+            key={askDraft.n}
+            draft={askDraft.text}
+            drawerSignal={drawerSignal}
             ctx={assistantCtx}
             turns={state.chat ?? []}
             setTurns={(turns) => dispatch({ type: 'chat', turns })}
@@ -709,6 +783,23 @@ export default function App() {
         </Modal>
       )}
 
+      {searchOpen && (
+        <SearchSheet
+          closet={state.wardrobe}
+          saved={[...state.wishlist, ...state.finds]}
+          shop={CATALOG}
+          onClose={() => setSearchOpen(false)}
+          onPick={(item) => {
+            setSearchOpen(false);
+            open(item);
+          }}
+          onAsk={(text) => {
+            setSearchOpen(false);
+            setAskDraft((d) => ({ text, n: d.n + 1 }));
+            setTab('ask');
+          }}
+        />
+      )}
       {modal?.kind === 'add' && (
         <Modal onClose={close}>
           <AddSheet

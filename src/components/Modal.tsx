@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSwipe } from '../lib/gestures';
 import { Icon } from './Icon';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -34,6 +35,9 @@ export function nameByHeading(root: HTMLElement | null) {
 
 export function Modal({ onClose, children, wide }: { onClose: () => void; children: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState(0);
+  // Swipe right anywhere on the sheet to go back, like a pushed screen on iPhone.
+  useSwipe(box, { onRight: onClose, onDrag: (dx) => setDrag(dx && dx > 0 ? dx : 0) });
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -59,7 +63,14 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
 
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" tabIndex={-1}>
+      <div
+        ref={box}
+        className={`modal ${wide ? 'wide' : ''} ${drag ? 'dragging' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        style={drag ? { transform: `translateX(${drag}px)`, opacity: Math.max(0.4, 1 - drag / 600) } : undefined}
+      >
         <button className="modal-close" onClick={onClose} aria-label="Close">
           <Icon name="close" size={18} />
         </button>

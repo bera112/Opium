@@ -32,6 +32,10 @@ interface Props {
   onNewChat: () => void;
   onOpenChat: (id: string) => void;
   onDeleteChat: (id: string) => void;
+  /** Text to start the composer with (e.g. a search that found nothing). */
+  draft?: string;
+  /** Open the past-chats drawer from outside (a swipe from the left on Ask). */
+  drawerSignal?: number;
 }
 
 type Recognition = {
@@ -50,7 +54,7 @@ const SpeechAPI = (typeof window !== 'undefined' &&
 
 export function Ask(p: Props) {
   const { ctx, turns } = p;
-  const [text, setText] = useState('');
+  const [text, setText] = useState(p.draft ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [photo, setPhoto] = useState<{ full: string; thumb: string }>();
@@ -59,6 +63,9 @@ export function Ask(p: Props) {
   const [running, setRunning] = useState<string>();
   const [drawer, setDrawer] = useState(false);
   const [listening, setListening] = useState(false);
+  useEffect(() => {
+    if (p.drawerSignal) setDrawer(true);
+  }, [p.drawerSignal]);
   const rec = useRef<Recognition | null>(null);
 
   // Talk instead of type: speech fills the box, you check it and send.

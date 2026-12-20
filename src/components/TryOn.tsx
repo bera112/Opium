@@ -224,7 +224,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         </p>
       </div>
 
-      <div ref={stage} className={`board board-${board}`} style={{ background: bg.bg }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`}>
+      <div ref={stage} data-noswipe className={`board board-${board}`} style={{ background: bg.bg }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`}>
         {items.length === 0 && <p className="board-empty">Add a piece below.</p>}
         {items.map((it) => {
           const b = boxes[it.category];

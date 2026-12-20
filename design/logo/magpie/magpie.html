@@ -1,0 +1,60 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<svg id="i" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="bg" cx="32%" cy="20%" r="95%">
+    <stop offset="0" stop-color="#3b3b42"/><stop offset="0.5" stop-color="#1b1b20"/><stop offset="1" stop-color="#08080a"/>
+  </radialGradient>
+  <radialGradient id="glow" cx="54%" cy="56%" r="42%">
+    <stop offset="0" stop-color="#2fd0c0" stop-opacity="0.16"/><stop offset="1" stop-color="#2fd0c0" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="ink" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0" stop-color="#4a4a52"/><stop offset="0.35" stop-color="#1d1d22"/><stop offset="1" stop-color="#050506"/>
+  </linearGradient>
+  <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#ecebe7"/><stop offset="1" stop-color="#bcbab4"/>
+  </linearGradient>
+  <linearGradient id="iri" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7ef3e1"/><stop offset="0.35" stop-color="#1fa7b8"/><stop offset="0.7" stop-color="#3546c9"/><stop offset="1" stop-color="#7a3cc8"/>
+  </linearGradient>
+  <linearGradient id="beak" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5a5a62"/><stop offset="1" stop-color="#0c0c0e"/>
+  </linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="24"/><feOffset dy="34"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.7"/></feComponentTransfer>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect width="1024" height="1024" fill="url(#glow)"/>
+<g filter="url(#shadow)">
+  <!-- tail: long, iridescent, sweeping down-left -->
+  <path d="M430 560 L176 846 C164 860 178 878 194 868 L500 640 Z" fill="url(#iri)"/>
+  <path d="M440 580 L206 842" stroke="#c8fff6" stroke-opacity="0.5" stroke-width="7" stroke-linecap="round"/>
+  <!-- body: black back -->
+  <path d="M420 600 C380 470 470 352 600 340 C700 332 760 400 760 470 C760 560 690 640 560 660 C500 668 450 650 420 600 Z" fill="url(#ink)"/>
+  <!-- white belly -->
+  <path d="M560 660 C660 648 742 580 752 500 C752 470 744 446 730 430 C716 520 640 600 520 626 C500 640 520 664 560 660 Z" fill="url(#white)"/>
+  <!-- wing: white shoulder patch then iridescent primaries -->
+  <path d="M470 470 C520 430 600 440 640 480 C600 520 520 540 460 540 C450 520 452 490 470 470 Z" fill="url(#white)"/>
+  <path d="M460 540 C520 540 600 520 640 480 C620 560 540 610 440 600 C440 580 446 556 460 540 Z" fill="url(#iri)"/>
+  <!-- neck -->
+  <path d="M612 352 C640 300 760 300 774 380 C780 420 760 450 738 470 C700 430 650 400 612 352 Z" fill="url(#ink)"/>
+  <!-- head -->
+  <circle cx="700" cy="330" r="92" fill="url(#ink)"/>
+  <!-- beak -->
+  <path d="M780 306 L872 330 L782 352 Z" fill="url(#beak)"/>
+  <!-- eye -->
+  <circle cx="722" cy="314" r="15" fill="#f4f1ea"/>
+  <circle cx="726" cy="314" r="9" fill="#050506"/>
+  <circle cx="723" cy="310" r="3.5" fill="#fff"/>
+  <!-- gloss -->
+  <path d="M640 266 C670 246 712 244 742 258" stroke="#ffffff" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M500 390 C540 362 590 350 630 352" stroke="#ffffff" stroke-opacity="0.22" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <!-- legs -->
+  <path d="M590 660 L578 742 M640 650 L640 742" stroke="#121215" stroke-width="16" stroke-linecap="round"/>
+  <path d="M552 748 H614 M616 748 H676" stroke="#121215" stroke-width="14" stroke-linecap="round"/>
+</g>
+<rect width="1024" height="1024" filter="url(#grain)"/>
+</svg></body></html>
