@@ -8,6 +8,7 @@ import { price } from '../lib/money';
 import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
+import { tint } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
 import { Orb } from '../components/Orb';
 import { setAiBusy } from '../lib/aiBusy';
@@ -291,7 +292,7 @@ export function Ask(p: Props) {
                 const items = resolve(o.itemIds);
                 const s = scoreOutfit(items);
                 return (
-                  <div key={k} className="chat-outfit">
+                  <div key={k} className="chat-outfit" style={tint(items)}>
                     <div className="chat-pieces">
                       {items.map((i) => (
                         <button key={i.id} onClick={() => p.onOpen(i)} title={i.name}>

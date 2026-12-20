@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { shareOutfit } from '../lib/share';
 import { OutfitCard } from './OutfitCard';
+import { More } from './More';
 
 interface Props {
   outfits: SavedOutfit[];
@@ -52,7 +53,6 @@ export function SavedLooks({ outfits, owned, resolve, onOpen, onTryOn, onWear, o
             ) : (
               <button className="look-name" onClick={() => (setEditing(o.id), setDraft(o.name ?? ''))} aria-label={o.name ? `Rename ${o.name}` : 'Name this look'}>
                 <b>{o.name ?? 'Untitled look'}</b>
-                <span className="link small">{o.name ? 'Rename' : 'Add a name'}</span>
               </button>
             )}
             <OutfitCard
@@ -61,18 +61,20 @@ export function SavedLooks({ outfits, owned, resolve, onOpen, onTryOn, onWear, o
               reasons={o.reasons}
               owned={owned}
               onItemClick={onOpen}
-              onShare={() => shareOutfit(its, o.score)}
               footer={
                 <div className="actions">
                   <button className="btn primary small" onClick={() => onTryOn(its)}>
                     Style it
                   </button>
-                  <button className="btn ghost small" onClick={() => onWear(o)}>
-                    {o.worn ? `Wore it today (${o.worn}×)` : 'Wore it today'}
-                  </button>
-                  <button className="btn ghost small danger" onClick={() => onRemove(o.id)}>
-                    Remove
-                  </button>
+                  <More
+                    label="More for this look"
+                    items={[
+                      { label: o.worn ? `Wore it today (${o.worn}×)` : 'Wore it today', icon: 'check', run: () => onWear(o) },
+                      { label: o.name ? 'Rename' : 'Add a name', icon: 'edit', run: () => (setEditing(o.id), setDraft(o.name ?? '')) },
+                      { label: 'Save as image', icon: 'share', run: () => shareOutfit(its, o.score) },
+                      { label: 'Remove', icon: 'trash', run: () => onRemove(o.id) },
+                    ]}
+                  />
                 </div>
               }
             />

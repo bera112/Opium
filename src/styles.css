@@ -1675,3 +1675,39 @@ header.top .top-search { margin-left: auto; margin-right: -6px; }
 .palette i { width: 20px; height: 20px; border-radius: 50%; margin-left: -6px; box-shadow: 0 0 0 2px var(--surface); }
 .palette i { box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
 :root[data-theme='light'] .palette i { box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
+
+/* Color, part two */
+/* Selected things get a lime tint instead of grey. */
+:root { --thumb: color-mix(in srgb, var(--brand) 16%, var(--bg)); }
+.seg .on, .seg button.on, .scroll-chips .chip.on, .chips .chip.on, .fit-pieces .on { color: var(--brand); }
+.chip.on { background: color-mix(in srgb, var(--brand) 16%, transparent); border-color: transparent; }
+.seg.glides .on, .scroll-chips.glides .chip.on, .chips.glides .chip.on { background: transparent; }
+.tabs .tab.on, .tabs .tab[aria-current='page'] { color: var(--brand); }
+:root[data-theme='light'] .seg .on, :root[data-theme='light'] .chip.on { color: var(--brand); }
+
+/* Outfits: no box, a soft wash of the outfit's own colors behind the pieces. */
+.outfit { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+.flatlay { background: linear-gradient(155deg, color-mix(in srgb, var(--c1, #888) 26%, transparent), color-mix(in srgb, var(--c2, #888) 14%, transparent) 70%); border-radius: var(--r-lg); }
+.flatlay .piece .art, .flatlay .art { background: transparent; }
+.outfit-meta { padding: 12px 2px 0; }
+.outfit-meta .score-row { display: flex; align-items: center; gap: 10px; }
+.outfit-label { font-weight: 600; font-size: 0.9333rem; }
+.outfit-label .buy-note { color: var(--muted); font-weight: 500; }
+.outfit-meta .share-btn { margin-left: auto; }
+.outfit-meta .actions { margin-top: 12px; }
+
+/* Calm states */
+.empty-state.calm { text-align: center; padding: 56px 12px; }
+.empty-state.calm h2 { font-size: 1.4rem; }
+.empty-state.calm p { color: var(--muted); max-width: 30ch; margin: 8px auto 0; line-height: 1.5; }
+.live-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.live-line .muted { margin-right: auto; font-size: 0.9rem; }
+
+/* Toasts sit above the tab bar on one line, like the system's. */
+@media (max-width: 820px) {
+  .toast { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); white-space: nowrap; animation: toast-in 0.5s cubic-bezier(0.32, 1.25, 0.5, 1) backwards; }
+}
+.scroll-chips.glides { --glide-bg: color-mix(in srgb, var(--brand) 16%, var(--bg)); }
+.chips.scroll-chips.glides .chip.on, .chips.scroll-chips .chip.on { color: var(--brand); }
+.ask .chat-outfit { background: linear-gradient(155deg, color-mix(in srgb, var(--c1, #888) 24%, transparent), color-mix(in srgb, var(--c2, #888) 12%, transparent) 70%); border: 0; }
+@media (max-width: 820px) { html:has(.ask) .toast { bottom: calc(170px + env(safe-area-inset-bottom)); } }

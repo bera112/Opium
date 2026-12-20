@@ -67,6 +67,16 @@ export function LiveFinds(p: Props) {
     p.onSettings({ notify: on });
   }
 
+  if (!p.available && !p.finds.length)
+    return (
+      <div className="live">
+        <div className="empty-state calm">
+          <h2>Fresh from stores</h2>
+          <p>{IS_ARTIFACT ? 'New pieces picked for your closet arrive here in the Hanger app. Ideas has the full shop for now.' : 'New pieces picked for your closet will arrive here once store search is connected.'}</p>
+        </div>
+      </div>
+    );
+
   return (
     <div className="live">
       <StoreSearch
@@ -79,26 +89,16 @@ export function LiveFinds(p: Props) {
         onToggleWish={p.onToggleWish}
         onOwn={p.onOwn}
       />
-      <h3 className="search-title">Picked for you</h3>
-      <section className="live-bar">
-        <div className="live-status">
-          <span className={`pulse ${p.available && p.settings.enabled ? 'on' : ''}`} />
-          <div>
-            <b>{p.settings.enabled ? `Searching the web ${EVERY[p.settings.every].toLowerCase()}` : 'Automatic search is off'}</b>
-            <span className="muted">
-              For pieces that fit your style and fill gaps in your wardrobe. Last checked {ago(p.checkedAt)}.
-            </span>
-          </div>
-        </div>
-        <div className="actions">
-          <button className="btn ghost small" onClick={() => setShowSettings(!showSettings)}>
-            Settings
-          </button>
-          <button className="btn primary small" onClick={p.onCheck} disabled={p.checking || !p.available}>
-            <Icon name="search" size={15} /> {p.checking ? 'Searching the web…' : 'Check now'}
-          </button>
-        </div>
-      </section>
+      <div className="live-line">
+        <span className={`pulse ${p.available && p.settings.enabled ? 'on' : ''}`} />
+        <span className="muted">{p.checking ? 'Searching the web…' : p.checkedAt ? `Checked ${ago(p.checkedAt)}` : 'Not checked yet'}</span>
+        <button className="icon-btn" onClick={p.onCheck} disabled={p.checking || !p.available} aria-label="Check now" title="Check now">
+          <Icon name="search" size={17} />
+        </button>
+        <button className="icon-btn" onClick={() => setShowSettings(!showSettings)} aria-expanded={showSettings} aria-label="Search settings" title="Settings">
+          <Icon name="sliders" size={17} />
+        </button>
+      </div>
 
       {showSettings && (
         <section className="live-settings">
@@ -143,13 +143,6 @@ export function LiveFinds(p: Props) {
         </section>
       )}
 
-      {!p.available && (
-        <p className="note">
-          {IS_ARTIFACT
-            ? 'New pieces from stores arrive in the Hanger iPhone and web app. In this preview, browse Ideas: every piece there is ranked for your closet.'
-            : 'Store search and new finds aren’t connected in this version yet. When they are, you can search stores here, and new pieces that suit your style will appear with a notification.'}
-        </p>
-      )}
       {p.error && <p className="error">{p.error}</p>}
 
       {p.checking && p.finds.length === 0 ? (
@@ -157,7 +150,7 @@ export function LiveFinds(p: Props) {
       ) : p.finds.length === 0 ? (
         <div className="empty-state small">
           <h2>No finds yet</h2>
-          <p>{p.available ? 'Press “Check now” and I’ll search the web for pieces that suit you.' : 'Finds will appear here once live search is connected.'}</p>
+          <p>Tap search and Hanger looks for pieces that suit you.</p>
         </div>
       ) : (
         <div className="find-grid">

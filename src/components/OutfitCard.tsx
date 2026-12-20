@@ -25,6 +25,17 @@ interface Props {
   onShare?: () => void;
 }
 
+/** A soft wash of the outfit's own colors behind its pieces, most colorful first. */
+export function tint(items: Item[]): CSSProperties {
+  const sat = (hex: string) => {
+    const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return Math.max(r, g, b) - Math.min(r, g, b);
+  };
+  const cs = items.map((i) => i.color).filter((c) => /^#[0-9a-f]{6}/i.test(c)).sort((a, b) => sat(b) - sat(a));
+  return { '--c1': cs[0] ?? '#888888', '--c2': cs[1] ?? cs[0] ?? '#888888' } as CSSProperties;
+}
+
 export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, highlightId, onShare }: Props) {
   const toBuy = items.filter((i) => !owned.has(i.id));
   const cost = total(toBuy);
@@ -33,7 +44,7 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
   const pct = Math.round(score * 100);
   return (
     <article className="outfit">
-      <div className={`flatlay l-${layout}`}>
+      <div className={`flatlay l-${layout}`} style={tint(items)}>
         {items.map((item) => (
           <button
             key={item.id}
@@ -49,27 +60,21 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
       </div>
       <div className="outfit-meta">
         <div className="score-row">
-          <span className="score" style={{ '--p': `${pct}%` } as CSSProperties} role="img" aria-label={`Match score ${pct} out of 100`}>
-            {pct}
+          <span className="palette" role="img" aria-label={`${scoreLabel(score)} match, ${pct} out of 100. ${reasons.slice(0, 2).join('. ')}`}>
+            {items.map((i) => (
+              <i key={i.id} style={{ background: i.color }} />
+            ))}
           </span>
-          <strong>{scoreLabel(score)} match</strong>
+          <span className="outfit-label">
+            {scoreLabel(score)} match
+            {toBuy.length > 0 && <span className="buy-note"> · {toBuy.length} to buy{cost ? `, ${cost}` : ''}</span>}
+          </span>
           {onShare && (
             <button className="share-btn" onClick={onShare} aria-label="Save as image" title="Save as image">
               <Icon name="share" size={16} />
             </button>
           )}
-          {toBuy.length > 0 && (
-            <span className="buy-note">
-              {toBuy.length} to buy{cost ? ` · ${cost}` : ''}
-            </span>
-          )}
         </div>
-        <ul className="reasons">
-          {reasons.slice(0, 3).map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-        <p className="piece-names">{items.map((i) => i.name).join(' · ')}</p>
         {footer}
       </div>
     </article>
