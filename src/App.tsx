@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Orb } from './components/Orb';
 import { useAiBusy } from './lib/aiBusy';
+import { useGlide } from './lib/glide';
 import { NavBar, type Shortcut } from './components/NavBar';
 import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
@@ -381,6 +382,7 @@ export default function App() {
   });
 
   const aiBusy = useAiBusy();
+  useGlide();
 
   return (
     <div className="app">

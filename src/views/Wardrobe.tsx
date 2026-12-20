@@ -156,38 +156,44 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
     <div>
       <PageHead
         title="Closet"
-        sub={`${plural(wardrobe.length, 'piece')} · ${plural(insights.outfits, 'outfit')}`}
+        sub={
+          <>
+            {plural(wardrobe.length, 'piece')} · {plural(insights.outfits, 'outfit')}
+            {wardrobe.length > 0 && (
+              <>
+                {' · '}
+                <button className="inline-link" onClick={() => setShowStats(!showStats)} aria-expanded={showStats} title={glance}>
+                  {showStats ? 'Hide stats' : 'Stats'}
+                </button>
+              </>
+            )}
+          </>
+        }
       >
-        <FilePick className="btn ghost" accept="image/*" multiple onFiles={onBulk} title="Add several photos at once" label="Add photos">
-          <Icon name="camera" size={16} /> <span className="hide-sm">Add photos</span>
+        <FilePick className="btn ghost head-btn" accept="image/*" multiple onFiles={onBulk} title="Add several photos at once" label="Add photos">
+          <Icon name="camera" size={17} /> <span className="hide-sm">Add photos</span>
         </FilePick>
-        <button className="btn primary" onClick={onAdd}>
-          <Icon name="plus" size={16} /> Add item
+        <button className="btn primary head-btn" onClick={onAdd} aria-label="Add item" title="Add item">
+          <Icon name="plus" size={17} /> <span className="hide-sm">Add item</span>
         </button>
       </PageHead>
 
       {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
-        <div className="sample-note">
+        <div className="sample-note quiet">
           <span>Sample closet</span>
-          <button className="pill solid small-pill" onClick={onAdd}>
+          <button className="inline-link strong" onClick={onAdd}>
             Add yours
           </button>
-          <button className="pill small-pill" onClick={onClear}>
+          <button className="inline-link" onClick={onClear}>
             Start empty
           </button>
-          <button className="icon-btn small" onClick={onHideSample} aria-label="Dismiss">
-            <Icon name="close" size={14} />
+          <button className="icon-btn tiny-x" onClick={onHideSample} aria-label="Dismiss">
+            <Icon name="close" size={13} />
           </button>
         </div>
       )}
 
 
-      {wardrobe.length > 0 && (
-        <button className="stats-line" onClick={() => setShowStats(!showStats)} aria-expanded={showStats}>
-          <span>{glance}</span>
-          <b>{showStats ? 'Hide' : 'Stats'}</b>
-        </button>
-      )}
       {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}
 
       <div className="toolbar" id="closet-tools">
@@ -218,8 +224,9 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
           <Icon name="search" size={16} />
           <input ref={search} type="search" placeholder="Search your closet" aria-label="Search your closet" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <button className={`btn ghost filter-btn ${filtering ? 'active' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
-          <Icon name="sliders" size={16} /> Filter{filtering ? ' ·' : ''}
+        <button className={`icon-btn filter-btn ${filtering ? 'active' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} aria-label={filtering ? 'Filters, on' : 'Filters'} title="Filters">
+          <Icon name="sliders" size={17} />
+          {filtering && <span className="dot" aria-hidden />}
         </button>
       </div>
       {showFilters && (

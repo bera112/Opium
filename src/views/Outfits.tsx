@@ -85,6 +85,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
           </button>
         ))}
       </div>
+      <div key={view} className="view-fade">
       {SUBS[view] && <p className="view-hint">{SUBS[view]}</p>}
 
       {!canDress && (view === 'mix' || view === 'ideas') ? (
@@ -188,6 +189,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
       )}
       </>
       )}
+      </div>
     </div>
   );
 }

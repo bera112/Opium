@@ -18,6 +18,7 @@ import { FilePick } from './FilePick';
  */
 
 const SLOTS: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
+const SHORT: Record<Category, string> = { outerwear: 'Layer', top: 'Top', dress: 'Dress', bottom: 'Bottom', shoes: 'Shoes', accessory: 'Extra' };
 type Box = { x: number; y: number; w: number; h: number; z: number };
 
 /** Where each slot sits on the 4:5 board, in percent. Depends on which slots are filled. */
@@ -218,10 +219,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     <div className="board-screen">
       <div className="board-head">
         <h2>Outfit</h2>
-        <p className="muted">
-          {items.length} {items.length === 1 ? 'piece' : 'pieces'}
-          {cost ? ` · ${cost} to buy` : ''}
-        </p>
+        {cost ? <p className="muted">{cost} to buy</p> : null}
       </div>
 
       <div ref={stage} data-noswipe className={`board board-${board}`} style={{ background: bg.bg }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`}>
@@ -263,25 +261,82 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         </div>
       </div>
 
-      <div className="board-bar">
-        <button className="pill solid" onClick={shuffle} disabled={!pool.length}>
+      <div className="fit-pieces" role="tablist" aria-label="Pieces">
+        {SLOTS.map((c) => {
+          const it = items.find((i) => i.category === c);
+          if (!it && (c === 'dress' || (hasDress && (c === 'top' || c === 'bottom')))) return null;
+          return (
+            <button
+              key={c}
+              role="tab"
+              aria-selected={open === c}
+              className={`fit-piece ${open === c ? 'on' : ''} ${it ? '' : 'empty'}`}
+              onClick={() => setOpen(open === c ? null : c)}
+              aria-label={it ? `${it.name}, ${CATEGORY_LABEL[c]}. Change` : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}
+            >
+              {it ? (
+                <ItemArt item={it} className="mini" />
+              ) : (
+                <span className="mini add">
+                  <Icon name="plus" size={16} />
+                </span>
+              )}
+              {it && locked.has(c) && (
+                <span className="fit-lock" aria-hidden>
+                  <Icon name="lock" size={10} />
+                </span>
+              )}
+              <span className="fit-label">{SHORT[c]}</span>
+            </button>
+          );
+        })}
+        {!hasDress && candidates.some((c) => c.category === 'dress' && owned.has(c.id)) && (
+          <button role="tab" aria-selected={open === 'dress'} className={`fit-piece empty ${open === 'dress' ? 'on' : ''}`} onClick={() => setOpen(open === 'dress' ? null : 'dress')} aria-label="Swap in a dress or jumpsuit">
+            <span className="mini add">
+              <Icon name="plus" size={16} />
+            </span>
+            <span className="fit-label">Dress</span>
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <div className="fit-swap" key={open}>
+          {swapStrip}
+          {items.some((i) => i.category === open) && (
+            <div className="fit-swap-actions">
+              <button className={`text-btn ${locked.has(open) ? 'on' : ''}`} onClick={() => toggleLock(open)} aria-pressed={locked.has(open)}>
+                <Icon name={locked.has(open) ? 'lock' : 'unlock'} size={14} /> {locked.has(open) ? 'Kept when shuffling' : 'Keep when shuffling'}
+              </button>
+              <button className="text-btn" onClick={() => remove(open)}>
+                Remove
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="fit-bar">
+        <button className="pill solid fit-shuffle" onClick={shuffle} disabled={!pool.length}>
           <Icon name="shuffle" size={16} /> Shuffle
         </button>
         {onSave && (
           <button
-            className="pill"
+            className={`icon-btn ${saved ? 'on' : ''}`}
             disabled={saved || items.length < 2}
+            aria-label={saved ? 'Saved' : 'Save outfit'}
+            title={saved ? 'Saved' : 'Save outfit'}
             onClick={() => {
               onSave(items, score.score, score.reasons);
               setSaved(true);
               setSay('Outfit saved');
             }}
           >
-            {saved ? 'Saved' : 'Save'}
+            <Icon name={saved ? 'check' : 'heart'} size={18} />
           </button>
         )}
-        <button className="pill" onClick={exportImage} disabled={!items.length || exporting}>
-          <Icon name="share" size={15} /> {exporting ? 'Making…' : 'Image'}
+        <button className="icon-btn" onClick={exportImage} disabled={!items.length || exporting} aria-label="Share as image" title="Share as image">
+          <Icon name="share" size={18} />
         </button>
       </div>
       <p className="board-say muted tiny" role="status" aria-live="polite">
@@ -302,69 +357,13 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         </div>
       )}
 
-      <ul className="group-list" aria-label="Pieces">
-        {SLOTS.map((c) => {
-          const it = items.find((i) => i.category === c);
-          if (!it && (c === 'dress' || (hasDress && (c === 'top' || c === 'bottom')))) return null;
-          const isOpen = open === c;
-          return (
-            <li key={c} className={isOpen ? 'open' : ''}>
-              <div className="group-row">
-                <button className="group-main" onClick={() => setOpen(isOpen ? null : c)} aria-expanded={isOpen}>
-                  {it ? (
-                    <ItemArt item={it} className="mini" />
-                  ) : (
-                    <span className="mini add">
-                      <Icon name="plus" size={16} />
-                    </span>
-                  )}
-                  <span className="group-text">
-                    <span>{it ? it.name : `Add ${CATEGORY_LABEL[c].toLowerCase()}`}</span>
-                    <small>{it && !owned.has(it.id) ? `${CATEGORY_LABEL[c]} · ${it.price ? price(it) : 'to buy'}` : CATEGORY_LABEL[c]}</small>
-                  </span>
-                  <Icon name="chevronDown" size={16} />
-                </button>
-                {it && (
-                  <button className={`row-icon ${locked.has(c) ? 'on' : ''}`} onClick={() => toggleLock(c)} aria-pressed={locked.has(c)} aria-label={locked.has(c) ? `Unlock ${it.name}` : `Keep ${it.name} when shuffling`}>
-                    <Icon name={locked.has(c) ? 'lock' : 'unlock'} size={18} />
-                  </button>
-                )}
-              </div>
-              {isOpen && (
-                <div className="group-swap">
-                  {swapStrip}
-                  {it && (
-                    <button className="text-btn" onClick={() => remove(c)}>
-                      Remove
-                    </button>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-        {!hasDress && candidates.some((c) => c.category === 'dress' && owned.has(c.id)) && (
-          <li className={open === 'dress' ? 'open' : ''}>
-            <div className="group-row">
-              <button className="group-main" onClick={() => setOpen(open === 'dress' ? null : 'dress')} aria-expanded={open === 'dress'}>
-                <span className="group-text">
-                  <span>Swap in a dress or jumpsuit</span>
-                </span>
-                <Icon name="chevronDown" size={16} />
-              </button>
-            </div>
-            {open === 'dress' && <div className="group-swap">{swapStrip}</div>}
-          </li>
-        )}
-      </ul>
-
       {aiAvailable && (
         <section className="board-onme">
           <h3>On you</h3>
           {ai.state === 'done' && ai.image ? (
             <img className="onme-result" src={ai.image} alt={`You wearing ${items.map((i) => i.name).join(', ')}`} />
           ) : (
-            <p className="muted">A photoreal render of this outfit on your own photo. Sends your photo and the pieces to the try-on service.</p>
+            <p className="muted tiny">Uses your photo and these pieces. Sent to the try-on service.</p>
           )}
           <div className="board-bar">
             <FilePick className="pill" accept="image/*" onFiles={(f) => onPhoto(f[0])}>

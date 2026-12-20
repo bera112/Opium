@@ -98,10 +98,10 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
     <div>
       <PageHead
         title="Shop"
-        sub={view === 'live' ? 'New from stores, picked for you.' : 'Ranked for you and your closet.'}
+        sub={view === 'live' ? 'New from stores, picked for you' : 'Ranked for you and your closet'}
       >
-        <button className="btn primary" onClick={onAddFind}>
-          <Icon name="plus" size={16} /> Add from a store
+        <button className="btn primary head-btn" onClick={onAddFind} aria-label="Add from a store" title="Add from a store">
+          <Icon name="plus" size={17} /> <span className="hide-sm">Add from a store</span>
         </button>
       </PageHead>
 
@@ -114,6 +114,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
         </button>
       </div>
 
+      <div key={view} className="view-fade">
       {view === 'live' ? (
         live
       ) : (
@@ -129,7 +130,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               {CATEGORY_LABEL[c]}
             </button>
           ))}
-          <button className={`chip heart ${onlyWish ? 'on' : ''}`} aria-pressed={onlyWish} onClick={() => setOnlyWish(!onlyWish)}>
+          <button data-noglide className={`chip heart ${onlyWish ? 'on' : ''}`} aria-pressed={onlyWish} onClick={() => setOnlyWish(!onlyWish)}>
             <Icon name="heart" size={14} filled={onlyWish} /> Wishlist {wished.size ? `${[...wished].filter((id) => !owned.has(id)).length}` : ''}
             {onlyWish && wishTotal ? ` · ${wishTotal}` : ''}
           </button>
@@ -173,6 +174,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
       </div>
       </>
       )}
+      </div>
     </div>
   );
 }
