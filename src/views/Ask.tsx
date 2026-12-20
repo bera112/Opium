@@ -60,6 +60,14 @@ export function Ask(p: Props) {
   const { ctx, turns } = p;
   const [text, setText] = useState(p.draft ?? '');
   const [busy, setBusy] = useState(false);
+  /** The reply as Claude writes it (artifact only). */
+  const [live, setLiveState] = useState('');
+  const streamed = useRef(false);
+  const setLive = useCallback((t: string) => {
+    if (t) streamed.current = true;
+    setLiveState(t);
+  }, []);
+  const stop = useRef<AbortController>();
   const [fresh, setFresh] = useState(-1);
   useEffect(() => {
     setAiBusy(busy);
@@ -143,10 +151,14 @@ export function Ask(p: Props) {
     if (shot) lastPhoto.current = shot.full;
     setBusy(true);
     setError(undefined);
+    streamed.current = false;
     const started = Date.now();
     let answer: AssistantTurn;
     try {
-      answer = p.ai ? await askAssistant(ctx, history, shot?.full) : localAnswer(question, ctx, shot?.full);
+      if (p.ai) {
+        stop.current = new AbortController();
+        answer = await askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);
+      } else answer = localAnswer(question, ctx, shot?.full);
     } catch (e) {
       if (e instanceof NotConfigured) answer = localAnswer(question, ctx, shot?.full);
       else {
@@ -154,16 +166,20 @@ export function Ask(p: Props) {
         p.setTurns(turns);
         setText(question);
         setBusy(false);
+        setLive('');
         return;
       }
     }
-    // Think for a moment, like a person would, even when the answer is instant:
+    stop.current = undefined;
+    // An instant on-device answer still thinks for a moment, like a person would:
     // longer questions get a little longer. Never more than about three seconds.
-    const think = Math.min(3200, Math.max(1500, 1200 + question.length * 18)) + Math.random() * 400;
+    const think = answer.source === 'ai' ? 0 : Math.min(3200, Math.max(1500, 1200 + question.length * 18)) + Math.random() * 400;
     const wait = think - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     let done = [...history, answer];
-    setFresh(done.length - 1);
+    // A streamed reply is already on screen: don't type it out a second time.
+    setFresh(streamed.current ? -1 : done.length - 1);
+    setLive('');
     p.setTurns(done);
     setBusy(false);
     // A store search the assistant asked for runs straight away: it only reads.
@@ -288,6 +304,7 @@ export function Ask(p: Props) {
           ) : (
             <div key={n} className={`bubble them ${n === fresh ? 'fresh' : ''}`}>
               <RevealText text={t.content} animate={n === fresh} />
+              {t.source === 'device' && !p.ai && n === turns.length - 1 && <small className="offline-note">Answered on this device, without Claude</small>}
               {t.outfits?.map((o, k) => {
                 const items = resolve(o.itemIds);
                 const s = scoreOutfit(items);
@@ -373,7 +390,18 @@ export function Ask(p: Props) {
             </div>
           ),
         )}
-        {busy && (
+        {busy && live && (
+          <div className="bubble them streaming">
+            <p>
+              {live}
+              <span className="caret" aria-hidden="true" />
+            </p>
+            <button type="button" className="stop-btn" onClick={() => stop.current?.abort()} aria-label="Stop">
+              <Icon name="close" size={12} /> Stop
+            </button>
+          </div>
+        )}
+        {busy && !live && (
           <p className="bubble them thinking" aria-label="Thinking">
             <Orb size={44} mood="thinking" alive />
             <ThinkingWords />

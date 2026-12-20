@@ -57,6 +57,9 @@ export interface AssistantContext {
   shopNudges?: boolean;
 }
 
+/** Splits a streamed answer: the reply people read, then the cards as JSON. */
+const MARK = '<<CARDS>>';
+
 export const ASSISTANT_RULES = `You are Hanger, a personal AI stylist that lives in someone's clothing app. You can see their whole closet, what they wore lately, what they plan to wear, what they save, and a ranked list of pieces to buy that Hanger's recommender picked for their taste.
 
 How to answer:
@@ -67,9 +70,38 @@ How to answer:
 - If they send a photo: say what the piece is, how it would work with their closet, and suggest outfits with it. If it is something they want to buy, add a "search" action to find it in stores. If it looks like their own piece, add an "addToCloset" action.
 - Offer useful next steps as actions (buttons the person taps): "tryOn" (itemIds), "wear" (log as worn today, itemIds), "plan" (day YYYY-MM-DD, itemIds), "search" (query, words to search stores for${''}), "addToCloset", "go" (to: closet, outfits, shop, planner, pack, style or finds). Give each a short label like "Style it" or "Plan for Friday". 0-3 actions.
 
-Reply with only one JSON object:
-{"reply": "...", "outfits": [{"title": "short", "itemIds": ["closet ids"]}], "picks": [{"itemId": "shop id", "reason": "one sentence"}], "actions": [{"type": "tryOn|wear|plan|search|addToCloset|go", "label": "...", "itemIds": [], "day": "", "query": "", "to": ""}], "followUps": []}
+Format: first write your reply as plain text (no markdown, no JSON). Then, on a new line, write ${MARK} followed by one JSON object for the cards and buttons:
+{"outfits": [{"title": "short", "itemIds": ["closet ids"]}], "picks": [{"itemId": "shop id", "reason": "one sentence"}], "actions": [{"type": "tryOn|wear|plan|search|addToCloset|go", "label": "...", "itemIds": [], "day": "", "query": "", "to": ""}]}
 Use empty arrays when there is nothing to show.`;
+
+
+/** The readable part of an answer that is still being written. */
+export function replySoFar(text: string): string {
+  const t = text.trimStart();
+  if (t.startsWith('{')) return '';
+  const cut = t.indexOf('<<');
+  return (cut >= 0 ? t.slice(0, cut) : t).trim();
+}
+
+/** Turns a finished answer (reply, marker, JSON) into the shape clean() reads. */
+export function parseAnswer(text: string): Record<string, unknown> {
+  const t = text.trim();
+  const at = t.indexOf(MARK);
+  const json = (s: string): Record<string, unknown> => {
+    const a = s.indexOf('{');
+    const b = s.lastIndexOf('}');
+    if (a < 0 || b < a) return {};
+    try {
+      const v = JSON.parse(s.slice(a, b + 1));
+      return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+  if (at >= 0) return { ...json(t.slice(at + MARK.length)), reply: t.slice(0, at).trim() };
+  if (t.startsWith('{')) return json(t);
+  return { reply: t };
+}
 
 const daysAgo = (t?: number) => (t ? Math.round((Date.now() - t) / 86400000) : undefined);
 
@@ -124,31 +156,45 @@ function contextFor(ctx: AssistantContext) {
 }
 
 interface SampleFn {
+  (input: unknown, opts?: Record<string, unknown>): Promise<{ text: string; truncated?: boolean }>;
   json: (input: unknown, opts?: Record<string, unknown>) => Promise<unknown>;
   limits: () => Promise<{ images?: { maxCount: number } }>;
 }
 
-export async function askAssistant(ctx: AssistantContext, history: AssistantTurn[], photo?: string): Promise<AssistantTurn> {
+/**
+ * Asks Claude. Inside an artifact the answer streams: onText gets the readable reply
+ * as it is written, so the bubble fills in word by word.
+ */
+export async function askAssistant(ctx: AssistantContext, history: AssistantTurn[], photo?: string, onText?: (reply: string) => void, signal?: AbortSignal): Promise<AssistantTurn> {
   await requireAiConsent();
   const data = contextFor(ctx);
   const messages = history.slice(-12).map((t) => ({ role: t.role, content: t.content || (t.image ? '(sent a photo)' : '') }));
+  while (messages.length && messages[0].role !== 'user') messages.shift();
   let raw: Record<string, unknown>;
   if (IS_ARTIFACT) {
     const sample = await capability<SampleFn>('sample');
     if (!sample) throw new NotConfigured('Claude isn’t available in this view.');
     const canSee = !!photo && !!(await sample.limits().catch(() => null))?.images;
-    const system = `${ASSISTANT_RULES}\n\nTheir data:\n${JSON.stringify(data)}`;
+    // Sampling has no system prompt: the brief and their data ride on the first question.
+    const brief = `${ASSISTANT_RULES}\n\nTheir data:\n${JSON.stringify(data)}\n\nThe conversation starts now.`;
+    const input = messages.map((m, n) => (n === 0 ? { ...m, content: `${brief}\n\n${m.content}` } : m));
     try {
-      raw = (await sample.json([{ role: 'user', content: system }, ...messages], {
+      const res = await sample(input, {
         modelTier: 'default',
         cache: false,
+        signal,
+        onText: ({ text }: { text: string }) => onText?.(replySoFar(text)),
         ...(canSee ? { images: [dataUrlToBlob(photo!)] } : {}),
-      })) as Record<string, unknown>;
+      });
+      raw = parseAnswer(res.text);
     } catch (e) {
       const code = (e as { code?: string }).code;
-      if (code === 'not_granted' || code === 'sampling_disabled') throw new NotConfigured('This page isn’t allowed to use Claude.');
+      const partial = (e as { text?: string }).text;
+      if (code === 'not_granted' || code === 'sampling_disabled' || code === 'capability_disabled') throw new NotConfigured('This page isn’t allowed to use Claude.');
       if (code === 'rate_limited') throw new Error('Claude is busy or your usage limit was reached. Try again in a little while.');
-      throw new Error('I couldn’t answer that one. Try again.');
+      if (signal?.aborted && partial) raw = parseAnswer(partial);
+      else if (signal?.aborted) throw new Error('Stopped.');
+      else throw new Error('I couldn’t answer that one. Try again.');
     }
   } else {
     raw = await post('/api/chat', { context: data, messages, photo });

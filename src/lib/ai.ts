@@ -53,8 +53,9 @@ export async function getCapabilities(): Promise<Capabilities> {
   if (IS_ARTIFACT) {
     // Inside an artifact the stylist asks Claude directly; web search and try-on need the server.
     const sample = await capability<SampleFn>('sample');
-    const images = !!(await sample?.limits().catch(() => null))?.images;
-    return { stylist: !!sample, describe: !!sample && images, finds: false, tryon: false };
+    const lim = await sample?.limits().catch(() => null);
+    // Store search uses Claude's own web search where this viewer offers it.
+    return { stylist: !!sample, describe: !!sample && !!lim?.images, finds: !!sample && !!lim?.webSearch, tryon: false };
   }
   try {
     const res = await fetch(`${API_BASE}/api/health`);
@@ -122,7 +123,45 @@ function cleanProfile(r: StyleResult, catalog: { id: string }[], wardrobe: { id:
 
 interface SampleFn {
   json: (input: string, opts?: Record<string, unknown>) => Promise<unknown>;
-  limits: () => Promise<{ images?: { maxCount: number } }>;
+  limits: () => Promise<{ images?: { maxCount: number }; webSearch?: boolean }>;
+}
+
+const SHAPE_IDS = Object.keys(SHAPES);
+const FIND_FORMAT = `Reply with only one JSON object: {"finds": [{"name": "product name as the store lists it", "store": "retailer", "url": "https link to the product page you saw", "imageUrl": "https link to the store's product photo, or empty", "price": number or null, "currency": "ISO code", "shape": one of ${JSON.stringify(SHAPE_IDS)}, "color": "#hex of its main color", "styles": subset of ["casual","smart","formal","sporty","street"], "why": "one plain sentence", "match": "exact" or "similar"}]}
+Only report products whose actual product page you saw in your search results. Never invent URLs or prices. Prefer brand sites and established stores that show a price and are in stock.`;
+
+/** The web shopper inside an artifact: Claude searches the live web itself. */
+async function artifactFinds(brief: string, photo?: string): Promise<RawFind[]> {
+  const sample = await capability<SampleFn>('sample');
+  if (!sample) throw new NotConfigured('Claude isn’t available in this view.');
+  const lim = await sample.limits().catch(() => null);
+  if (!lim?.webSearch) throw new NotConfigured('Store search isn’t available in this view.');
+  const images = photo && lim.images ? [dataUrlToBlob(photo)] : [];
+  try {
+    const raw = (await sample.json(`${brief}\n\n${FIND_FORMAT}`, { modelTier: 'default', webSearch: true, ...(images.length ? { images } : {}) })) as { finds?: unknown };
+    const https = (u: unknown) => typeof u === 'string' && /^https:\/\//.test(u);
+    return (Array.isArray(raw?.finds) ? (raw.finds as Partial<RawFind>[]) : [])
+      .filter((f) => f && https(f.url) && f.name)
+      .map((f) => ({
+        name: String(f.name).slice(0, 90),
+        store: String(f.store ?? '').slice(0, 40),
+        url: String(f.url),
+        imageUrl: https(f.imageUrl) ? String(f.imageUrl) : undefined,
+        price: typeof f.price === 'number' ? f.price : null,
+        currency: String(f.currency ?? ''),
+        shape: SHAPE_IDS.includes(String(f.shape)) ? (f.shape as Item['shape']) : 'tee',
+        color: /^#[0-9a-f]{6}$/i.test(String(f.color)) ? String(f.color) : '#8a8f98',
+        styles: (Array.isArray(f.styles) ? f.styles : []).filter((x) => ['casual', 'smart', 'formal', 'sporty', 'street'].includes(x)) as Item['styles'],
+        why: String(f.why ?? ''),
+        match: f.match === 'exact' ? 'exact' : 'similar',
+      }));
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (e instanceof NotConfigured) throw e;
+    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'capability_disabled') throw new NotConfigured('This page isn’t allowed to use Claude.');
+    if (code === 'rate_limited') throw new Error('Claude is busy or your usage limit was reached. Try again in a little while.');
+    throw new Error('The store search didn’t finish. Try again.');
+  }
 }
 
 const STYLIST_BRIEF = `You are Hanger's personal stylist. Study this person's wardrobe, saved outfits, wishlist and any inspiration photos, describe their style, and recommend what to buy next from the catalog.
@@ -198,6 +237,18 @@ export async function fetchFinds(args: {
 }): Promise<Item[]> {
   await requireAiConsent();
   const { wardrobe, style, settings } = args;
+  if (IS_ARTIFACT) {
+    // Search terms leave Claude for search providers: describe taste, never the closet itself.
+    const brief = [
+      `You are Hanger's personal shopper. Search the live web for ${args.count ?? 6} clothing pieces this person would love, varied across categories and stores.`,
+      style ? `Their style: ${style.styleName}; ${style.keywords.join(', ')}. Palette: ${style.palette.map((p) => p.name).join(', ')}.` : '',
+      style?.lookFor.length ? `Pieces worth looking for: ${style.lookFor.map((l) => l.name).join('; ')}.` : '',
+      settings.maxPrice ? `Keep each under ${settings.maxPrice} ${settings.currency}.` : '',
+      settings.region ? `Shop in ${settings.region}, prices in ${settings.currency}.` : '',
+      args.seen.length ? `Don't repeat these URLs: ${args.seen.slice(-30).join(' ')}` : '',
+    ].filter(Boolean).join('\n');
+    return toItems(await artifactFinds(brief), settings.currency);
+  }
   const res = await post<{ finds: RawFind[] }>('/api/finds', {
     styleName: style?.styleName,
     keywords: style?.keywords,
@@ -242,6 +293,18 @@ function toItems(finds: RawFind[], currency: string): Item[] {
  */
 export async function searchStores(args: { query?: string; photo?: string; wardrobe: Item[]; settings: FindsSettings }): Promise<Item[]> {
   await requireAiConsent();
+  if (IS_ARTIFACT) {
+    const q = args.query?.trim();
+    const brief = [
+      'You are Hanger\'s shopping search. Find up to 8 real products in online stores.',
+      args.photo ? 'The attached photo shows the piece. Work out exactly what it is (brand, color, material, details); if a logo or label is visible, search for that exact product first, then add close look-alikes, ideally cheaper.' : '',
+      q ? `They want: "${q.slice(0, 160)}". Respect any color, material, budget or brand they mention.` : '',
+      args.settings.maxPrice ? `Keep each under ${args.settings.maxPrice} ${args.settings.currency}.` : '',
+      args.settings.region ? `Shop in ${args.settings.region}, prices in ${args.settings.currency}.` : '',
+      'Mark match "exact" only when you are confident it is the very product.',
+    ].filter(Boolean).join('\n');
+    return toItems(await artifactFinds(brief, args.photo), args.settings.currency);
+  }
   const res = await post<{ finds: RawFind[] }>('/api/finds', {
     query: args.query?.trim() || undefined,
     photo: args.photo,

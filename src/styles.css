@@ -1711,3 +1711,15 @@ header.top .top-search { margin-left: auto; margin-right: -6px; }
 .chips.scroll-chips.glides .chip.on, .chips.scroll-chips .chip.on { color: var(--brand); }
 .ask .chat-outfit { background: linear-gradient(155deg, color-mix(in srgb, var(--c1, #888) 24%, transparent), color-mix(in srgb, var(--c2, #888) 12%, transparent) 70%); border: 0; }
 @media (max-width: 820px) { html:has(.ask) .toast { bottom: calc(170px + env(safe-area-inset-bottom)); } }
+
+/* ---------- Live chat: replies stream in, color in the conversation ---------- */
+.ask .bubble.me { background: color-mix(in srgb, var(--brand) 16%, var(--tile-2)); }
+.ask .bubble.streaming { gap: 10px; }
+.ask .bubble.streaming p { white-space: pre-wrap; }
+.caret { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--brand); vertical-align: middle; animation: caret-pulse 0.9s ease-in-out infinite; }
+@keyframes caret-pulse { 50% { transform: scale(0.55); opacity: 0.45; } }
+.stop-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.stop-btn:hover { color: var(--ink); border-color: var(--ink); }
+.offline-note { color: var(--muted); font-size: 0.75rem; }
+.ask-suggest button svg { color: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
