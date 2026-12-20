@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useFlipGrid } from '../lib/motion';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
-import { colorName } from '../lib/colors';
+import { PALETTE, colorName } from '../lib/colors';
 import { plural } from '../lib/outfits';
 import { FilePick } from '../components/FilePick';
 import { SEASONS, type Season } from '../types';
@@ -75,7 +75,17 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
   }, [wardrobe]);
 
 
-  const colors = useMemo(() => [...new Set(wardrobe.map((i) => colorName(i.color)))].sort(), [wardrobe]);
+  // The closet's own colors, most common first: a row of swatches that filter the grid.
+  const colors = useMemo(() => {
+    const m = new Map<string, { hex: string; n: number }>();
+    for (const i of wardrobe) {
+      const name = colorName(i.color);
+      const e = m.get(name);
+      if (e) e.n++;
+      else m.set(name, { hex: PALETTE.find((p) => p.name === name)?.hex ?? i.color, n: 1 });
+    }
+    return [...m].sort((a, b) => b[1].n - a[1].n).map(([name, v]) => ({ name, hex: v.hex }));
+  }, [wardrobe]);
   const shown = wardrobe
     .filter(
       (i) =>
@@ -86,7 +96,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
     .sort((a, b) =>
       sort === 'most' ? (b.worn ?? 0) - (a.worn ?? 0) : sort === 'least' ? (a.worn ?? 0) - (b.worn ?? 0) : sort === 'name' ? a.name.localeCompare(b.name) : 0,
     );
-  const filtering = color !== 'all' || season !== 'all' || sort !== 'recent';
+  const filtering = season !== 'all' || sort !== 'recent';
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, shown.map((i) => i.id).join(','));
 
@@ -159,19 +169,23 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
           {filtering && <span className="dot" aria-hidden />}
         </button>
       </div>
+      {colors.length > 1 && (
+        <div className="closet-colors" role="group" aria-label="Color">
+          {colors.map((c) => (
+            <button
+              key={c.name}
+              className={`cswatch ${color === c.name ? 'on' : ''}`}
+              style={{ '--c': c.hex } as React.CSSProperties}
+              aria-pressed={color === c.name}
+              aria-label={c.name}
+              title={c.name}
+              onClick={() => setColor(color === c.name ? 'all' : c.name)}
+            />
+          ))}
+        </div>
+      )}
       {showFilters && (
         <div className="filters">
-          <label>
-            Color
-            <select value={color} onChange={(e) => setColor(e.target.value)}>
-              <option value="all">Any color</option>
-              {colors.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
           <label>
             Season
             <select value={season} onChange={(e) => setSeason(e.target.value as Season | 'all')}>
@@ -199,13 +213,13 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
             </button>
           )}
           {filtering && (
-            <button className="btn ghost small" onClick={() => (setColor('all'), setSeason('all'), setSort('recent'))}>
+            <button className="btn ghost small" onClick={() => (setSeason('all'), setSort('recent'))}>
               Reset
             </button>
           )}
         </div>
       )}
-      {(filtering || filter !== 'all') && (
+      {(filtering || filter !== 'all' || color !== 'all') && (
         <p className="muted tiny result-count" role="status">
           {shown.length ? `Showing ${plural(shown.length, 'piece')}` : 'Nothing matches. Reset the filters to see everything.'}
         </p>

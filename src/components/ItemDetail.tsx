@@ -55,7 +55,9 @@ export function ItemDetail(p: Props) {
   return (
     <div className="detail">
       <div className="detail-head">
-        <ItemArt item={item} className="big" />
+        <div className="art-glow" style={{ '--c': item.color } as React.CSSProperties}>
+          <ItemArt item={item} className="big" />
+        </div>
         <div>
           <h2>{item.name}</h2>
           <p className="meta">
