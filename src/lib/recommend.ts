@@ -240,8 +240,8 @@ export function recommend(candidates: Item[], wardrobe: Item[], taste: Taste, op
       (!wearsFamily && ONE_FAMILY.has(c.shape) ? 0.45 : 0);
 
     const reasons: string[] = [];
-    if (affinity > 0.55 && taste.topStyles[0]) reasons.push(`Very ${taste.topStyles.join(' and ')}, like what you save`);
-    else if (affinity > 0.4) reasons.push('Close to pieces you’ve liked');
+    if (affinity > 0.55 && taste.topStyles[0]) reasons.push(`Very ${taste.topStyles.join(' and ')}, like your closet`);
+    else if (affinity > 0.4) reasons.push('Close to what you already wear');
     if (st.outfits) reasons.push(`${st.outfits} new outfit${st.outfits === 1 ? '' : 's'} with ${st.partners} of your pieces`);
     if (gap > 0.5) reasons.push(`Fills a gap: you have few ${c.category === 'shoes' ? 'shoes' : c.category === 'accessory' ? 'accessories' : `${c.category}s`}`);
     if (taste.priceAnchor && c.price && priceFit > 0.8) reasons.push('In your usual price range');

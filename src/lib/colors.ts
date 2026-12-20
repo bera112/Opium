@@ -105,9 +105,12 @@ export function harmony(a: string, b: string): { score: number; kind: HarmonyKin
 
 export function colorName(hex: string): string {
   const [r, g, b] = hexToRgb(hex);
-  let best = PALETTE[0];
+  // Near-grey colors get a grey name, never a pastel one (a cool grey isn't lavender).
+  const { s: sat } = hexToHsl(hex);
+  const names = sat < 0.12 ? PALETTE.filter((p) => ['White', 'Grey', 'Charcoal', 'Black'].includes(p.name)) : PALETTE;
+  let best = names[0];
   let bestD = Infinity;
-  for (const p of PALETTE) {
+  for (const p of names) {
     const [pr, pg, pb] = hexToRgb(p.hex);
     // Weighted RGB distance — cheap and good enough for naming.
     const d = 2 * (r - pr) ** 2 + 4 * (g - pg) ** 2 + 3 * (b - pb) ** 2;

@@ -145,7 +145,7 @@ export function LiveFinds(p: Props) {
       {!p.available && (
         <p className="note">
           {IS_ARTIFACT
-            ? 'Live finds search the web from the Hanger server, and this artifact can’t reach outside websites. Use the full Hanger app (web or iPhone) with its server for daily finds and notifications.'
+            ? 'New pieces from stores arrive in the Hanger iPhone and web app. In this preview, browse Ideas: every piece there is ranked for your closet.'
             : 'Store search and new finds aren’t connected in this version yet. When they are, you can search stores here, and new pieces that suit your style will appear with a notification.'}
         </p>
       )}

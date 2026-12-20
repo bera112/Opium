@@ -3,7 +3,7 @@ import type { BodyProfile, FindsSettings, Item, SavedOutfit, Season, Signal, Sig
 import { photoFields } from './photos';
 import { STARTER_WARDROBE } from './data';
 import type { AssistantTurn } from './assistant';
-import { dayKey } from './outfits';
+import { currentSeason, dayKey } from './outfits';
 
 export interface State {
   wardrobe: Item[];
@@ -143,7 +143,7 @@ export function withSignal(state: State, kind: SignalKind, item: Item | undefine
 // Storage key kept from the app's first name so existing wardrobes carry over.
 const KEY = 'opium.v1';
 
-export const DEFAULT_PACK: PackState = { days: 5, occasions: ['casual'], season: 'any', light: true, packed: [] };
+export const DEFAULT_PACK: PackState = { days: 5, occasions: ['casual'], season: currentSeason(), light: true, packed: [] };
 
 const BODY: BodyProfile = { skin: '#c99a76', build: 'regular' };
 const FINDS: FindsSettings = { enabled: true, every: 'day', notify: true, currency: 'USD' };

@@ -269,7 +269,7 @@ export function scoreLabel(score: number): string {
   if (score >= 0.9) return 'Excellent';
   if (score >= 0.82) return 'Great';
   if (score >= 0.72) return 'Good';
-  return 'Daring';
+  return 'Fair';
 }
 
 export function currentSeason(): Season {

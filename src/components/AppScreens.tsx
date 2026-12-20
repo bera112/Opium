@@ -134,9 +134,17 @@ interface SettingsProps {
   onBackup: () => void;
   onDeleteAll: () => void;
   onShowWelcome: () => void;
+  /** Where the wardrobe is actually saved right now. */
+  cloud?: string;
 }
 
-export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges }: SettingsProps) {
+/** One sentence about where your wardrobe lives, used by Settings and the Closet so they never disagree. */
+export function storageText(cloud?: string): string {
+  if (cloud === 'synced' || cloud === 'saving' || cloud === 'loading') return 'Your wardrobe is saved privately to your account.';
+  return IS_NATIVE ? 'Your wardrobe and photos are stored only on this device. Back them up to move to a new phone.' : 'Your wardrobe is saved on this device, in this browser. Back it up to move it.';
+}
+
+export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges, cloud }: SettingsProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const theme = state.theme ?? 'dark';
   return (
@@ -168,11 +176,11 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         </label>
         <p className="muted tiny">Used for prices you enter and for typical prices in Shop (shown with ~, approximate).</p>
         <label className="switch">
-          <input type="checkbox" checked={state.shopNudges !== false} onChange={(e) => onShopNudges(e.target.checked)} />
+          <input type="checkbox" role="switch" checked={state.shopNudges !== false} onChange={(e) => onShopNudges(e.target.checked)} />
           <span />
-          Shopping suggestions on the Closet screen
+          Shopping suggestions
         </label>
-        <p className="muted tiny">Turn off to buy less: Hanger will suggest adding clothes you already own instead.</p>
+        <p className="muted tiny">Turn off to buy less. The stylist and Closet then suggest new ways to wear what you own instead of things to buy.</p>
       </section>
 
       {weatherAvailable && <WeatherSetting place={state.weatherPlace} onPlace={onPlace} />}
@@ -192,7 +200,7 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
       <section>
         <h3>Your data</h3>
         <p className="muted tiny">
-          {IS_ARTIFACT ? 'Your wardrobe is saved privately to your account.' : 'Your wardrobe and photos are stored only on this device. Back them up to move to a new phone.'}
+          {storageText(cloud)}
         </p>
         <div className="actions">
           <button className="btn ghost small" onClick={onBackup}>

@@ -4,10 +4,10 @@ import { CATEGORIES, CATEGORY_LABEL, SHAPES } from '../types';
 import { colorName } from '../lib/colors';
 import { GOOD, generateOutfits, plural } from '../lib/outfits';
 import { FilePick } from '../components/FilePick';
-import { IS_NATIVE } from '../lib/native';
 import { SEASONS, type Season } from '../types';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
+import { storageText } from '../components/AppScreens';
 import { PageHead } from '../components/PageHead';
 import type { CloudStatus } from '../lib/cloud';
 import { WardrobeStats } from '../components/WardrobeStats';
@@ -75,10 +75,14 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
   const glance = useMemo(() => {
     const now = Date.now();
     const here = wardrobe.filter((i) => !i.away);
-    const idle = here.filter((i) => !i.lastWorn || now - i.lastWorn > 30 * DAYS).length;
-    const top = [...here].sort((a, b) => (b.worn ?? 0) - (a.worn ?? 0))[0];
-    const parts = [idle ? `${plural(idle, 'piece')} not worn in 30 days` : 'Everything worn this month'];
-    if (top?.worn) parts.push(`most worn: ${top.name.toLowerCase()}`);
+    // Only pieces you've had for over a month count as "not worn": nothing is idle on day one.
+    const idle = here.filter((i) => (i.lastWorn ? now - i.lastWorn > 30 * DAYS : !!i.addedAt && now - i.addedAt > 30 * DAYS)).length;
+    const wornNow = here.filter((i) => i.lastWorn && now - i.lastWorn < 30 * DAYS).length;
+    const sorted = [...here].sort((a, b) => (b.worn ?? 0) - (a.worn ?? 0));
+    const top = sorted[0];
+    const tie = top?.worn && sorted[1]?.worn === top.worn;
+    const parts = [idle ? `${plural(idle, 'piece')} not worn in 30 days` : wornNow ? `${plural(wornNow, 'piece')} worn this month` : `${plural(here.length, 'piece')} ready to wear`];
+    if (top?.worn && !tie) parts.push(`most worn: ${top.name.toLowerCase()}`);
     return parts.join(' · ');
   }, [wardrobe]);
 
@@ -98,7 +102,9 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
       gaps.push({ c: 'bottom', text: 'Lots of tops, few bottoms. One more pair multiplies your outfits.' });
     if (count('bottom') && count('top') && count('bottom') > count('top') * 2)
       gaps.push({ c: 'top', text: 'More bottoms than tops. A versatile top goes a long way.' });
-    const unused = wardrobe.filter((i) => i.category !== 'accessory' && !uses.get(i.id));
+    // "No matches yet" only when a piece is in no outfit at all, so it agrees with Ideas.
+    const anyUse = new Set(all.flatMap((o) => o.items.map((i) => i.id)));
+    const unused = wardrobe.filter((i) => i.category !== 'accessory' && !anyUse.has(i.id));
     // Once someone logs what they wear, point out what's been sitting in the closet:
     // only pieces you've had for over a month, and not the ones in the laundry.
     const tracking = wardrobe.some((i) => i.worn);
@@ -109,7 +115,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
           .sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0))
           .slice(0, 3)
       : [];
-    return { outfits: good.length, mvp: ranked[0] && uses.get(ranked[0].id) ? ranked[0] : undefined, mvpUses: ranked[0] ? uses.get(ranked[0].id) ?? 0 : 0, gaps, unused, idle };
+    return { outfits: good.length || all.length, mvp: ranked[0] && uses.get(ranked[0].id) ? ranked[0] : undefined, mvpUses: ranked[0] ? uses.get(ranked[0].id) ?? 0 : 0, gaps, unused, idle };
   }, [wardrobe]);
 
   const colors = useMemo(() => [...new Set(wardrobe.map((i) => colorName(i.color)))].sort(), [wardrobe]);
@@ -274,7 +280,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
         ))}
       </div>
       <p className="footer-note">
-        {cloud === 'synced' ? 'Saved privately to your account.' : cloud === 'saving' ? 'Saving…' : cloud === 'loading' ? 'Loading your wardrobe…' : cloud === 'error' ? 'Couldn’t reach your saved wardrobe; changes stay on this device for now.' : IS_NATIVE ? 'Saved on this device.' : 'Saved on this device, in this browser.'}{' '}
+        {cloud === 'saving' ? 'Saving…' : cloud === 'loading' ? 'Loading your wardrobe…' : cloud === 'error' ? 'Couldn’t reach your saved wardrobe; changes stay on this device for now.' : storageText(cloud)}{' '}
         {confirmClear ? (
           <>
             Remove every item, wishlist entry and saved outfit?{' '}

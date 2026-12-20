@@ -88,6 +88,21 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
     current = best.score;
   }
 
+  // Variety: on longer trips, don't wear one top every day. Add tops (or dresses) until
+  // there is roughly one for every two days, if the closet and the bag allow it.
+  const tops = () => [...picked.values()].filter((i) => i.category === 'top' || i.category === 'dress').length;
+  const wantTops = Math.min(o.light ? 3 : 5, Math.ceil(o.days / 2));
+  while (tops() < wantTops && picked.size < max) {
+    let best: { item: Item; score: number } | null = null;
+    for (const cand of pool) {
+      if (picked.has(cand.id) || (cand.category !== 'top' && cand.category !== 'dress')) continue;
+      const score = coverage([...picked.values(), cand]);
+      if (!best || score > best.score) best = { item: cand, score };
+    }
+    if (!best) break;
+    picked.set(best.item.id, best.item);
+  }
+
   // Day by day: each day's occasion, least overlap with yesterday, then the best score.
   const pieces = [...picked.values()];
   const byOcc = new Map([...need.keys()].map((x) => [x, outfitsFor(pieces, o.season, x).sort((a, b) => b.score - a.score)]));

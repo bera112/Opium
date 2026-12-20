@@ -14,6 +14,8 @@ interface Props {
   mode: 'wardrobe' | 'find';
   initial?: Item;
   onSubmit: (item: Item) => void;
+  /** Add this piece and start a fresh form for the next one. */
+  onSubmitAnother?: (item: Item) => void;
   onCancel: () => void;
   /** Claude can read the photo and fill the form. */
   autoFill?: boolean;
@@ -24,7 +26,7 @@ interface Props {
 export const DEFAULT_STYLES: Record<Shape, Style[]> = {
   tee: ['casual'], shirt: ['smart', 'casual'], blouse: ['smart', 'casual'], knit: ['casual', 'smart'], cardigan: ['casual', 'smart'], hoodie: ['casual', 'street'],
   jacket: ['casual'], blazer: ['smart', 'formal'], coat: ['smart', 'casual'],
-  jeans: ['casual', 'street'], trousers: ['smart'], shorts: ['casual'], skirt: ['casual', 'smart'],
+  jeans: ['casual', 'street'], trousers: ['smart', 'casual'], shorts: ['casual'], skirt: ['casual', 'smart'],
   dress: ['casual', 'smart'], jumpsuit: ['casual', 'smart'], sneakers: ['casual', 'street'], boots: ['casual', 'smart'], dressShoes: ['smart', 'formal'],
   heels: ['smart', 'formal'], flats: ['casual', 'smart'], sandals: ['casual'],
   bag: ['casual', 'smart'], cap: ['casual', 'sporty'], beanie: ['casual', 'street'], scarf: ['casual', 'smart'], belt: ['casual', 'smart'],
@@ -34,7 +36,7 @@ function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
-export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe = [] }: Props) {
+export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, autoFill, wardrobe = [] }: Props) {
   const [reading, setReading] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
   const [nameTouched, setNameTouched] = useState(!!initial);
   const [seasonsTouched, setSeasonsTouched] = useState(!!initial);
@@ -200,7 +202,7 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
           <div className="field">
             <span>
               Good for{' '}
-              {!touchedStyles && <em className="muted">· suggested for a {SHAPES[shape].label.toLowerCase()}, tap to change</em>}
+              {!touchedStyles && <em className="muted">· suggested for {SHAPES[shape].label.toLowerCase()}, tap to change</em>}
             </span>
             <div className="chips">
               {STYLES.map((s) => (
@@ -262,6 +264,11 @@ export function ItemForm({ mode, initial, onSubmit, onCancel, autoFill, wardrobe
         <button type="button" className="btn ghost" onClick={onCancel}>
           Cancel
         </button>
+        {!initial && onSubmitAnother && (
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => onSubmitAnother(draft)}>
+            Add and add another
+          </button>
+        )}
         <button type="submit" className="btn primary" disabled={busy}>
           {initial ? 'Save changes' : mode === 'find' ? 'Add to wishlist' : 'Add to wardrobe'}
         </button>

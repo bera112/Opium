@@ -11,10 +11,10 @@ export async function saveImage(src: string, filename = 'hanger.jpg', title = 'H
   const blob = src.startsWith('data:') ? dataUrlToBlob(src) : await (await fetch(src)).blob();
   if (IS_ARTIFACT) {
     const dl = await capability<Downloads>('downloads');
-    if (dl) await dl.save({ filename, data: blob }).catch(() => undefined);
-    return;
+    // If the page can't save files, fall through to a plain download.
+    if (dl && (await dl.save({ filename, data: blob }).then(() => true, () => false))) return;
   }
-  if (IS_NATIVE) {
+  if (IS_NATIVE && !IS_ARTIFACT) {
     await shareFile(blob, filename, title);
     return;
   }
@@ -102,4 +102,46 @@ export async function renderOutfitCard(items: Item[], score: number, title?: str
 export async function shareOutfit(items: Item[], score: number, title?: string) {
   const img = await renderOutfitCard(items, score, title);
   await saveImage(img, 'hanger-outfit.jpg', 'My outfit');
+}
+
+export interface BoardPiece {
+  item: Item;
+  /** Box on the 4:5 board, in percent. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number;
+}
+
+/** The Style it board exactly as arranged: same board colour, same positions, 1080×1350. */
+export async function renderBoard(pieces: BoardPiece[], bg: string): Promise<string> {
+  const W = 1080;
+  const H = 1350;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+  const dark = parseInt(bg.slice(1, 3), 16) < 128;
+  for (const p of [...pieces].sort((a, b) => a.z - b.z)) {
+    const { canvas } = await garmentLayer(p.item);
+    const bw = (p.w / 100) * W;
+    const bh = (p.h / 100) * H;
+    const s = Math.min(bw / canvas.width, bh / canvas.height);
+    const dw = canvas.width * s;
+    const dh = canvas.height * s;
+    g.save();
+    g.shadowColor = dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.16)';
+    g.shadowBlur = 24;
+    g.shadowOffsetY = 10;
+    g.drawImage(canvas, (p.x / 100) * W + (bw - dw) / 2, (p.y / 100) * H + (bh - dh) / 2, dw, dh);
+    g.restore();
+  }
+  g.fillStyle = dark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
+  g.font = '700 24px -apple-system, "Segoe UI", Roboto, sans-serif';
+  const mark = 'HANGER';
+  g.fillText(mark, W - 48 - g.measureText(mark).width, H - 40);
+  return c.toDataURL('image/jpeg', 0.92);
 }

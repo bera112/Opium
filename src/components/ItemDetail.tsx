@@ -55,10 +55,12 @@ export function ItemDetail(p: Props) {
     : similar.length
       ? { tone: 'weak', text: `Think twice: you already own something very similar.` }
       : ratio >= 0.6 && stats.outfits >= 3
-        ? { tone: 'good', text: `Strong buy: it works with ${stats.partners} of your ${pairable} pieces.` }
+        ? kin.length
+          ? { tone: 'ok', text: `Goes with almost everything, but you already have ${plural(kin.length, SHAPES[item.shape].label.toLowerCase())}.` }
+          : { tone: 'good', text: `Strong buy: it goes with ${stats.partners} of the ${pairable} pieces it could be worn with.` }
         : ratio >= 0.3
-          ? { tone: 'ok', text: `Good fit: it works with ${stats.partners} of your ${pairable} pieces.` }
-          : { tone: 'weak', text: `Limited: it works with only ${stats.partners} of your ${pairable} pieces.` };
+          ? { tone: 'ok', text: `Good fit: it goes with ${stats.partners} of the ${pairable} pieces it could be worn with.` }
+          : { tone: 'weak', text: `Limited: it goes with only ${stats.partners} of the ${pairable} pieces it could be worn with.` };
   const value = !isOwned ? perOutfit(item, stats.outfits) : undefined;
 
   return (
@@ -69,7 +71,7 @@ export function ItemDetail(p: Props) {
           <h2>{item.name}</h2>
           <p className="meta">
             {item.price != null && <b>{item.id.startsWith('shop-') ? `~${price(item)}` : price(item)}</b>}
-            {item.id.startsWith('shop-') && <span>usual price ·</span>}
+            {item.price != null && item.id.startsWith('shop-') && <span>typical price ·</span>}
             <span>{item.store ?? item.brand ?? SHAPES[item.shape].label}</span>
             <span className="dot" style={{ background: item.color }} />
             {colorName(item.color)}
@@ -98,7 +100,7 @@ export function ItemDetail(p: Props) {
           <div className="stat-line">
             <div>
               <b>{stats.partners}</b>
-              <span>{isOwned ? `of your ${pairable} pieces go with it` : `of your ${pairable} pieces go with it`}</span>
+              <span>{stats.partners === 1 ? 'piece goes with it' : 'pieces go with it'}</span>
             </div>
             <div>
               <b>{stats.outfits}</b>

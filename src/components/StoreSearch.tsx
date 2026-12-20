@@ -180,7 +180,7 @@ export function StoreSearch(p: Props) {
       {!p.available && p.mode === 'own' && (
         <p className="note">
           {IS_ARTIFACT
-            ? 'Searching stores needs the full Hanger app (web or iPhone) with its server. This preview can’t reach outside websites.'
+            ? 'Store search is in the Hanger iPhone and web app. In this preview, look through Shop ideas instead.'
             : 'Searching stores isn’t connected in this version yet.'}
         </p>
       )}

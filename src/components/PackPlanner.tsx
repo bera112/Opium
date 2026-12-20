@@ -16,6 +16,8 @@ interface Props {
   onChange: (patch: Partial<PackState>) => void;
   /** Put the trip's days into the Planner, starting on `start`. */
   onPlan: (start: string, days: string[][]) => void;
+  /** Days that already have an outfit planned, so a trip never replaces them silently. */
+  plans?: Record<string, string[]>;
 }
 
 const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -26,15 +28,24 @@ const addDays = (k: string, n: number) => {
 
 const ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
 
-export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan }: Props) {
+export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan, plans = {} }: Props) {
   const { days, occasions, season, light } = { ...DEFAULT_PACK, ...state };
   const packed = useMemo(() => new Set(state?.packed ?? []), [state?.packed]);
   const [copied, setCopied] = useState(false);
-  const [start, setStart] = useState(() => addDays(dayKey(), 1));
+  // Start on the first day from tomorrow with a free run of days, so nothing gets replaced.
+  const [start, setStart] = useState(() => {
+    for (let n = 1; n < 60; n++) {
+      const k = addDays(dayKey(), n);
+      if (Array.from({ length: days }, (_, d) => addDays(k, d)).every((x) => !plans[x]?.length)) return k;
+    }
+    return addDays(dayKey(), 1);
+  });
   const [planning, setPlanning] = useState(false);
 
+  const SHORT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const plan = useMemo(() => planTrip(wardrobe, { days, occasions, season, light }), [wardrobe, days, occasions, season, light]);
 
+  const clashes = plan ? plan.days.map((_, n) => addDays(start, n)).filter((k) => plans[k]?.length) : [];
   const toggle = (s: Style) => onChange({ occasions: occasions.includes(s) ? occasions.filter((x) => x !== s) : [...occasions, s] });
   const byCat = (c: Category) => plan?.pieces.filter((i) => i.category === c) ?? [];
 
@@ -165,7 +176,14 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
                     First day
                     <input type="date" value={start} min={dayKey()} onChange={(e) => setStart(e.target.value || start)} />
                   </label>
-                  <button className="btn primary small">Add {plural(plan.days.length, 'day')} to Planner</button>
+                  {clashes.length > 0 && (
+                    <p className="pack-clash" role="alert">
+                      Replaces what you planned for {clashes.map((k) => SHORT.format(new Date(k + 'T12:00'))).join(', ')}.
+                    </p>
+                  )}
+                  <button className="btn primary small">
+                    {clashes.length ? 'Replace and add' : `Add ${plural(plan.days.length, 'day')} to Planner`}
+                  </button>
                   <button type="button" className="btn ghost small" onClick={() => setPlanning(false)}>
                     Cancel
                   </button>

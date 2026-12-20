@@ -35,7 +35,10 @@ const ONE_FAMILY = new Set<Shape>(['dress', 'jumpsuit', 'skirt', 'blouse', 'heel
 export function perOutfit(i: Item, outfits: number): string | undefined {
   const v = priceValue(i);
   if (v == null || !outfits) return undefined;
-  return money(Math.round(v / outfits), i.id.startsWith('shop-') ? displayCurrency() : (i.currency ?? 'USD'));
+  const each = v / outfits;
+  // Under 10, keep the cents: $25 for 100 outfits is $0.25 each, not $0.
+  const amount = each < 10 ? Math.round(each * 100) / 100 : Math.round(each);
+  return money(amount, i.id.startsWith('shop-') ? displayCurrency() : (i.currency ?? 'USD'));
 }
 
 export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onAddFind, onToggleWish, view, setView, liveNew, live, rank }: Props) {

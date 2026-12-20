@@ -6,7 +6,7 @@ import { scoreOutfit, sortBySlot } from '../lib/outfits';
 import { garmentImageForAI } from '../lib/layers';
 import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
-import { renderOutfitCard, saveImage } from '../lib/share';
+import { renderBoard, saveImage } from '../lib/share';
 import { IS_ARTIFACT } from '../lib/platform';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
@@ -26,16 +26,16 @@ function layout(cats: Set<Category>): Partial<Record<Category, Box>> {
     return {
       dress: { x: 6, y: 4, w: 50, h: 78, z: 2 },
       outerwear: { x: 52, y: 3, w: 44, h: 46, z: 1 },
-      shoes: { x: 50, y: 66, w: 40, h: 22, z: 3 },
-      accessory: { x: 58, y: 47, w: 34, h: 26, z: 3 },
+      shoes: { x: 50, y: 74, w: 40, h: 22, z: 3 },
+      accessory: { x: 58, y: 48, w: 34, h: 24, z: 3 },
     };
   if (cats.has('outerwear'))
     return {
       outerwear: { x: 3, y: 3, w: 50, h: 52, z: 1 },
       top: { x: 48, y: 5, w: 46, h: 40, z: 2 },
       bottom: { x: 10, y: 48, w: 40, h: 50, z: 2 },
-      shoes: { x: 50, y: 66, w: 40, h: 22, z: 3 },
-      accessory: { x: 58, y: 45, w: 34, h: 26, z: 3 },
+      shoes: { x: 50, y: 74, w: 40, h: 22, z: 3 },
+      accessory: { x: 58, y: 47, w: 34, h: 25, z: 3 },
     };
   return {
     top: { x: 6, y: 3, w: 54, h: 44, z: 2 },
@@ -69,6 +69,11 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   const [board, setBoard] = useState<(typeof BOARDS)[number]['id']>('black');
   const [offsets, setOffsets] = useState<Record<string, { dx: number; dy: number }>>({});
   const [saved, setSaved] = useState(false);
+  /** The exported board image, shown so it can be saved or long-pressed. */
+  const [preview, setPreview] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  /** Short status for screen readers and small hints ("Swapped to …", "Only one combination…"). */
+  const [say, setSay] = useState('');
   const [ai, setAi] = useState<{ state: 'idle' | 'busy' | 'done' | 'error'; image?: string; message?: string }>({ state: 'idle' });
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
@@ -97,6 +102,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     if (item.category === 'dress') next = next.filter((i) => i.category !== 'top' && i.category !== 'bottom');
     if (item.category === 'top' || item.category === 'bottom') next = next.filter((i) => i.category !== 'dress');
     change([...next, item]);
+    setSay(`Swapped to ${item.name}`);
   };
   const remove = (c: Category) => {
     change(items.filter((i) => i.category !== c));
@@ -123,8 +129,16 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     if (keepCats.has('outerwear') || Math.random() < 0.5) want.push('outerwear');
     if (keepCats.has('accessory') || Math.random() < 0.35) want.push('accessory');
     const fill = want.filter((c) => !keepCats.has(c)).map(pick).filter((i): i is Item => !!i);
+    const next = [...keep, ...fill];
+    const key = (l: Item[]) => l.map((i) => i.id).sort().join('|');
+    const choices = (['top', 'bottom', 'shoes', 'dress'] as Category[]).reduce((n, c) => n * Math.max(1, pool.filter((i) => i.category === c).length), 1);
     setOffsets({});
-    change([...keep, ...fill]);
+    change(next);
+    setSay(
+      key(next) === key(items) || choices <= 2
+        ? 'Few combinations with these pieces. Add more clothes for more variety.'
+        : `Shuffled: ${sortBySlot(next).map((i) => i.name).join(', ')}`,
+    );
   };
 
   // Drag to arrange. A press without movement opens the piece's swap list.
@@ -173,8 +187,22 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     }
   }
 
-  const exportImage = async () => saveImage(await renderOutfitCard(items, score.score), 'hanger-outfit.jpg', 'My outfit');
   const bg = BOARDS.find((b) => b.id === board)!;
+  const exportImage = async () => {
+    setExporting(true);
+    try {
+      const pieces = items.flatMap((it) => {
+        const b = boxes[it.category];
+        const o = offsets[it.id] ?? { dx: 0, dy: 0 };
+        return b ? [{ item: it, x: b.x + o.dx, y: b.y + o.dy, w: b.w, h: b.h, z: b.z }] : [];
+      });
+      setPreview(await renderBoard(pieces, bg.bg));
+    } catch {
+      setSay('Couldn’t make the image. Try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
   const swapStrip = (
     <div className="swap-strip">
       {options.map((o) => (
@@ -246,15 +274,33 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
             onClick={() => {
               onSave(items, score.score, score.reasons);
               setSaved(true);
+              setSay('Outfit saved');
             }}
           >
             {saved ? 'Saved' : 'Save'}
           </button>
         )}
-        <button className="pill" onClick={exportImage} disabled={!items.length}>
-          <Icon name="share" size={15} /> Image
+        <button className="pill" onClick={exportImage} disabled={!items.length || exporting}>
+          <Icon name="share" size={15} /> {exporting ? 'Making…' : 'Image'}
         </button>
       </div>
+      <p className="board-say muted tiny" role="status" aria-live="polite">
+        {say}
+      </p>
+      {preview && (
+        <div className="board-preview" role="group" aria-label="Outfit image">
+          <img src={preview} alt={`Outfit image: ${items.map((i) => i.name).join(', ')}`} />
+          <p className="muted tiny">Save it, or press and hold the image to share it.</p>
+          <div className="board-bar">
+            <button className="pill solid" onClick={() => void saveImage(preview, 'hanger-outfit.jpg', 'My outfit').then(() => setSay('Image saved'))}>
+              <Icon name="share" size={15} /> Save image
+            </button>
+            <button className="pill" onClick={() => setPreview(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       <ul className="group-list" aria-label="Pieces">
         {SLOTS.map((c) => {

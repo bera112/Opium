@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatThread } from '../lib/store';
 import { Icon } from './Icon';
+import { trapTab } from './Modal';
 
 interface Props {
   open: boolean;
@@ -46,7 +47,10 @@ export function ChatDrawer({ open, chats, current, onClose, onOpen, onDelete, on
     }
     const opener = document.activeElement as HTMLElement | null;
     panel.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return onClose();
+      trapTab(e, panel.current);
+    };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {

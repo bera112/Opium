@@ -52,6 +52,8 @@ export default function App() {
   const cloud = useCloudSync(state, dispatch);
   const [tab, setTab] = useState<Tab>('ask');
   const [modal, setModal] = useState<ModalState>(null);
+  /** Bumped to start a fresh add form after "Add and add another". */
+  const [formKey, setFormKey] = useState(0);
   const [lock, setLock] = useState<Item[]>([]);
   const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
   const [toast, setToast] = useState<{ msg: string; undo?: () => void; action?: { label: string; run: () => void } } | null>(null);
@@ -248,8 +250,9 @@ export default function App() {
       lookup: find,
       canSearch: caps.finds,
       maxPrice: state.findsSettings.maxPrice,
+      shopNudges: state.shopNudges !== false,
     }),
-    [state.wardrobe, shopPool, state.wishlist, state.outfits, state.signals, state.plans, state.wearLog, state.style, find, caps.finds, state.findsSettings.maxPrice],
+    [state.wardrobe, shopPool, state.wishlist, state.outfits, state.signals, state.plans, state.wearLog, state.style, find, caps.finds, state.findsSettings.maxPrice, state.shopNudges],
   );
   const shopRank = useMemo(() => (tab === 'shop' ? shopPicks(assistantCtx, 80).map((p) => p.item.id) : undefined), [tab, assistantCtx]);
   const runAction = async (a: AssistantAction, photo?: string): Promise<Item[] | void> => {
@@ -261,7 +264,7 @@ export default function App() {
         return wearToday(a.itemIds);
       case 'plan':
         dispatch({ type: 'plan', day: a.day, itemIds: a.itemIds });
-        return flash('Added to your planner', undefined, {
+        return flash(`Planned for ${new Date(`${a.day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`, undefined, {
           label: 'Open Planner',
           run: () => {
             setPlannerDay({ day: a.day, n: Date.now() });
@@ -286,6 +289,7 @@ export default function App() {
           setShopView(to === 'finds' ? 'live' : 'catalog');
           return setTab('shop');
         }
+        if (to === 'pack' && a.pack && Object.keys(a.pack).length) dispatch({ type: 'pack', pack: a.pack });
         setOutfitsView(to === 'planner' ? 'planner' : to === 'pack' ? 'pack' : 'mix');
         return setTab('outfits');
       }
@@ -551,12 +555,17 @@ export default function App() {
                 onTryOn={tryOn}
                 state={state.pack}
                 onChange={(pack) => dispatch({ type: 'pack', pack })}
+                plans={state.plans ?? {}}
                 onPlan={(start, days) => {
+                  const before = state;
                   const [y, m, d] = start.split('-').map(Number);
                   const plans: Record<string, string[]> = {};
                   days.forEach((ids, n) => (plans[dayKey(new Date(y, m - 1, d + n))] = ids));
                   dispatch({ type: 'planMany', plans });
-                  flash(`Planned ${days.length} ${days.length === 1 ? 'day' : 'days'}`, undefined, {
+                  flash(`Planned ${days.length} ${days.length === 1 ? 'day' : 'days'}`, () => {
+                    dispatch({ type: 'replace', state: before });
+                    setToast(null);
+                  }, {
                     label: 'Open Planner',
                     run: () => {
                       setPlannerDay({ day: start, n: Date.now() });
@@ -642,6 +651,7 @@ export default function App() {
       {modal?.kind === 'form' && (
         <Modal onClose={close}>
           <ItemForm
+            key={formKey}
             mode={modal.mode}
             initial={modal.item}
             autoFill={!!caps.describe}
@@ -653,6 +663,15 @@ export default function App() {
               else dispatch({ type: 'addItem', item });
               setModal({ kind: 'detail', id: item.id });
             }}
+            onSubmitAnother={
+              modal.mode === 'wardrobe' && !modal.item
+                ? (item) => {
+                    dispatch({ type: 'addItem', item });
+                    flash(`Added ${item.name}`);
+                    setFormKey((k) => k + 1);
+                  }
+                : undefined
+            }
           />
         </Modal>
       )}
@@ -719,6 +738,7 @@ export default function App() {
         <Modal onClose={close}>
           <Settings
             state={state}
+            cloud={cloud}
             onTheme={(theme) => dispatch({ type: 'prefs', prefs: { theme } })}
             onCurrency={(currency) => dispatch({ type: 'prefs', prefs: { currency } })}
             onShopNudges={(shopNudges) => dispatch({ type: 'prefs', prefs: { shopNudges } })}

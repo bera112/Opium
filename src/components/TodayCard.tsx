@@ -23,6 +23,8 @@ const DATE = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'shor
 
 export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn, onOpen, logged: loggedItems, onUndo }: Props) {
   const [offset, setOffset] = useState(0);
+  /** The outfit you tapped Wear on: kept on screen after Undo instead of re-ranking. */
+  const [pinned, setPinned] = useState<string[] | null>(null);
   const [weather, setWeather] = useState<Weather | null>(null);
 
   useEffect(() => {
@@ -44,7 +46,14 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
   const suggested = useMemo(() => todaysOutfit(wardrobe, offset, dress), [wardrobe, offset, dress?.season, dress?.needsLayer, dress?.wet]); // eslint-disable-line react-hooks/exhaustive-deps
   const logged = wornToday === dayKey() && !!loggedItems?.length;
   const usePlan = !logged && !!planned?.length && offset === 0;
-  const items = logged ? sortBySlot(loggedItems!) : usePlan ? sortBySlot(planned!) : suggested?.items;
+  const pinnedItems = pinned?.map((id) => wardrobe.find((w) => w.id === id)).filter((i): i is Item => !!i);
+  const items = logged
+    ? sortBySlot(loggedItems!)
+    : pinnedItems?.length
+      ? sortBySlot(pinnedItems)
+      : usePlan
+        ? sortBySlot(planned!)
+        : suggested?.items;
   if (!items?.length) return null;
   const title = logged ? 'Wearing today' : usePlan ? 'Planned for today' : 'Today';
   const score = Math.round(scoreOutfit(items, dress?.season ?? currentSeason()).score * 100);
@@ -56,6 +65,10 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
         <span className="muted">
           {DATE.format(new Date())}
           {weather && ` · ${temp(weather.high)} ${weather.label.toLowerCase()}`}
+          <span className="today-score" title="How well these pieces go together">
+            {' · '}
+            {score}% match
+          </span>
         </span>
       </div>
       <div className="today-pieces">
@@ -79,18 +92,25 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
           </>
         ) : (
           <>
-            <button className="pill solid" onClick={() => onWear(items.map((i) => i.id))}>
+            <button className="pill solid" onClick={() => {
+                const ids = items.map((i) => i.id);
+                setPinned(ids);
+                onWear(ids);
+              }}>
               Wear this
             </button>
             <button className="pill" onClick={() => onTryOn(items)}>
               Style it
             </button>
-            <button className="pill" onClick={() => setOffset(offset + 1)}>
+            <button className="pill" onClick={() => {
+                setPinned(null);
+                setOffset(offset + 1);
+              }}>
               Another
             </button>
           </>
         )}
-        <span className="today-score muted" title="Match score">{score}</span>
+
       </div>
       {dress && <p className="muted tiny today-tip">{dress.tip}</p>}
     </section>

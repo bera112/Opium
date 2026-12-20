@@ -87,7 +87,7 @@ export function Planner(p: Props) {
             return (
               <button
                 key={k}
-                className={`cal-day ${k === selected ? 'on' : ''} ${k === today ? 'today' : ''} ${w.length ? 'worn' : pl.length ? 'planned' : ''}`}
+                className={`cal-day ${k === selected ? 'on' : ''} ${k === today ? 'is-today' : ''} ${w.length ? 'worn' : pl.length ? 'planned' : ''}`}
                 onClick={() => (setSelected(k), setChoosing(false), setIdea(0))}
                 aria-label={`${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}`}
                 aria-current={k === today ? 'date' : undefined}
@@ -95,7 +95,7 @@ export function Planner(p: Props) {
               >
                 <span className="n">{parse(k).getDate()}</span>
                 {show.length > 0 && (
-                  <span className="dots">
+                  <span className="cal-dots">
                     {show.slice(0, 3).map((it) => (
                       <i key={it.id} style={{ background: it.color }} />
                     ))}

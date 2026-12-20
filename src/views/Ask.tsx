@@ -107,9 +107,10 @@ export function Ask(p: Props) {
 
   const favourite = useMemo(() => [...ctx.wardrobe].sort((a, b) => (b.worn ?? 0) - (a.worn ?? 0))[0], [ctx.wardrobe]);
 
+  const nudges = ctx.shopNudges !== false;
   const starters = [
     'Plan my week',
-    'What should I buy next?',
+    nudges ? 'What should I buy next?' : 'What am I not wearing?',
     ...(favourite ? [`New ways to wear my ${favourite.name.toLowerCase()}`] : []),
     'Pack for a weekend away',
   ];
@@ -235,7 +236,7 @@ export function Ask(p: Props) {
               ))}
               <li>
                 <FilePick accept="image/*" onFiles={pick}>
-                  <span>Shop from a screenshot</span>
+                  <span>{nudges ? 'Shop from a screenshot' : 'Ask about a photo'}</span>
                   <Icon name="camera" size={18} />
                 </FilePick>
               </li>
@@ -244,7 +245,10 @@ export function Ask(p: Props) {
         </section>
       )}
 
-      <div className="ask-log" aria-live="polite">
+      <p className="sr-only" role="status" aria-live="polite">
+        {busy ? 'Thinking' : turns[turns.length - 1]?.role === 'assistant' ? turns[turns.length - 1].content : ''}
+      </p>
+      <div className="ask-log">
         {turns.map((t, n) =>
           t.role === 'user' ? (
             <div key={n} className="bubble me">
@@ -269,10 +273,10 @@ export function Ask(p: Props) {
                     <div className="chat-outfit-meta">
                       <b>{o.title}</b>
                       <span className="actions">
-                        <button className="btn ghost small" onClick={() => p.onTryOn(items)}>
+                        <button className="btn ghost small" onClick={() => p.onTryOn(items)} aria-label={`Style it: ${o.title}`}>
                           Style it
                         </button>
-                        <button className="btn ghost small" onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>
+                        <button className="btn ghost small" aria-label={`Save: ${o.title}`} onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>
                           Save
                         </button>
                       </span>
@@ -295,10 +299,10 @@ export function Ask(p: Props) {
                       </b>
                       <small>{pk.reason}</small>
                     </span>
-                    <a className="btn ghost small" href={shopLink(item).href} onClick={() => shopClicked(item)} target="_blank" rel="noreferrer noopener sponsored">
+                    <a className="btn ghost small" href={shopLink(item).href} onClick={() => shopClicked(item)} target="_blank" rel="noreferrer noopener sponsored" aria-label={`Shop ${item.name}`}>
                       Shop
                     </a>
-                    <button className="btn ghost small" disabled={busy} onClick={() => send(`Find cheaper alternatives to the ${item.name.toLowerCase()}${item.price != null ? ` (about ${price(item)})` : ''}`)}>
+                    <button className="btn ghost small" aria-label={`Cheaper than ${item.name}`} disabled={busy} onClick={() => send(`Find cheaper alternatives to the ${item.name.toLowerCase()}${item.price != null ? ` (about ${price(item)})` : ''}`)}>
                       Cheaper
                     </button>
                     <button className="btn ghost small icon-only" onClick={() => p.onToggleWish(item)} aria-label={p.wished.has(item.id) ? 'Remove from wishlist' : 'Save to wishlist'}>
@@ -346,7 +350,7 @@ export function Ask(p: Props) {
             <i />
           </p>
         )}
-        <div ref={end} />
+        <div ref={end} className="ask-end" />
       </div>
 
       {error && <p className="error ask-error">{error}</p>}
@@ -380,7 +384,7 @@ export function Ask(p: Props) {
               send(text);
             }
           }}
-          placeholder={listening ? 'Listening…' : photo ? 'Ask about this photo, or just send' : 'Ask Hanger'}
+          placeholder={listening ? 'Listening…' : photo ? 'Add a question, or send' : 'Ask Hanger'}
           aria-label="Message"
         />
         {SpeechAPI && !text.trim() && !photo ? (
