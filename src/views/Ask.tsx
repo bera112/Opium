@@ -11,6 +11,7 @@ import { FilePick } from '../components/FilePick';
 import { Icon } from '../components/Icon';
 import { Orb } from '../components/Orb';
 import { setAiBusy } from '../lib/aiBusy';
+import { gsap, useGSAP, reducedMotion } from '../lib/motion';
 import { ChatDrawer } from '../components/ChatDrawer';
 import { chatTitle, type ChatThread } from '../lib/store';
 
@@ -58,6 +59,7 @@ export function Ask(p: Props) {
   const { ctx, turns } = p;
   const [text, setText] = useState(p.draft ?? '');
   const [busy, setBusy] = useState(false);
+  const [fresh, setFresh] = useState(-1);
   useEffect(() => {
     setAiBusy(busy);
     return () => setAiBusy(false);
@@ -154,10 +156,13 @@ export function Ask(p: Props) {
         return;
       }
     }
-    // Give the orb a moment to visibly think, even when the answer is instant.
-    const wait = 900 - (Date.now() - started);
+    // Think for a moment, like a person would, even when the answer is instant:
+    // longer questions get a little longer. Never more than about three seconds.
+    const think = Math.min(3200, Math.max(1500, 1200 + question.length * 18)) + Math.random() * 400;
+    const wait = think - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     let done = [...history, answer];
+    setFresh(done.length - 1);
     p.setTurns(done);
     setBusy(false);
     // A store search the assistant asked for runs straight away: it only reads.
@@ -223,12 +228,14 @@ export function Ask(p: Props) {
         current={empty ? undefined : chatTitle(turns)}
         onClose={closeDrawer}
         onOpen={(id) => {
+          setFresh(-1);
           p.onOpenChat(id);
           setError(undefined);
           setDrawer(false);
         }}
         onDelete={p.onDeleteChat}
         onNew={() => {
+          setFresh(-1);
           p.onNewChat();
           setError(undefined);
           setDrawer(false);
@@ -285,8 +292,8 @@ export function Ask(p: Props) {
               <p>{t.content}</p>
             </div>
           ) : (
-            <div key={n} className="bubble them">
-              <p>{t.content}</p>
+            <div key={n} className={`bubble them ${n === fresh ? 'fresh' : ''}`}>
+              <RevealText text={t.content} animate={n === fresh} />
               {t.outfits?.map((o, k) => {
                 const items = resolve(o.itemIds);
                 const s = scoreOutfit(items);
@@ -375,9 +382,7 @@ export function Ask(p: Props) {
         {busy && (
           <p className="bubble them thinking" aria-label="Thinking">
             <Orb size={44} mood="thinking" alive />
-            <i />
-            <i />
-            <i />
+            <ThinkingWords />
           </p>
         )}
         <div ref={end} className="ask-end" />
@@ -428,5 +433,49 @@ export function Ask(p: Props) {
         )}
       </form>
     </div>
+  );
+}
+
+const THINKING = ['Thinking', 'Looking through your closet', 'Putting looks together', 'Checking what goes'];
+
+/** The words beside the thinking orb change every second or so. */
+function ThinkingWords() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setN((k) => (k + 1) % THINKING.length), 1100);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="thinking-words" key={n}>
+      {THINKING[n]}
+      <span className="dots" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </span>
+    </span>
+  );
+}
+
+/** A new answer appears word by word, like it is being written, then settles. */
+function RevealText({ text, animate }: { text: string; animate: boolean }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const words = useMemo(() => text.split(/(\s+)/), [text]);
+  useGSAP(
+    () => {
+      if (!animate || reducedMotion() || !ref.current) return;
+      const spans = ref.current.querySelectorAll('.w');
+      const each = Math.min(0.045, 1.8 / Math.max(1, spans.length));
+      gsap.from(spans, { opacity: 0, y: 3, filter: 'blur(3px)', duration: 0.32, ease: 'power2.out', stagger: each, clearProps: 'all' });
+      const extra = ref.current.parentElement?.querySelectorAll(':scope > :not(p)');
+      if (extra?.length) gsap.from(extra, { opacity: 0, y: 8, duration: 0.4, ease: 'power3.out', stagger: 0.08, delay: Math.min(1.9, spans.length * each), clearProps: 'all' });
+    },
+    { dependencies: [animate, text], scope: ref },
+  );
+  if (!animate) return <p>{text}</p>;
+  return (
+    <p ref={ref}>
+      {words.map((w, i) => (/^\s+$/.test(w) ? w : <span key={i} className="w">{w}</span>))}
+    </p>
   );
 }

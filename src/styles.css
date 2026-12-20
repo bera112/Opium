@@ -1512,3 +1512,16 @@ html.drawer-open .app { transform: translateX(min(30vw, 120px)); filter: brightn
 @media (prefers-reduced-motion: reduce) { .modal { animation: fade 0.15s both; } }
 .tabs.glides { --glide-bg: var(--thumb); --glide-shadow: none; }
 .board-piece.on { outline: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent); outline-offset: 4px; border-radius: 16px; }
+/* GSAP drives card movement; CSS must not smooth the same transform. */
+.item-card[data-flip-id] { transition: box-shadow 0.15s; }
+
+/* Ask: thinking words and the answer being written */
+.thinking-words { display: inline-flex; align-items: baseline; gap: 2px; color: var(--muted); font-size: 0.9375rem; animation: think-word 0.35s ease both; }
+.thinking-words .dots { display: inline-flex; gap: 3px; margin-left: 4px; }
+.thinking-words .dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: blink 1.2s infinite ease-in-out; }
+.thinking-words .dots i:nth-child(2) { animation-delay: 0.15s; }
+.thinking-words .dots i:nth-child(3) { animation-delay: 0.3s; }
+.ask .bubble.thinking > i { display: none; }
+@keyframes think-word { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.bubble.fresh .w { display: inline-block; white-space: pre; }
+@media (prefers-reduced-motion: reduce) { .thinking-words, .thinking-words .dots i { animation: none; } }

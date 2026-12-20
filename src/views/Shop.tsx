@@ -1,5 +1,6 @@
 import { money, displayCurrency, price, priceValue, total } from '../lib/money';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useFlipGrid } from '../lib/motion';
 import type { Category, Item, Shape } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
@@ -93,6 +94,8 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
     });
 
   const wishTotal = total(wishlist.filter((w) => !owned.has(w.id)));
+  const grid = useRef<HTMLDivElement>(null);
+  useFlipGrid(grid, view === 'catalog' ? shown.map((i) => i.id).join(',') : 'live');
 
   return (
     <div>
@@ -148,11 +151,11 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
       </div>
 
       {shown.length === 0 && <p className="empty">Nothing here yet.</p>}
-      <div className="item-grid shop">
+      <div className="item-grid shop" ref={grid}>
         {shown.map((i) => {
           const s = stats.get(i.id)!;
           return (
-            <div key={i.id} className="item-card shop-card">
+            <div key={i.id} data-flip-id={i.id} className="item-card shop-card">
               <button className="card-hit" onClick={() => onOpen(i)} aria-label={`Open ${i.name}`} />
 
               <button

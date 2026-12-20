@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useFlipGrid } from '../lib/motion';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SHAPES } from '../types';
 import { colorName } from '../lib/colors';
@@ -131,6 +132,8 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
       sort === 'most' ? (b.worn ?? 0) - (a.worn ?? 0) : sort === 'least' ? (a.worn ?? 0) - (b.worn ?? 0) : sort === 'name' ? a.name.localeCompare(b.name) : 0,
     );
   const filtering = color !== 'all' || season !== 'all' || sort !== 'recent';
+  const grid = useRef<HTMLDivElement>(null);
+  useFlipGrid(grid, shown.map((i) => i.id).join(','));
 
   if (!wardrobe.length) {
     return (
@@ -276,9 +279,9 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
         </p>
       )}
 
-      <div className="item-grid">
+      <div className="item-grid" ref={grid}>
         {shown.map((i) => (
-          <button key={i.id} className="item-card" onClick={() => onOpen(i)}>
+          <button key={i.id} data-flip-id={i.id} className="item-card" onClick={() => onOpen(i)}>
             <ItemArt item={i} />
             <span className="name">{i.name}</span>
             <span className="sub">{i.brand ?? CATEGORY_LABEL[i.category]}</span>
