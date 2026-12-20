@@ -382,7 +382,9 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <img className="logo-mark" src={`${import.meta.env.BASE_URL}icon-180.png`} alt="" width={28} height={28} />
+          <span className="logo-mark">
+            <Icon name="hanger" size={20} />
+          </span>
           <span className="logo">Hanger</span>
         </div>
         <NavBar

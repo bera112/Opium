@@ -1373,4 +1373,3 @@ html.drawer-open .app { transform: translateX(min(30vw, 120px)); filter: brightn
   .tab.on .tab-icon svg, main[class^='enter-'], .grow-menu, .hold-menu, .search-sheet { animation: none !important; }
   .app, .modal, .navbar .tabs, .nav-search, .mini-title { transition: none !important; }
 }
-img.logo-mark { display: block; width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 0 0.5px var(--line), 0 2px 8px rgba(0, 0, 0, 0.3); }
