@@ -12,7 +12,7 @@ import { learnTaste, recommend, wants, type RecPick } from './recommend';
  * (from the on-device recommender) and can act: dress you, try things on, plan days,
  * log what you wore, save pieces, and search stores for you.
  *
- * With Claude available (the artifact, or a server with ANTHROPIC_API_KEY) it answers
+ * With Claude available (the artifact, a server with ANTHROPIC_API_KEY, or Vercel AI Gateway) it answers
  * anything. Without it, a smaller on-device brain still handles the common asks.
  */
 

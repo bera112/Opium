@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { claude, direct } from './claude.js';
 
 /** Compact item description the client sends (no photos, to keep requests small). */
 export interface StylistItem {
@@ -56,11 +57,11 @@ Principles:
 
 const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 
-export class StylistNotConfigured extends Error {}
+export { AiNotConfigured as StylistNotConfigured } from './claude.js';
 
 export async function runStylist(req: StylistRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<StyleProfileResult> {
-  if (!apiKey) throw new StylistNotConfigured('ANTHROPIC_API_KEY is not set on the server');
-  const client = new Anthropic({ apiKey });
+  const c = claude(apiKey);
+  const { effort, ...extra } = direct(c, 'medium');
 
   const images: Anthropic.Beta.BetaImageBlockParam[] = [];
   for (const url of (req.inspiration ?? []).slice(0, 4)) {
@@ -83,12 +84,11 @@ export async function runStylist(req: StylistRequest, apiKey = process.env.ANTHR
     .filter(Boolean)
     .join('\n\n');
 
-  const response = await client.beta.messages.parse({
-    model: 'claude-opus-5-5',
+  const response = await c.client.beta.messages.parse({
+    model: c.model,
     max_tokens: 16000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'medium', format: zodOutputFormat(StyleProfile) },
+    ...extra,
+    output_config: { ...(effort ? { effort } : {}), format: zodOutputFormat(StyleProfile) },
     system: SYSTEM,
     messages: [{ role: 'user', content: [...images, { type: 'text', text }] }],
   });

@@ -1,7 +1,6 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { StylistNotConfigured } from './stylist.js';
+import { claude, direct } from './claude.js';
 
 /** Reads a clothing photo and fills in the item form: type, name, color, styles, seasons. */
 
@@ -21,16 +20,15 @@ export type GarmentGuess = z.infer<typeof Garment>;
 const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 
 export async function describeGarment(req: { image: string }, apiKey = process.env.ANTHROPIC_API_KEY): Promise<GarmentGuess> {
-  if (!apiKey) throw new StylistNotConfigured('ANTHROPIC_API_KEY is not set on the server');
+  const c = claude(apiKey);
+  const { effort, ...extra } = direct(c, 'low');
   const m = DATA_URL.exec(req.image ?? '');
   if (!m) throw new Error('Send the photo as a data URL.');
-  const client = new Anthropic({ apiKey });
-  const res = await client.beta.messages.parse({
-    model: 'claude-opus-5-5',
+  const res = await c.client.beta.messages.parse({
+    model: c.model,
     max_tokens: 4000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'low', format: zodOutputFormat(Garment) },
+    ...extra,
+    output_config: { ...(effort ? { effort } : {}), format: zodOutputFormat(Garment) },
     messages: [
       {
         role: 'user',

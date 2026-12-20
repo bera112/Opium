@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { StylistNotConfigured } from './stylist.js';
+import { claude, direct } from './claude.js';
 
 /**
  * The assistant: Hanger's main screen. The app sends everything it knows (closet, wear log,
@@ -48,7 +48,8 @@ const RULES = `You are Hanger, a personal AI stylist that lives in someone's clo
 const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 
 export async function runChat(req: ChatRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<ChatAnswer> {
-  if (!apiKey) throw new StylistNotConfigured('ANTHROPIC_API_KEY is not set on the server');
+  const c = claude(apiKey);
+  const { effort, ...extra } = direct(c, 'low');
   const msgs = (req.messages ?? []).filter((m) => m.content?.trim()).slice(-12);
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('Send a question.');
   const photo = req.photo ? DATA_URL.exec(req.photo) : null;
@@ -63,13 +64,11 @@ export async function runChat(req: ChatRequest, apiKey = process.env.ANTHROPIC_A
         }
       : m,
   );
-  const client = new Anthropic({ apiKey });
-  const res = await client.beta.messages.parse({
-    model: 'claude-opus-5-5',
+  const res = await c.client.beta.messages.parse({
+    model: c.model,
     max_tokens: 8000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'low', format: zodOutputFormat(Answer) },
+    ...extra,
+    output_config: { ...(effort ? { effort } : {}), format: zodOutputFormat(Answer) },
     // The closet rarely changes between turns, so cache it.
     system: [{ type: 'text', text: `${RULES}\n\nTheir data:\n${JSON.stringify(req.context ?? {})}`, cache_control: { type: 'ephemeral' } }],
     messages,

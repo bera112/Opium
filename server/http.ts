@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { StylistNotConfigured } from './stylist.js';
+import { AiNotConfigured, requestToken } from './claude.js';
 import { TryOnNotConfigured } from './tryon.js';
 
 type Req = IncomingMessage & { body?: unknown };
@@ -65,9 +65,18 @@ export function jsonHandler<I, O>(fn: (input: I) => Promise<O>) {
     if (process.env.APP_KEY && req.headers['x-hanger-key'] !== process.env.APP_KEY) return send(res, 401, { error: 'Unauthorized' });
     if (!withinLimit(clientIp(req))) return send(res, 429, { error: 'Too many requests. Try again in a few minutes.' });
     try {
-      send(res, 200, await fn((await readBody(req)) as I));
+      const input = (await readBody(req)) as I;
+      // On Vercel each request carries a short-lived token that opens AI Gateway.
+      const token = req.headers['x-vercel-oidc-token'];
+      send(res, 200, await requestToken.run(typeof token === 'string' ? token : undefined, () => fn(input)));
     } catch (e) {
-      if (e instanceof StylistNotConfigured || e instanceof TryOnNotConfigured) return send(res, 503, { error: e.message, code: 'not_configured' });
+      if (e instanceof AiNotConfigured || e instanceof TryOnNotConfigured) return send(res, 503, { error: e.message, code: 'not_configured' });
+      // AI Gateway out of free credit (or not enabled): the app quietly answers on the device instead.
+      const status = (e as { status?: number }).status;
+      if (status === 401 || status === 402 || status === 403) {
+        console.error(e);
+        return send(res, 503, { error: 'The AI is resting for now.', code: 'not_configured' });
+      }
       console.error(e);
       send(res, 500, { error: e instanceof Error ? e.message : 'Something went wrong' });
     }

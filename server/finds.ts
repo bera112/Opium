@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { StylistNotConfigured } from './stylist.js';
+import { claude, direct } from './claude.js';
 import { goPath } from './affiliate.js';
 
 /**
@@ -151,8 +151,8 @@ async function isImage(u: unknown): Promise<boolean> {
 }
 
 export async function runFinds(req: FindsRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<{ finds: Find[] }> {
-  if (!apiKey) throw new StylistNotConfigured('ANTHROPIC_API_KEY is not set on the server');
-  const client = new Anthropic({ apiKey });
+  const c = claude(apiKey);
+  const { effort, ...extra } = direct(c, 'medium');
   const count = Math.min(Math.max(req.count ?? 6, 1), 10);
   const seen = new Set((req.seen ?? []).slice(-300));
   const photo = req.photo ? DATA_URL.exec(req.photo) : null;
@@ -200,18 +200,16 @@ export async function runFinds(req: FindsRequest, apiKey = process.env.ANTHROPIC
   let reported: unknown;
 
   for (let turn = 0; turn < 6 && !reported; turn++) {
-    const res = await client.beta.messages.create({
-      model: 'claude-opus-5-5',
+    const res = await c.client.beta.messages.create({
+      model: c.model,
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'medium' },
+      ...extra,
+      ...(effort ? { output_config: { effort } } : {}),
       system: searching ? SEARCH_SYSTEM : SYSTEM,
-      tools: [
-        { type: 'web_search_20260209', name: 'web_search', max_uses: photo ? 10 : 8 },
-        { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 8 },
-        REPORT_TOOL,
-      ],
+      // Through the gateway each search is billed, so search less and skip page fetches.
+      tools: c.gateway
+        ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: 4 }, REPORT_TOOL]
+        : [{ type: 'web_search_20260209', name: 'web_search', max_uses: photo ? 10 : 8 }, { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 8 }, REPORT_TOOL],
       tool_choice: { type: 'auto' },
       messages,
     });
