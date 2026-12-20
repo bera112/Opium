@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Orb } from './components/Orb';
+import { Launch } from './components/Launch';
 import { useAiBusy } from './lib/aiBusy';
 import { useGlide } from './lib/glide';
+import { celebrate } from './lib/motion';
 import { NavBar, type Shortcut } from './components/NavBar';
 import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
@@ -238,6 +240,7 @@ export default function App() {
     setModal({ kind: 'detail', id: item.id });
   };
   const saveOutfit = (items: Item[], score: number, reasons: string[], occasion: Style | 'any' = 'any') => {
+    celebrate(document.activeElement);
     dispatch({ type: 'saveOutfit', outfit: { id: uid('fit'), itemIds: items.map((i) => i.id), score, reasons, occasion, savedAt: Date.now(), worn: 0 } });
     flash('Outfit saved', undefined, {
       label: 'See saved',
@@ -382,7 +385,14 @@ export default function App() {
   });
 
   const aiBusy = useAiBusy();
+  const [launching, setLaunching] = useState(true);
   useGlide();
+  useEffect(() => {
+    // Pause the ambient background when the app is not on screen.
+    const sync = () => document.documentElement.classList.toggle('hidden-tab', document.hidden);
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
 
   return (
     <div className="app">
@@ -903,6 +913,7 @@ export default function App() {
           )}
         </div>
       )}
+      {launching && <Launch onDone={() => setLaunching(false)} />}
     </div>
   );
 }

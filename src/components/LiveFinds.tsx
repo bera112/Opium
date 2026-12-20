@@ -1,3 +1,4 @@
+import { SkeletonCards } from './Skeleton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FindsSettings, Item } from '../types';
 import { matchStats } from '../lib/outfits';
@@ -151,7 +152,9 @@ export function LiveFinds(p: Props) {
       )}
       {p.error && <p className="error">{p.error}</p>}
 
-      {p.finds.length === 0 ? (
+      {p.checking && p.finds.length === 0 ? (
+        <SkeletonCards n={4} label="Searching the web" />
+      ) : p.finds.length === 0 ? (
         <div className="empty-state small">
           <h2>No finds yet</h2>
           <p>{p.available ? 'Press “Check now” and I’ll search the web for pieces that suit you.' : 'Finds will appear here once live search is connected.'}</p>

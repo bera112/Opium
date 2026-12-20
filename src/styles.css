@@ -1525,3 +1525,43 @@ html.drawer-open .app { transform: translateX(min(30vw, 120px)); filter: brightn
 @keyframes think-word { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .bubble.fresh .w { display: inline-block; white-space: pre; }
 @media (prefers-reduced-motion: reduce) { .thinking-words, .thinking-words .dots i { animation: none; } }
+
+/* ============ Launch: the orb greets you, then flies into the header ============ */
+.launch { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; cursor: pointer; }
+.launch-bg { position: absolute; inset: 0; background: radial-gradient(60% 45% at 50% 48%, #10180a 0%, #000 70%); }
+.launch-stage { position: relative; display: grid; place-items: center; }
+.launch-orb { position: relative; z-index: 2; display: block; will-change: transform, filter; visibility: hidden; }
+.launch-ring { position: absolute; z-index: 1; width: 150px; height: 150px; border-radius: 50%; border: 1.5px solid rgba(200, 255, 120, 0.55); box-shadow: 0 0 24px rgba(150, 230, 60, 0.35); visibility: hidden; }
+.launch-word { position: absolute; top: calc(100% + 18px); font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: #f5f5f3; visibility: hidden; white-space: nowrap; }
+html.launching .logo-mark { visibility: hidden; }
+html.launching, html.launching body { overflow: hidden; }
+.burst { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
+.burst i { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; will-change: transform, opacity; }
+.rolling { font-variant-numeric: tabular-nums; }
+@property --p { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.score { transition: --p 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .score { transition: none; } }
+
+/* Skeletons: gentle pulse while results load */
+.skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
+.skeleton-card { display: flex; flex-direction: column; gap: 8px; animation: sk-pulse 1.6s ease-in-out infinite; }
+.sk-img { aspect-ratio: 1; border-radius: 14px; background: var(--tile); }
+.sk-line { height: 11px; border-radius: 6px; background: var(--tile); width: 80%; }
+.sk-line.short { width: 45%; }
+@keyframes sk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-card { animation: none; } }
+
+/* Ambient background: a faint glow drifts behind everything, very slowly.
+   Off with Reduce Motion, and paused when the app isn't on screen. */
+body::before {
+  content: ''; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(38% 30% at 20% 12%, rgba(143, 209, 44, 0.07), transparent 70%),
+    radial-gradient(34% 28% at 82% 30%, rgba(90, 160, 255, 0.05), transparent 70%),
+    radial-gradient(40% 32% at 50% 95%, rgba(143, 209, 44, 0.04), transparent 70%);
+  animation: ambient 38s ease-in-out infinite alternate;
+}
+:root[data-theme='light'] body::before { opacity: 0.6; }
+html.hidden-tab body::before { animation-play-state: paused; }
+@keyframes ambient { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(4%, 3%) rotate(6deg); } 100% { transform: translate(-3%, 5%) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }

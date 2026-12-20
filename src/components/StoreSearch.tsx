@@ -1,3 +1,4 @@
+import { SkeletonCards } from './Skeleton';
 import { useMemo, useState } from 'react';
 import type { FindsSettings, Item } from '../types';
 import { searchStores, NotConfigured } from '../lib/ai';
@@ -191,6 +192,7 @@ export function StoreSearch(p: Props) {
           {photo ? 'Looking at your photo and searching stores… this can take up to a minute.' : 'Searching stores… this can take up to a minute.'}
         </div>
       )}
+      {busy && <SkeletonCards n={4} label="Searching stores" />}
       {error && <p className="error">{error}</p>}
       {results && !results.length && <p className="muted">Nothing found. Try other words or a clearer photo.</p>}
       {results && results.length > 0 && (

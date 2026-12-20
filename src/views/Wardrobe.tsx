@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFlipGrid } from '../lib/motion';
+import { Rolling } from '../components/Rolling';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SHAPES } from '../types';
 import { colorName } from '../lib/colors';
@@ -161,7 +162,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
         title="Closet"
         sub={
           <>
-            {plural(wardrobe.length, 'piece')} · {plural(insights.outfits, 'outfit')}
+            <Rolling value={wardrobe.length} /> {wardrobe.length === 1 ? 'piece' : 'pieces'} · <Rolling value={insights.outfits} /> {insights.outfits === 1 ? 'outfit' : 'outfits'}
             {wardrobe.length > 0 && (
               <>
                 {' · '}

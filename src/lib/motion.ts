@@ -60,3 +60,40 @@ export function useFlipGrid(ref: RefObject<HTMLElement>, layoutKey: string) {
     return () => void tl.progress(1).kill();
   }, [ref, layoutKey]);
 }
+
+/**
+ * The app's one big moment: when you save an outfit, a small burst of light
+ * scatters from the button that saved it. Kept rare on purpose.
+ */
+export function celebrate(from?: Element | null) {
+  if (reducedMotion() || typeof document === 'undefined') return;
+  const r = from instanceof HTMLElement ? from.getBoundingClientRect() : null;
+  const x = r ? r.left + r.width / 2 : innerWidth / 2;
+  const y = r ? r.top + r.height / 2 : innerHeight / 2;
+  const layer = document.createElement('div');
+  layer.className = 'burst';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  const colors = ['#b6f23a', '#8fd12c', '#ffffff', '#e6ffd0'];
+  const bits = Array.from({ length: 18 }, (_, i) => {
+    const b = document.createElement('i');
+    b.style.left = `${x}px`;
+    b.style.top = `${y}px`;
+    b.style.background = colors[i % colors.length];
+    if (i % 3 === 0) b.style.borderRadius = '2px';
+    layer.appendChild(b);
+    return b;
+  });
+  const tl = gsap.timeline({ onComplete: () => layer.remove() });
+  bits.forEach((b, i) => {
+    const a = (i / bits.length) * Math.PI * 2 + gsap.utils.random(-0.2, 0.2);
+    const d = gsap.utils.random(46, 96);
+    tl.fromTo(
+      b,
+      { x: 0, y: 0, scale: gsap.utils.random(0.6, 1.2), opacity: 1 },
+      { x: Math.cos(a) * d, y: Math.sin(a) * d + 30, rotation: gsap.utils.random(-120, 120), opacity: 0, duration: gsap.utils.random(0.7, 1), ease: 'power3.out' },
+      0,
+    );
+  });
+  if (from instanceof HTMLElement) tl.fromTo(from, { scale: 0.92 }, { scale: 1, duration: 0.5, ease: 'back.out(3)', clearProps: 'transform' }, 0);
+}

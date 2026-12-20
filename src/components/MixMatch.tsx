@@ -1,3 +1,4 @@
+import { Rolling } from './Rolling';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, Style } from '../types';
 import { currentSeason, generateOutfits, outfitKey, scoreLabel, scoreOutfit, sortBySlot } from '../lib/outfits';
@@ -180,7 +181,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
             role="img"
             aria-label={complete ? `Match score ${Math.round(score * 100)} out of 100` : 'No score yet'}
           >
-            {complete ? Math.round(score * 100) : '–'}
+            {complete ? <Rolling value={Math.round(score * 100)} /> : '–'}
           </span>
           <span className="score-text">
             <strong>{complete ? `${scoreLabel(score)} match` : 'Pick a top, bottom and shoes'}</strong>
