@@ -140,7 +140,7 @@ interface SettingsProps {
 
 /** One sentence about where your wardrobe lives, used by Settings and the Closet so they never disagree. */
 export function storageText(cloud?: string): string {
-  if (cloud === 'synced' || cloud === 'saving' || cloud === 'loading') return 'Your wardrobe is saved privately to your account.';
+  if (cloud === 'synced' || cloud === 'saving' || cloud === 'loading') return IS_ARTIFACT ? 'Your wardrobe is saved privately to your account.' : 'Your wardrobe is saved privately to Hanger’s cloud, linked to this browser. Back it up to move it to another device.';
   return IS_NATIVE ? 'Your wardrobe and photos are stored only on this device. Back them up to move to a new phone.' : 'Your wardrobe is saved on this device, in this browser. Back it up to move it.';
 }
 

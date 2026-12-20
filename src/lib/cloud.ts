@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch } from 'react';
 import type { Item } from '../types';
 import { capability, IS_ARTIFACT } from './platform';
 import type { Action, State } from './store';
+import { useRemoteSync } from './remote';
 
 /**
  * Artifact-only: keeps the whole state in the viewer's private store
@@ -47,6 +48,12 @@ async function withTimeout<T>(p: Promise<T>, ms = 10_000): Promise<T> {
 }
 
 export function useCloudSync(state: State, dispatch: Dispatch<Action>): CloudStatus {
+  const remote = useRemoteSync(state, dispatch);
+  const artifact = useArtifactSync(state, dispatch);
+  return IS_ARTIFACT ? artifact : remote;
+}
+
+function useArtifactSync(state: State, dispatch: Dispatch<Action>): CloudStatus {
   const [status, setStatus] = useState<CloudStatus>(IS_ARTIFACT ? 'loading' : 'off');
   const coll = useRef<{ doc(id: string): DocRef } | null>(null);
   const ready = useRef(false);
