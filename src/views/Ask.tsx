@@ -214,7 +214,7 @@ export function Ask(p: Props) {
         <button className="icon-btn" onClick={() => setDrawer(true)} aria-label="Chats" aria-expanded={drawer} title="Chats">
           <Icon name="menu" size={20} />
         </button>
-        <h1>Ask</h1>
+        <h1 className="sr-only">Ask</h1>
         {!empty && (
           <button className="icon-btn" onClick={p.onNewChat} aria-label="New chat" title="New chat">
             <Icon name="newChat" size={19} />

@@ -21,7 +21,7 @@ interface Props {
 
 const DATE = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
-export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn, onOpen, logged: loggedItems, onUndo }: Props) {
+export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen, logged: loggedItems, onUndo }: Props) {
   const [offset, setOffset] = useState(0);
   /** The outfit you tapped Wear on: kept on screen after Undo instead of re-ranking. */
   const [pinned, setPinned] = useState<string[] | null>(null);
@@ -60,7 +60,7 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
   return (
     <section className="today">
       <div className="today-top">
-        <span className="eyebrow">{title}</span>
+        <span className="today-title">{title}</span>
         <span className="muted">
           {DATE.format(new Date())}
           {weather && ` · ${temp(weather.high)} ${weather.label.toLowerCase()}`}
@@ -102,14 +102,10 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onTryOn
               }}>
               Wear this
             </button>
-            <button className="pill" onClick={() => onTryOn(items)}>
-              Style it
-            </button>
           </>
         )}
 
       </div>
-      {dress && <p className="muted tiny today-tip">{dress.tip}</p>}
     </section>
   );
 }

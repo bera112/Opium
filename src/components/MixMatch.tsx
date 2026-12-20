@@ -14,6 +14,7 @@ interface Props {
   savedKeys: Set<string>;
   onSave: (items: Item[], score: number, reasons: string[], occasion: Style | 'any') => void;
   onTryOn: (items: Item[]) => void;
+  onIdeas?: () => void;
 }
 
 type RowId = 'outer' | 'top' | 'bottom' | 'shoes' | 'acc';
@@ -31,7 +32,7 @@ const NONE = '__none__';
  * Mix & match: one swipeable row per layer, like flipping through a rail.
  * Swipe a row to change that piece, lock the ones you like, shuffle the rest.
  */
-export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props) {
+export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas }: Props) {
   const rows = useMemo(
     () =>
       ROWS.map((r) => {
@@ -195,6 +196,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn }: Props)
             items={[
               { label: 'Style it', icon: 'person', run: () => onTryOn(items), disabled: !complete },
               { label: 'Save as image', icon: 'share', run: () => shareOutfit(items, score), disabled: !complete },
+              ...(onIdeas ? [{ label: 'See ready-made ideas', icon: 'sparkle' as const, run: onIdeas }] : []),
             ]}
           />
         </div>

@@ -426,7 +426,12 @@ export default function App() {
           <span className="logo-mark">
             <Orb size={34} mood={aiBusy ? 'thinking' : 'hello'} alive={aiBusy} />
           </span>
-          <span className="logo">Hanger</span>
+          <span className="logo">
+            <span className="logo-word">Hanger</span>
+            <span className="logo-page" aria-hidden="true">
+              {tab === 'ask' ? 'Hanger' : TABS.find((t) => t.id === tab)?.label}
+            </span>
+          </span>
         </div>
         <NavBar
           tabs={TABS}
@@ -439,6 +444,9 @@ export default function App() {
           create={createActions}
           shortcuts={shortcuts}
         />
+        <button className="gear top-search" onClick={() => setSearchOpen(true)} aria-label="Search" title="Search">
+          <Icon name="search" size={20} />
+        </button>
         <button className="gear" onClick={() => setModal({ kind: 'settings' })} aria-label="Settings">
           <Icon name="settings" size={20} />
         </button>

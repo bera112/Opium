@@ -1551,20 +1551,6 @@ html.launching, html.launching body { overflow: hidden; }
 @keyframes sk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-card { animation: none; } }
 
-/* Ambient background: a faint glow drifts behind everything, very slowly.
-   Off with Reduce Motion, and paused when the app isn't on screen. */
-body::before {
-  content: ''; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(38% 30% at 20% 12%, rgba(143, 209, 44, 0.07), transparent 70%),
-    radial-gradient(34% 28% at 82% 30%, rgba(90, 160, 255, 0.05), transparent 70%),
-    radial-gradient(40% 32% at 50% 95%, rgba(143, 209, 44, 0.04), transparent 70%);
-  animation: ambient 38s ease-in-out infinite alternate;
-}
-:root[data-theme='light'] body::before { opacity: 0.6; }
-html.hidden-tab body::before { animation-play-state: paused; }
-@keyframes ambient { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(4%, 3%) rotate(6deg); } 100% { transform: translate(-3%, 5%) rotate(-4deg); } }
-@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
 
 /* 60fps pass: like burst, shared-element sheet, springy toast */
 .burst .like-ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid; }
@@ -1591,3 +1577,64 @@ html.hidden-tab body::before { animation-play-state: paused; }
 .today-top .today-next { margin-left: auto; width: 34px; height: 34px; }
 .mix-label .lock { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
 p.sample-note { display: block; margin: 0 0 12px; }
+
+/* ============ Quiet: the whole app follows the launch screen ============
+   Black, one thing to look at, no boxes, no borders, no glow. Photos sit
+   straight on the background. Controls are plain icons until pressed. */
+:root { --tile-line: transparent; }
+body::before { content: none; }
+header.top { background: var(--bg); box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.icon-btn, .gear { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink); }
+.icon-btn:hover, .gear:hover { background: var(--tile); }
+.icon-btn.active, .filter-btn.active { color: var(--ink); background: var(--tile); }
+
+.art { background: transparent; box-shadow: none; }
+.item-card, .item-card:hover { background: transparent; border: 0; box-shadow: none; padding: 0; transform: none; }
+.item-card .name { font-weight: 500; font-size: 0.9rem; margin: 8px 2px 0; }
+.item-card .sub { margin: 0 2px; font-size: 0.8333rem; }
+.item-card .flag { top: 8px; left: 8px; }
+.item-card:active .art { transform: scale(0.97); }
+.item-card .art { transition: transform 0.2s var(--ease, ease); }
+.item-grid { gap: 28px 14px; }
+
+.chip { background: transparent; border-color: transparent; color: var(--muted); }
+.chip:hover { border-color: transparent; color: var(--ink); }
+.chip.on { color: var(--on-ink); }
+
+.today { background: transparent; border: 0; padding: 0; }
+.today-title { font-weight: 650; }
+.detail-line { color: var(--ink-2); margin: 10px 0 18px; line-height: 1.5; }
+.detail-foot { color: var(--muted); font-size: 0.8rem; margin-top: 28px; line-height: 1.5; }
+.detail-foot a { color: inherit; }
+.confirm-line { margin-top: 12px; font-size: 0.9333rem; }
+.detail .meta { color: var(--muted); }
+.heart-toggle.on { color: var(--accent); }
+
+@media (max-width: 820px) {
+  /* One header: the orb and the page's name, then search and settings. */
+  .logo-word { display: none; }
+  .logo-page { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.025em; }
+  .page-head { padding: 0; min-height: 0; }
+  .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .page-head:not(:has(.page-actions)) { display: contents; }
+  .mini-title { display: none !important; }
+  html.titled .brand { opacity: 1; }
+  .nav-search { display: none; }
+  .ask-head { min-height: 44px; }
+}
+@media (min-width: 821px) {
+  .logo-page { display: none; }
+  .top-search { display: none; }
+}
+.toolbar { flex-wrap: nowrap; }
+.toolbar .chips, .toolbar .scroll-chips { flex: 1 1 auto; min-width: 0; }
+.toolbar > .icon-btn, .toolbar > .more { flex: none; }
+.sample-note.quiet { border: 0; color: var(--muted); }
+.mix-row { border-bottom: 0; }
+.mix-label .lock { border: 0; }
+.mix-card .art.none { background: transparent; }
+.heart-btn { background: transparent; box-shadow: none; color: var(--ink); }
+header.top .top-search { margin-left: auto; margin-right: -6px; }
+.ask { position: relative; }
+@media (max-width: 820px) { .ask.is-empty .ask-head { position: absolute; top: 0; left: 0; right: 0; z-index: 2; } }
+.detail .more-menu { left: 0; right: auto; top: calc(100% + 8px); bottom: auto; transform-origin: top left; }

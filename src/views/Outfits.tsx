@@ -84,11 +84,10 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
         ))}
       </div>
       <div key={view} className="view-fade">
-      {(view === 'mix' || view === 'ideas') && canDress && (
+      {view === 'ideas' && canDress && (
         <p className="view-hint">
-          {view === 'mix' ? 'Swipe a row to change it.' : SUBS.ideas}{' '}
-          <button className="inline-link" onClick={() => setView(view === 'mix' ? 'ideas' : 'mix')}>
-            {view === 'mix' ? 'See ideas' : 'Build your own'}
+          <button className="inline-link" onClick={() => setView('mix')}>
+            Build your own
           </button>
         </p>
       )}
@@ -120,7 +119,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
       ) : view === 'pack' ? (
         pack
       ) : view === 'mix' ? (
-        <MixMatch wardrobe={[...wardrobe, ...(mixWishlist ? extra : [])]} owned={owned} savedKeys={savedKeys} onSave={onSave} onTryOn={onTryOn} />
+        <MixMatch wardrobe={[...wardrobe, ...(mixWishlist ? extra : [])]} owned={owned} savedKeys={savedKeys} onSave={onSave} onTryOn={onTryOn} onIdeas={() => setView('ideas')} />
       ) : view === 'planner' ? (
         planner
       ) : view === 'saved' ? (

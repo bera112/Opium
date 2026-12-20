@@ -1,4 +1,4 @@
-import { money, displayCurrency, price, priceValue, total } from '../lib/money';
+import { money, displayCurrency, price, priceValue } from '../lib/money';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFlipGrid } from '../lib/motion';
 import type { Category, Item, Shape } from '../types';
@@ -6,7 +6,7 @@ import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
 import { matchStats, type MatchStats } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
-import { More } from '../components/More';
+import { More, type MoreItem } from '../components/More';
 import { Icon } from '../components/Icon';
 import { PageHead } from '../components/PageHead';
 
@@ -46,7 +46,6 @@ export function perOutfit(i: Item, outfits: number): string | undefined {
 export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onToggleWish, view, setView, liveNew, live, rank }: Props) {
   const [sort, setSort] = useState<Sort>('match');
   const [onlyWish, setOnlyWish] = useState(false);
-  const [q, setQ] = useState('');
 
   const items = useMemo(() => {
     const catalogIds = new Set(CATALOG.map((c) => c.id));
@@ -75,7 +74,6 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
   const shown = items
     .filter((i) => category === 'all' || i.category === category)
     .filter((i) => !onlyWish || wished.has(i.id))
-    .filter((i) => !q || `${i.name} ${i.store ?? ''}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => {
       if (sort === 'low') return (priceValue(a) ?? 0) - (priceValue(b) ?? 0);
       if (sort === 'high') return (priceValue(b) ?? 0) - (priceValue(a) ?? 0);
@@ -94,17 +92,12 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
       return sb.rel * w(b) - sa.rel * w(a) || sb.outfits - sa.outfits || cost(a, sa) - cost(b, sb);
     });
 
-  const wishTotal = total(wishlist.filter((w) => !owned.has(w.id)));
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, view === 'catalog' ? shown.map((i) => i.id).join(',') : 'live');
 
   return (
     <div>
-      <PageHead
-        title="Shop"
-        sub={view === 'live' ? 'New from stores, picked for you' : 'Ranked for you and your closet'}
-      >
-      </PageHead>
+      <PageHead title="Shop" />
 
       <div className="seg shop-seg" role="tablist">
         <button role="tab" aria-selected={view === 'catalog'} className={view === 'catalog' ? 'on' : ''} onClick={() => setView('catalog')}>
@@ -132,29 +125,21 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
             </button>
           ))}
         </div>
-        <label className="search">
-          <Icon name="search" size={16} />
-          <input type="search" placeholder="Search ideas" aria-label="Search ideas" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <button className={`icon-btn filter-btn ${onlyWish ? 'active' : ''}`} aria-pressed={onlyWish} onClick={() => setOnlyWish(!onlyWish)} aria-label={onlyWish ? 'Showing your wishlist' : 'Show your wishlist'} title={onlyWish && wishTotal ? `Wishlist · ${wishTotal}` : 'Wishlist'}>
-          <Icon name="heart" size={17} filled={onlyWish} />
-        </button>
         <More
-          label="Sort"
+          label="Sort and filter"
           icon="sliders"
           items={([
             ['match', 'For you'],
             ['value', 'Best value per outfit'],
             ['low', 'Price: low to high'],
             ['high', 'Price: high to low'],
-          ] as [Sort, string][]).map(([v, l]) => ({ label: l, icon: sort === v ? 'check' : undefined, run: () => setSort(v) }))}
+          ] as [Sort, string][]).map(([v, l]): MoreItem => ({ label: l, icon: sort === v ? 'check' : undefined, run: () => setSort(v) })).concat({ label: onlyWish ? 'Show everything' : 'Only my wishlist', icon: 'heart', run: () => setOnlyWish(!onlyWish) })}
         />
       </div>
 
       {shown.length === 0 && <p className="empty">Nothing here yet.</p>}
       <div className="item-grid shop" ref={grid}>
         {shown.map((i) => {
-          const s = stats.get(i.id)!;
           return (
             <div key={i.id} data-flip-id={i.id} className="item-card shop-card">
               <button className="card-hit" onClick={() => onOpen(i)} aria-label={`Open ${i.name}`} />
@@ -170,7 +155,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               <ItemArt item={i} />
               <span className="name">{i.name}</span>
               <span className="sub">
-                {[i.store, i.price != null ? (i.store ? price(i) : `~${price(i)}`) : undefined, s.outfits ? `+${s.outfits} outfits` : undefined].filter(Boolean).join(' · ')}
+                {i.price != null ? (i.store ? price(i) : `~${price(i)}`) : i.store}
               </span>
             </div>
           );

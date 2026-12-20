@@ -1,10 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFlipGrid } from '../lib/motion';
-import { Rolling } from '../components/Rolling';
 import type { Category, Item } from '../types';
-import { CATEGORIES, CATEGORY_LABEL, SHAPES } from '../types';
+import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { colorName } from '../lib/colors';
-import { GOOD, generateOutfits, plural } from '../lib/outfits';
+import { plural } from '../lib/outfits';
 import { FilePick } from '../components/FilePick';
 import { SEASONS, type Season } from '../types';
 import { ItemArt } from '../components/GarmentArt';
@@ -48,28 +47,17 @@ interface Props {
 type Sort = 'recent' | 'most' | 'least' | 'name';
 const SORTS: Record<Sort, string> = { recent: 'Newest first', most: 'Most worn', least: 'Least worn', name: 'Name A–Z' };
 
-/** Every search word must start one of the item's words: "red" finds "Red shirt", not "tailored". */
-function matches(text: string, q: string) {
-  const words = text.toLowerCase().split(/[^a-z0-9\u00c0-\u024f]+/i);
-  return q
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => words.some((x) => x.startsWith(w)));
-}
 
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, sampleNoticeHidden, onBulk, onAllBack }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, sampleNoticeHidden, onHideSample, onBulk, onAllBack }: Props) {
   const away = wardrobe.filter((i) => i.away);
   const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
-  const [q, setQ] = useState('');
   const [color, setColor] = useState('all');
   const [season, setSeason] = useState<Season | 'all'>('all');
   const [sort, setSort] = useState<Sort>('recent');
   const [showFilters, setShowFilters] = useState(false);
-  const search = useRef<HTMLInputElement>(null);
   const [showStats, setShowStats] = useState(false);
   // One line of stats up front (Whering reviewers asked for stats to be easier to find).
   const glance = useMemo(() => {
@@ -86,37 +74,6 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
     return parts.join(' · ');
   }, [wardrobe]);
 
-  const insights = useMemo(() => {
-    const all = generateOutfits(wardrobe, { includeAccessories: false, diverse: false, limit: Infinity });
-    const good = all.filter((o) => o.score >= GOOD);
-    const uses = new Map<string, number>();
-    for (const o of good) for (const i of o.items) uses.set(i.id, (uses.get(i.id) ?? 0) + 1);
-    const ranked = [...wardrobe].sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0));
-    const count = (c: Category) => wardrobe.filter((i) => i.category === c).length;
-    const gaps: { c: Category; text: string }[] = [];
-    if (!count('top') && !count('dress')) gaps.push({ c: 'top', text: 'No tops yet. Everything starts here.' });
-    if (!count('bottom') && !count('dress')) gaps.push({ c: 'bottom', text: 'Add bottoms to start making outfits.' });
-    if (!count('shoes')) gaps.push({ c: 'shoes', text: 'No shoes yet, so outfits feel unfinished.' });
-    if (!count('outerwear')) gaps.push({ c: 'outerwear', text: 'A jacket or coat would unlock cold-weather looks.' });
-    if (count('top') && count('bottom') && count('top') > count('bottom') * 2.5)
-      gaps.push({ c: 'bottom', text: 'Lots of tops, few bottoms. One more pair multiplies your outfits.' });
-    if (count('bottom') && count('top') && count('bottom') > count('top') * 2)
-      gaps.push({ c: 'top', text: 'More bottoms than tops. A versatile top goes a long way.' });
-    // "No matches yet" only when a piece is in no outfit at all, so it agrees with Ideas.
-    const anyUse = new Set(all.flatMap((o) => o.items.map((i) => i.id)));
-    const unused = wardrobe.filter((i) => i.category !== 'accessory' && !anyUse.has(i.id));
-    // Once someone logs what they wear, point out what's been sitting in the closet:
-    // only pieces you've had for over a month, and not the ones in the laundry.
-    const tracking = wardrobe.some((i) => i.worn);
-    const now = Date.now();
-    const idle = tracking
-      ? wardrobe
-          .filter((i) => i.category !== 'accessory' && !i.away && (!i.addedAt || now - i.addedAt > 30 * DAYS) && (!i.lastWorn || now - i.lastWorn > 30 * DAYS))
-          .sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0))
-          .slice(0, 3)
-      : [];
-    return { outfits: good.length || all.length, mvp: ranked[0] && uses.get(ranked[0].id) ? ranked[0] : undefined, mvpUses: ranked[0] ? uses.get(ranked[0].id) ?? 0 : 0, gaps, unused, idle };
-  }, [wardrobe]);
 
   const colors = useMemo(() => [...new Set(wardrobe.map((i) => colorName(i.color)))].sort(), [wardrobe]);
   const shown = wardrobe
@@ -124,8 +81,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
       (i) =>
         (filter === 'all' || (filter === 'away' ? i.away : i.category === filter)) &&
         (color === 'all' || colorName(i.color) === color) &&
-        (season === 'all' || !i.seasons.length || i.seasons.includes(season)) &&
-        (!q || matches(`${i.name} ${i.brand ?? ''} ${colorName(i.color)} ${SHAPES[i.shape].label} ${CATEGORY_LABEL[i.category]} ${i.styles.join(' ')}`, q)),
+        (season === 'all' || !i.seasons.length || i.seasons.includes(season)),
     )
     .sort((a, b) =>
       sort === 'most' ? (b.worn ?? 0) - (a.worn ?? 0) : sort === 'least' ? (a.worn ?? 0) - (b.worn ?? 0) : sort === 'name' ? a.name.localeCompare(b.name) : 0,
@@ -156,29 +112,17 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
 
   return (
     <div>
-      <PageHead
-        title="Closet"
-        sub={
-          <>
-            <Rolling value={wardrobe.length} /> {wardrobe.length === 1 ? 'piece' : 'pieces'} · <Rolling value={insights.outfits} /> {insights.outfits === 1 ? 'outfit' : 'outfits'}
-            {wardrobe.length > 0 && (
-              <>
-                {' · '}
-                <button className="inline-link" onClick={() => setShowStats(!showStats)} aria-expanded={showStats} title={glance}>
-                  {showStats ? 'Hide stats' : 'Stats'}
-                </button>
-              </>
-            )}
-          </>
-        }
-      >
-      </PageHead>
+      <PageHead title="Closet" />
 
       {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
         <p className="sample-note quiet">
-          These are sample clothes.{' '}
+          Sample clothes.{' '}
           <button className="inline-link strong" onClick={onClear}>
             Start your own
+          </button>
+          {' · '}
+          <button className="inline-link" onClick={onHideSample}>
+            Keep them
           </button>
         </p>
       )}
@@ -189,19 +133,19 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
       <div className="toolbar" id="closet-tools">
         <div className="chips scroll-chips" role="group" aria-label="Show">
           <button className={`chip ${filter === 'all' ? 'on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-            All {wardrobe.length}
+            All
           </button>
           {CATEGORIES.map((c) => {
             const n = wardrobe.filter((i) => i.category === c).length;
             return n ? (
               <button key={c} className={`chip ${filter === c ? 'on' : ''}`} aria-pressed={filter === c} onClick={() => setFilter(c)}>
-                {CATEGORY_LABEL[c]} {n}
+                {CATEGORY_LABEL[c]}
               </button>
             ) : null;
           })}
           {away.length > 0 && (
             <button className={`chip ${filter === 'away' ? 'on' : ''}`} aria-pressed={filter === 'away'} onClick={() => setFilter('away')}>
-              In the laundry {away.length}
+              In the laundry
             </button>
           )}
           {filter === 'away' && (
@@ -210,10 +154,6 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
             </button>
           )}
         </div>
-        <label className="search">
-          <Icon name="search" size={16} />
-          <input ref={search} type="search" placeholder="Search your closet" aria-label="Search your closet" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
         <button className={`icon-btn filter-btn ${filtering ? 'active' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} aria-label={filtering ? 'Filters, on' : 'Filters'} title="Filters">
           <Icon name="sliders" size={17} />
           {filtering && <span className="dot" aria-hidden />}
@@ -253,6 +193,11 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
               ))}
             </select>
           </label>
+          {wardrobe.length > 0 && (
+            <button className="btn ghost small" onClick={() => setShowStats(!showStats)} aria-expanded={showStats} title={glance}>
+              {showStats ? 'Hide stats' : 'Stats'}
+            </button>
+          )}
           {filtering && (
             <button className="btn ghost small" onClick={() => (setColor('all'), setSeason('all'), setSort('recent'))}>
               Reset
@@ -260,9 +205,9 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
           )}
         </div>
       )}
-      {(q || filtering || filter !== 'all') && (
+      {(filtering || filter !== 'all') && (
         <p className="muted tiny result-count" role="status">
-          {shown.length ? `Showing ${plural(shown.length, 'piece')}` : 'Nothing matches. Try another word or reset the filters.'}
+          {shown.length ? `Showing ${plural(shown.length, 'piece')}` : 'Nothing matches. Reset the filters to see everything.'}
         </p>
       )}
 
@@ -271,8 +216,8 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
           <button key={i.id} data-flip-id={i.id} className="item-card" onClick={() => onOpen(i)}>
             <ItemArt item={i} />
             <span className="name">{i.name}</span>
-            <span className="sub">{i.brand ?? CATEGORY_LABEL[i.category]}</span>
-            {i.away ? <span className="flag away">In the laundry</span> : insights.unused.includes(i) && <span className="flag">No matches yet</span>}
+            {i.brand && <span className="sub">{i.brand}</span>}
+            {i.away && <span className="flag away">In the laundry</span>}
           </button>
         ))}
       </div>
