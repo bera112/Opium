@@ -86,7 +86,7 @@ header.top {
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
 }
 .brand { display: flex; align-items: center; gap: 10px; }
-.logo-mark { display: none; }
+.logo-mark { display: grid; place-items: center; width: 34px; height: 34px; margin: -4px -2px -4px -6px; }
 .logo { font-size: 1.1333rem; font-weight: 700; letter-spacing: -0.02em; }
 .tabs { display: flex; gap: 2px; background: var(--tile); padding: 4px; border-radius: 999px; }
 .tab { position: relative; border: 0; background: none; padding: 8px 15px; border-radius: 999px; font-weight: 550; font-size: 0.9333rem; display: flex; align-items: center; gap: 7px; color: var(--muted); transition: color 0.15s, background 0.15s; }
@@ -1372,4 +1372,29 @@ html.drawer-open .app { transform: translateX(min(30vw, 120px)); filter: brightn
 @media (prefers-reduced-motion: reduce) {
   .tab.on .tab-icon svg, main[class^='enter-'], .grow-menu, .hold-menu, .search-sheet { animation: none !important; }
   .app, .modal, .navbar .tabs, .nav-search, .mini-title { transition: none !important; }
+}
+
+/* ============ Orb: the logo, alive while the stylist is thinking ============ */
+.orb { display: block; overflow: visible; }
+.orb .orb-body, .orb .orb-eyes { transform-box: fill-box; transform-origin: center; }
+.orb.alive .orb-body { animation: orb-float 3.4s ease-in-out infinite; }
+.orb.alive .orb-eyes { animation: orb-blink 4.6s infinite; }
+.orb.alive.mood-thinking .orb-body { animation: orb-think 1.5s ease-in-out infinite; }
+.orb.alive.mood-thinking .orb-eyes { animation: orb-look 2.4s ease-in-out infinite; }
+@keyframes orb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes orb-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes orb-think {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  25% { transform: translateY(-7%) rotate(-7deg) scale(1.04); }
+  50% { transform: translateY(0) rotate(0) scale(0.97); }
+  75% { transform: translateY(-7%) rotate(7deg) scale(1.04); }
+}
+@keyframes orb-look { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-14%, -6%); } 60% { transform: translate(8%, -10%); } }
+.ask-orb { display: flex; justify-content: center; margin: 4px 0 10px; }
+.ask .bubble.thinking { align-items: center; }
+.ask .bubble.thinking .orb { margin: -6px 4px -6px -6px; }
+@media (prefers-reduced-motion: reduce) {
+  .orb.alive .orb-body, .orb.alive .orb-eyes { animation: none; }
+  .orb.alive.mood-thinking .orb-body { animation: orb-pulse 1.6s ease-in-out infinite; }
+  @keyframes orb-pulse { 50% { opacity: 0.75; } }
 }

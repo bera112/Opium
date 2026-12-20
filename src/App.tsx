@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Orb } from './components/Orb';
+import { useAiBusy } from './lib/aiBusy';
 import { NavBar, type Shortcut } from './components/NavBar';
 import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
@@ -378,12 +380,14 @@ export default function App() {
     },
   });
 
+  const aiBusy = useAiBusy();
+
   return (
     <div className="app">
       <header className="top">
         <div className="brand">
           <span className="logo-mark">
-            <Icon name="hanger" size={20} />
+            <Orb size={34} mood={aiBusy ? 'thinking' : 'hello'} alive={aiBusy} />
           </span>
           <span className="logo">Hanger</span>
         </div>

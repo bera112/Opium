@@ -9,6 +9,8 @@ import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
 import { Icon } from '../components/Icon';
+import { Orb } from '../components/Orb';
+import { setAiBusy } from '../lib/aiBusy';
 import { ChatDrawer } from '../components/ChatDrawer';
 import { chatTitle, type ChatThread } from '../lib/store';
 
@@ -56,6 +58,10 @@ export function Ask(p: Props) {
   const { ctx, turns } = p;
   const [text, setText] = useState(p.draft ?? '');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setAiBusy(busy);
+    return () => setAiBusy(false);
+  }, [busy]);
   const [error, setError] = useState<string>();
   const [photo, setPhoto] = useState<{ full: string; thumb: string }>();
   /** The last photo sent, kept in memory so "Add to my closet" can use it. */
@@ -134,6 +140,7 @@ export function Ask(p: Props) {
     if (shot) lastPhoto.current = shot.full;
     setBusy(true);
     setError(undefined);
+    const started = Date.now();
     let answer: AssistantTurn;
     try {
       answer = p.ai ? await askAssistant(ctx, history, shot?.full) : localAnswer(question, ctx, shot?.full);
@@ -147,6 +154,9 @@ export function Ask(p: Props) {
         return;
       }
     }
+    // Give the orb a moment to visibly think, even when the answer is instant.
+    const wait = 900 - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     let done = [...history, answer];
     p.setTurns(done);
     setBusy(false);
@@ -228,6 +238,9 @@ export function Ask(p: Props) {
 
       {empty && (
         <section className="ask-home">
+          <div className="ask-orb">
+            <Orb size={88} mood="hello" alive />
+          </div>
           {p.today}
           {!ctx.wardrobe.length && (
             <div className="first-piece">
@@ -361,6 +374,7 @@ export function Ask(p: Props) {
         )}
         {busy && (
           <p className="bubble them thinking" aria-label="Thinking">
+            <Orb size={44} mood="thinking" alive />
             <i />
             <i />
             <i />
