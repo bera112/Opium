@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { affiliate, searchLink, verify } from './affiliate';
+import { affiliate, searchLink, verify } from './affiliate.js';
 
 /**
  * GET /api/go?u=<store url>&s=<signature>   -> the store page, as a commission link

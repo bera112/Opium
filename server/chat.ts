@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { StylistNotConfigured } from './stylist';
+import { StylistNotConfigured } from './stylist.js';
 
 /**
  * The assistant: Hanger's main screen. The app sends everything it knows (closet, wear log,

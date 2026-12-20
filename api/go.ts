@@ -1,3 +1,3 @@
-import { goHandler } from '../server/go';
+import { goHandler } from '../server/go.js';
 
 export default goHandler;

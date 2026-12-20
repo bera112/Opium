@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { StylistNotConfigured } from './stylist';
+import { StylistNotConfigured } from './stylist.js';
 
 /** Reads a clothing photo and fills in the item form: type, name, color, styles, seasons. */
 

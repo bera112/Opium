@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { StylistNotConfigured } from './stylist';
-import { goPath } from './affiliate';
+import { StylistNotConfigured } from './stylist.js';
+import { goPath } from './affiliate.js';
 
 /**
  * Live finds: Claude searches the web for new pieces that suit the person's style and

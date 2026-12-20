@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { StylistNotConfigured } from './stylist';
-import { TryOnNotConfigured } from './tryon';
+import { StylistNotConfigured } from './stylist.js';
+import { TryOnNotConfigured } from './tryon.js';
 
 type Req = IncomingMessage & { body?: unknown };
 

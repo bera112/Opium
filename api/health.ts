@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { affiliateConfigured } from '../server/affiliate';
+import { affiliateConfigured } from '../server/affiliate.js';
 
 /** Tells the app which features this backend has keys for. */
 export default function handler(_req: IncomingMessage, res: ServerResponse) {
