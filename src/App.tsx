@@ -509,6 +509,7 @@ export default function App() {
         )}
         {tab === 'outfits' && (
           <Outfits
+            onAdd={() => setModal({ kind: 'add' })}
             wardrobe={available}
             wishlist={state.wishlist}
             owned={owned}

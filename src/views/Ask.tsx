@@ -222,6 +222,15 @@ export function Ask(p: Props) {
       {empty && (
         <section className="ask-home">
           {p.today}
+          {!ctx.wardrobe.length && (
+            <div className="first-piece">
+              <h2>Start with one piece</h2>
+              <p className="muted">Add something you wear a lot. It takes about 10 seconds, and outfits start appearing at three pieces.</p>
+              <button className="pill solid" onClick={() => void p.onAction({ type: 'addToCloset', label: 'Add' })}>
+                <Icon name="plus" size={16} /> Add your first piece
+              </button>
+            </div>
+          )}
 
           <div className="ask-examples">
             <h2>Try an example</h2>

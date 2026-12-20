@@ -169,10 +169,10 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, clou
       {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
         <div className="sample-note">
           <span>Sample closet</span>
-          <button className="text-btn" onClick={onAdd}>
+          <button className="pill solid small-pill" onClick={onAdd}>
             Add yours
           </button>
-          <button className="text-btn" onClick={onClear}>
+          <button className="pill small-pill" onClick={onClear}>
             Start empty
           </button>
           <button className="icon-btn small" onClick={onHideSample} aria-label="Dismiss">

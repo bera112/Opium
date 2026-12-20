@@ -25,6 +25,8 @@ interface Props {
   savedCount: number;
   view: OutfitsView;
   setView: (v: OutfitsView) => void;
+  /** Open the add form: the next step when there aren't enough clothes for an outfit. */
+  onAdd?: () => void;
 }
 
 export type OutfitsView = 'mix' | 'ideas' | 'saved' | 'planner' | 'pack';
@@ -38,7 +40,7 @@ const SUBS: Record<OutfitsView, string> = {
 };
 
 
-export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn, planner, saved, pack, savedCount, view, setView }: Props) {
+export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn, planner, saved, pack, savedCount, view, setView, onAdd }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
@@ -52,6 +54,9 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
     if (lock.some((l) => l.id === item.id)) setLock(lock.filter((l) => l.id !== item.id));
     else setLock([...lock.filter((l) => l.category !== item.category), item]);
   };
+  const has = (c: Item['category']) => wardrobe.some((i) => i.category === c);
+  const canDress = (has('dress') || (has('top') && has('bottom'))) && has('shoes');
+  const need: [string, boolean][] = [['top', has('top') || has('dress')], ['bottom', has('bottom') || has('dress')], ['pair of shoes', has('shoes')]];
   const pickable = mixWishlist ? [...wardrobe, ...extra] : wardrobe;
 
   return (
@@ -82,7 +87,20 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
       </div>
       {SUBS[view] && <p className="view-hint">{SUBS[view]}</p>}
 
-      {view === 'pack' ? (
+      {!canDress && (view === 'mix' || view === 'ideas') ? (
+        <div className="empty-state next-step">
+          <h2>Outfits start with three pieces</h2>
+          <p>Add a top, a bottom and a pair of shoes, or a dress and shoes. Each takes about 10 seconds.</p>
+          <p className="muted tiny">
+            Still needed: {need.filter(([, ok]) => !ok).map(([label]) => `a ${label}`).join(', ')}.
+          </p>
+          {onAdd && (
+            <button className="btn primary" onClick={onAdd}>
+              <Icon name="plus" size={16} /> Add a piece
+            </button>
+          )}
+        </div>
+      ) : view === 'pack' ? (
         pack
       ) : view === 'mix' ? (
         <MixMatch wardrobe={[...wardrobe, ...(mixWishlist ? extra : [])]} owned={owned} savedKeys={savedKeys} onSave={onSave} onTryOn={onTryOn} />
