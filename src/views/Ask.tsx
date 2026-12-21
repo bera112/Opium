@@ -8,7 +8,7 @@ import { price } from '../lib/money';
 import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
-import { tint } from '../components/OutfitCard';
+import { tint } from '../lib/tint';
 import { Icon } from '../components/Icon';
 import { Orb } from '../components/Orb';
 import { setAiBusy } from '../lib/aiBusy';

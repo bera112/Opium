@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Item } from '../types';
 import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
 import { dressFor, temp, todaysWeather, weatherAvailable, type Place, type Weather } from '../lib/weather';
-import { ItemArt } from './GarmentArt';
+import { OutfitBoard } from './OutfitBoard';
 import { Icon } from './Icon';
 
 interface Props {
@@ -74,13 +74,7 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen,
           </button>
         )}
       </div>
-      <div className="today-pieces">
-        {items.map((i) => (
-          <button key={i.id} className="today-piece" onClick={() => onOpen(i)} aria-label={i.name}>
-            <ItemArt item={i} />
-          </button>
-        ))}
-      </div>
+      <OutfitBoard items={items} onPiece={onOpen} wide />
       <div className="today-actions">
         {logged ? (
           <>

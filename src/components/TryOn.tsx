@@ -8,6 +8,7 @@ import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { renderBoard, saveImage } from '../lib/share';
 import { IS_ARTIFACT } from '../lib/platform';
+import { boardLayout } from '../lib/board';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 import { FilePick } from './FilePick';
@@ -19,33 +20,6 @@ import { FilePick } from './FilePick';
 
 const SLOTS: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
 const SHORT: Record<Category, string> = { outerwear: 'Layer', top: 'Top', dress: 'Dress', bottom: 'Bottom', shoes: 'Shoes', accessory: 'Extra' };
-type Box = { x: number; y: number; w: number; h: number; z: number };
-
-/** Where each slot sits on the 4:5 board, in percent. Depends on which slots are filled. */
-function layout(cats: Set<Category>): Partial<Record<Category, Box>> {
-  if (cats.has('dress'))
-    return {
-      dress: { x: 6, y: 4, w: 50, h: 78, z: 2 },
-      outerwear: { x: 52, y: 3, w: 44, h: 46, z: 1 },
-      shoes: { x: 50, y: 74, w: 40, h: 22, z: 3 },
-      accessory: { x: 58, y: 48, w: 34, h: 24, z: 3 },
-    };
-  if (cats.has('outerwear'))
-    return {
-      outerwear: { x: 3, y: 3, w: 50, h: 52, z: 1 },
-      top: { x: 48, y: 5, w: 46, h: 40, z: 2 },
-      bottom: { x: 10, y: 48, w: 40, h: 50, z: 2 },
-      shoes: { x: 50, y: 74, w: 40, h: 22, z: 3 },
-      accessory: { x: 58, y: 47, w: 34, h: 25, z: 3 },
-    };
-  return {
-    top: { x: 6, y: 3, w: 54, h: 44, z: 2 },
-    bottom: { x: 12, y: 46, w: 42, h: 52, z: 1 },
-    shoes: { x: 52, y: 66, w: 40, h: 22, z: 3 },
-    accessory: { x: 60, y: 38, w: 34, h: 28, z: 3 },
-  };
-}
-
 const BOARDS = [
   { id: 'black', label: 'Black', bg: '#0c0c0c' },
   { id: 'stone', label: 'Stone', bg: '#e9e6e1' },
@@ -80,7 +54,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   const drag = useRef<{ id: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
 
   const cats = useMemo(() => new Set(items.map((i) => i.category)), [items]);
-  const boxes = useMemo(() => layout(cats), [cats]);
+  const boxes = useMemo(() => boardLayout(cats), [cats]);
   const score = useMemo(() => scoreOutfit(items), [items]);
   const cost = total(items.filter((i) => !owned.has(i.id)));
   const hasDress = cats.has('dress');

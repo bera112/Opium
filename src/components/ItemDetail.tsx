@@ -135,7 +135,6 @@ export function ItemDetail(p: Props) {
               score={o.score}
               reasons={o.reasons}
               owned={owned}
-              highlightId={item.id}
               footer={
                 <div className="actions">
                   <button className="btn ghost small" onClick={() => p.onTryOn(o.items)}>
