@@ -150,7 +150,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
           </div>
         ) : (
           <p className="mix-verdict" role="status">
-            {complete ? 'Swipe a piece to change it' : 'Pick a top, bottom and shoes'}
+            {complete ? window.matchMedia('(hover: hover)').matches ? 'Click a piece to change it' : 'Swipe a piece to change it' : 'Pick a top, bottom and shoes'}
           </p>
         )}
 

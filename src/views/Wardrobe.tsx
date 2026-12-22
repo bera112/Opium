@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFlipGrid } from '../lib/motion';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
@@ -108,6 +108,11 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
     ...CATEGORIES.filter((c) => wardrobe.some((i) => i.category === c)).map((c) => ({ id: c, label: CATEGORY_LABEL[c] })),
     ...(away.length ? [{ id: 'away' as const, label: 'Laundry' }] : []),
   ];
+  // The last piece of a kind can leave; its word goes with it, so show everything again.
+  const gone = !words.some((w) => w.id === filter);
+  useEffect(() => {
+    if (gone) setFilter('all');
+  }, [gone, setFilter]);
   const page = useRef<HTMLDivElement>(null);
   const from = usePages<Show>(page, words.map((w) => w.id), filter, setFilter, onEdge);
 
@@ -143,7 +148,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
       </Words>
       {showFilters && (
         <div className="filters">
-          <button className="search-row" onClick={onSearch}>
+          <button className="search-open" onClick={onSearch}>
             <Icon name="search" size={18} /> Search your clothes
           </button>
       {colors.length > 1 && (

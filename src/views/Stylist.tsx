@@ -175,7 +175,7 @@ export function Stylist(p: Props) {
                 items={o.items}
                 score={o.score}
                 owned={owned}
-                title={<span title={o.why}>{o.title}</span>}
+                title={<span className="look-why"><b>{o.title}</b>{o.why}</span>}
                 onLook={() => p.onTryOn(o.items)}
                 onSave={() => p.onSaveOutfit(o.items, o.score, o.reasons)}
               />

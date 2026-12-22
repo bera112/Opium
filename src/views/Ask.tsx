@@ -273,11 +273,10 @@ export function Ask(p: Props) {
 
       {empty && (
         <section className="ask-home">
-          {(asking || ctx.wardrobe.length < 3) && (
-            <div className="ask-orb">
-              <Orb size={88} mood="hello" alive />
-            </div>
-          )}
+          {/* Steps aside (in CSS) whenever there's a look to show, so this screen is never empty. */}
+          <div className="ask-orb">
+            <Orb size={88} mood="hello" alive />
+          </div>
           {asking ? (
           <div className="ask-examples">
             <ul className="ask-suggest">
@@ -294,12 +293,12 @@ export function Ask(p: Props) {
           ) : (
             p.today
           )}
-          {!ctx.wardrobe.length && (
+          {!asking && (
             <div className="first-piece">
-              <h2>Start with one piece</h2>
-              <p className="muted">Add something you wear a lot. It takes about 10 seconds, and outfits start appearing at three pieces.</p>
+              <h2>{ctx.wardrobe.length ? 'Almost there' : 'Start with one piece'}</h2>
+              <p className="muted">{ctx.wardrobe.length ? 'With a top, a bottom and shoes, today’s outfit shows up here.' : 'Add something you wear a lot. It takes about 10 seconds.'}</p>
               <button className="pill solid" onClick={() => void p.onAction({ type: 'addToCloset', label: 'Add' })}>
-                <Icon name="plus" size={16} /> Add your first piece
+                <Icon name="plus" size={16} /> {ctx.wardrobe.length ? "Add a piece" : "Add your first piece"}
               </button>
             </div>
           )}

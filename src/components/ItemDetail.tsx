@@ -24,6 +24,8 @@ interface Props {
   onTryOn: (items: Item[]) => void;
   onWore: (item: Item) => void;
   onAway: (item: Item, away: boolean) => void;
+  /** Hide a store find for good. */
+  onDismiss?: (item: Item) => void;
 }
 
 export function ItemDetail(p: Props) {
@@ -64,6 +66,7 @@ export function ItemDetail(p: Props) {
             {[item.price != null ? (item.id.startsWith('shop-') ? `~${price(item)}` : price(item)) : undefined, item.store ?? item.brand].filter(Boolean).join(' · ')}
           </p>
           <p className="detail-line">{line}</p>
+          {!isOwned && item.why && <p className="detail-line">{item.why}</p>}
           <div className="actions">
             {isOwned ? (
               <>
@@ -95,6 +98,7 @@ export function ItemDetail(p: Props) {
                     { label: 'Style it', icon: 'person', run: () => p.onTryOn(outfits[0]?.items ?? [item]) },
                     { label: 'I bought it', icon: 'check', run: () => p.onBuy(item) },
                     ...(item.id.startsWith('find-') ? [{ label: 'Edit details', icon: 'edit' as const, run: () => p.onEdit(item) }] : []),
+                    ...(p.onDismiss ? [{ label: 'Not for me', icon: 'close' as const, run: () => p.onDismiss!(item) }] : []),
                   ]}
                 />
               </>

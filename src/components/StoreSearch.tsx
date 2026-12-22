@@ -1,9 +1,8 @@
 import { SkeletonCards } from './Skeleton';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { FindsSettings, Item } from '../types';
 import { searchStores, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
-import { matchStats } from '../lib/outfits';
 import { price } from '../lib/money';
 import { IS_ARTIFACT } from '../lib/platform';
 import { FilePick } from './FilePick';
@@ -34,7 +33,6 @@ export function StoreSearch(p: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [adding, setAdding] = useState<string>();
-  const stats = useMemo(() => new Map((results ?? []).map((f) => [f.id, matchStats(f, p.wardrobe)])), [results, p.wardrobe]);
 
   async function run(q: string, img?: string) {
     if (!q.trim() && !img) return;
@@ -63,8 +61,15 @@ export function StoreSearch(p: Props) {
   const exact = results?.filter((r) => r.match === 'exact') ?? [];
   const similar = results?.filter((r) => r.match !== 'exact') ?? [];
 
+  const own = async (f: Item) => {
+    setAdding(f.id);
+    try {
+      await p.onOwn(f);
+    } finally {
+      setAdding(undefined);
+    }
+  };
   const card = (f: Item) => {
-    const s = stats.get(f.id)!;
     const have = p.owned.has(f.id);
     return (
       <article key={f.id} className="find">
@@ -72,60 +77,22 @@ export function StoreSearch(p: Props) {
           <ItemArt item={f} />
           {f.match === 'exact' && <span className="ribbon">Exact match</span>}
         </a>
-        {p.mode === 'shop' && (
-          <button className={`heart-btn ${p.wished.has(f.id) ? 'on' : ''}`} onClick={() => p.onToggleWish(f)} aria-label={p.wished.has(f.id) ? `Remove ${f.name} from wishlist` : `Save ${f.name} to wishlist`} aria-pressed={p.wished.has(f.id)}>
-            <Icon name="heart" size={17} filled={p.wished.has(f.id)} />
-          </button>
-        )}
         <div className="find-body">
           <b>{f.name}</b>
-          <span className="sub">
-            {f.store}
-            {f.price != null && <> · {price(f)}</>}
-          </span>
-          {f.why && <p>{f.why}</p>}
-          {p.mode === 'shop' && (
-            <span className={`match ${s.partners >= 6 ? 'hi' : s.partners >= 3 ? 'mid' : 'lo'}`}>{s.outfits ? `Adds ${s.outfits} outfits with ${s.partners} of your pieces` : 'Hard to style with your clothes yet'}</span>
-          )}
-          <div className="actions">
-            {p.mode === 'own' ? (
-              <button
-                className="btn primary small"
-                disabled={have || adding === f.id}
-                onClick={async () => {
-                  setAdding(f.id);
-                  try {
-                    await p.onOwn(f);
-                  } finally {
-                    setAdding(undefined);
-                  }
-                }}
-              >
-                {have ? (
-                  <>
-                    <Icon name="check" size={15} /> In your closet
-                  </>
-                ) : adding === f.id ? (
-                  'Adding…'
-                ) : (
-                  'Add to closet'
-                )}
-              </button>
-            ) : (
-              <button className={`btn small ${p.wished.has(f.id) ? 'ghost' : 'primary'}`} onClick={() => p.onToggleWish(f)} aria-pressed={p.wished.has(f.id)}>
-                {p.wished.has(f.id) ? 'Saved' : 'Save'}
-              </button>
-            )}
-            {f.url && (
-              <a className="btn ghost small" href={shopLink(f).href} onClick={() => shopClicked(f)} target="_blank" rel="noreferrer noopener sponsored">
-                Store <Icon name="external" size={14} />
-              </a>
-            )}
-          </div>
-          {p.mode === 'shop' && (
-            <button className="link small own-link" disabled={have || adding === f.id} onClick={async () => (setAdding(f.id), await p.onOwn(f), setAdding(undefined))}>
-              {have ? 'In your closet' : adding === f.id ? 'Adding…' : 'I already own this'}
+          <span className="sub">{[f.price != null ? price(f) : undefined, f.store].filter(Boolean).join(' · ')}</span>
+          {p.mode === 'own' ? (
+            <button className="btn primary small" disabled={have || adding === f.id} onClick={() => own(f)}>
+              {have ? 'In your closet' : adding === f.id ? 'Adding…' : 'Add to closet'}
             </button>
+          ) : (
+            <div className="find-acts">
+              <button className={`icon-btn save-look ${p.wished.has(f.id) ? 'on' : ''}`} onClick={() => p.onToggleWish(f)} aria-label={p.wished.has(f.id) ? `Remove ${f.name} from wishlist` : `Save ${f.name} to wishlist`} aria-pressed={p.wished.has(f.id)}>
+                <Icon name="heart" size={18} filled={p.wished.has(f.id)} />
+              </button>
+              <button className="inline-link" disabled={have || adding === f.id} onClick={() => own(f)}>
+                {have ? 'In your closet' : adding === f.id ? 'Adding…' : 'I own this'}
+              </button>
+            </div>
           )}
         </div>
       </article>
@@ -140,7 +107,7 @@ export function StoreSearch(p: Props) {
           <p className="muted">Take a photo of the piece or use a screenshot from a store or social media. Hanger finds the product and adds it with the store’s own photo.</p>
         </div>
       ) : (
-        <h3 className="search-title">Search stores</h3>
+        <h2 className="sr-only">Search stores</h2>
       )}
       <form
         className="search-row"
@@ -155,20 +122,28 @@ export function StoreSearch(p: Props) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={p.mode === 'own' ? 'Or type it, e.g. Levi’s 501 black jeans' : 'e.g. black leather loafers under $120'}
+            placeholder={p.mode === 'own' ? 'Or type it, e.g. Levi’s 501 black jeans' : 'Search stores'}
             aria-label="What are you looking for?"
             enterKeyHint="search"
             disabled={!p.available}
           />
         </span>
-        <button className="btn primary" disabled={!p.available || busy || (!query.trim() && !photo)}>
-          Search
-        </button>
+        {p.mode === 'shop' && (
+          <FilePick className="icon-btn" accept="image/*" onFiles={pickPhoto} label="Search with a photo or screenshot">
+            <Icon name="camera" size={20} />
+          </FilePick>
+        )}
+        {(query.trim() || photo) && (
+          <button className="btn primary" disabled={!p.available || busy}>
+            Search
+          </button>
+        )}
       </form>
+      {(p.mode === 'own' || photo) && (
       <div className="lens-row">
-        <FilePick className={`btn ${p.mode === 'own' ? 'primary' : 'ghost'} lens-btn`} accept="image/*" onFiles={pickPhoto}>
+        {p.mode === 'own' && <FilePick className={`btn ${p.mode === 'own' ? 'primary' : 'ghost'} lens-btn`} accept="image/*" onFiles={pickPhoto}>
           <Icon name="camera" size={17} /> {photo ? 'Use a different photo' : 'Search with a photo or screenshot'}
-        </FilePick>
+        </FilePick>}
         {photo && (
           <span className="lens-thumb">
             <img src={photo} alt="Your photo" />
@@ -178,6 +153,7 @@ export function StoreSearch(p: Props) {
           </span>
         )}
       </div>
+      )}
       {!p.available && p.mode === 'own' && (
         <p className="note">
           {IS_ARTIFACT

@@ -1,12 +1,11 @@
 import { SkeletonCards } from './Skeleton';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FindsSettings, Item } from '../types';
-import { matchStats } from '../lib/outfits';
 import { price } from '../lib/money';
 import { notificationsAllowed, notificationsSupported, requestNotifications } from '../lib/notify';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
-import { shopClicked, shopLink } from '../lib/buy';
+import { More } from './More';
 import { IS_ARTIFACT } from '../lib/platform';
 import { StoreSearch } from './StoreSearch';
 
@@ -27,8 +26,6 @@ interface Props {
   onViewed: () => void;
   onOpen: (item: Item) => void;
   onToggleWish: (item: Item) => void;
-  onTryOn: (items: Item[]) => void;
-  onDismiss: (id: string) => void;
 }
 
 const EVERY: Record<FindsSettings['every'], string> = { day: 'Every day', '3days': 'Every 3 days', week: 'Every week' };
@@ -55,8 +52,6 @@ export function LiveFinds(p: Props) {
     return () => p.onViewed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const stats = useMemo(() => new Map(p.finds.map((f) => [f.id, matchStats(f, p.wardrobe)])), [p.finds, p.wardrobe]);
 
   async function toggleNotify(on: boolean) {
     if (on && !(await notificationsAllowed())) {
@@ -92,12 +87,13 @@ export function LiveFinds(p: Props) {
       <div className="live-line">
         <span className={`pulse ${p.available && p.settings.enabled ? 'on' : ''}`} />
         <span className="muted">{p.checking ? 'Searching the web…' : p.checkedAt ? `Checked ${ago(p.checkedAt)}` : 'Not checked yet'}</span>
-        <button className="icon-btn" onClick={p.onCheck} disabled={p.checking || !p.available} aria-label="Check now" title="Check now">
-          <Icon name="search" size={17} />
-        </button>
-        <button className="icon-btn" onClick={() => setShowSettings(!showSettings)} aria-expanded={showSettings} aria-label="Search settings" title="Settings">
-          <Icon name="sliders" size={17} />
-        </button>
+        <More
+          label="Store search options"
+          items={[
+            { label: 'Check now', icon: 'search', run: p.onCheck, disabled: p.checking || !p.available },
+            { label: showSettings ? 'Close settings' : 'Search settings', icon: 'sliders', run: () => setShowSettings(!showSettings) },
+          ]}
+        />
       </div>
 
       {showSettings && (
@@ -150,49 +146,27 @@ export function LiveFinds(p: Props) {
       ) : p.finds.length === 0 ? (
         <div className="empty-state small">
           <h2>No finds yet</h2>
-          <p>Tap search and Hanger looks for pieces that suit you.</p>
+          <p>Search above, or let Hanger look for pieces that suit you.</p>
+          <button className="btn primary" onClick={p.onCheck} disabled={!p.available}>
+            Find pieces for me
+          </button>
         </div>
       ) : (
-        <div className="find-grid">
-          {p.finds.map((f) => {
-            const s = stats.get(f.id)!;
-            const isNew = (f.foundAt ?? 0) > newSince.current;
-            return (
-              <article key={f.id} className="find">
-                <button className="find-art" onClick={() => p.onOpen(f)}>
-                  <ItemArt item={f} />
-                  {isNew && <span className="ribbon">New</span>}
-                </button>
-                <button className={`heart-btn ${p.wished.has(f.id) ? 'on' : ''}`} onClick={() => p.onToggleWish(f)} aria-label={p.wished.has(f.id) ? `Remove ${f.name} from wishlist` : `Add ${f.name} to wishlist`} aria-pressed={p.wished.has(f.id)}>
-                  <Icon name="heart" size={17} filled={p.wished.has(f.id)} />
-                </button>
-                <div className="find-body">
-                  <b>{f.name}</b>
-                  <span className="sub">
-                    {f.store}
-                    {f.price != null && <> · {price(f)}</>}
-                  </span>
-                  {f.why && <p>{f.why}</p>}
-                  <span className={`match ${s.partners >= 6 ? 'hi' : s.partners >= 3 ? 'mid' : 'lo'}`}>
-                    {s.outfits ? `+${s.outfits} outfits · ${s.partners} pieces` : 'Hard to style yet'}
-                  </span>
-                  <div className="actions">
-                    <button className="btn ghost small" onClick={() => p.onTryOn([f])}>
-                      Style it
-                    </button>
-                    {f.url && (
-                      <a className="btn primary small" href={shopLink(f).href} onClick={() => shopClicked(f)} target="_blank" rel="noreferrer noopener sponsored">
-                        Shop <Icon name="external" size={14} />
-                      </a>
-                    )}
-                    <button className="btn ghost small icon-only" onClick={() => p.onDismiss(f.id)} aria-label={`Hide ${f.name}: not for me`} title="Not for me">
-                      <Icon name="close" size={15} />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        <div className="item-grid shop stage">
+          {p.finds.map((f) => (
+            <article key={f.id} className="item-card shop-card">
+              <button className="card-hit" onClick={() => p.onOpen(f)} aria-label={[f.name, f.price != null ? price(f) : undefined, f.store].filter(Boolean).join(', ')} />
+              <ItemArt item={f} />
+              <p className="name">
+                {(f.foundAt ?? 0) > newSince.current && <i className="new-dot" />}
+                {f.name}
+              </p>
+              <p className="sub">{[f.price != null ? price(f) : undefined, f.store].filter(Boolean).join(' · ')}</p>
+              <button className={`heart-btn ${p.wished.has(f.id) ? 'on' : ''}`} onClick={() => p.onToggleWish(f)} aria-label={p.wished.has(f.id) ? `Remove ${f.name} from wishlist` : `Add ${f.name} to wishlist`} aria-pressed={p.wished.has(f.id)}>
+                <Icon name="heart" size={17} filled={p.wished.has(f.id)} />
+              </button>
+            </article>
+          ))}
         </div>
       )}
     </div>

@@ -175,7 +175,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         const o = offsets[it.id] ?? { dx: 0, dy: 0 };
         return b ? [{ item: it, x: b.x + o.dx, y: b.y + o.dy, w: b.w, h: b.h, z: b.z }] : [];
       });
-      setPreview(await renderBoard(pieces, washFor(bg)));
+      setPreview(await renderBoard(pieces, washFor(bg), !!bg.bg));
     } catch {
       setSay('Couldn’t make the image. Try again.');
     } finally {

@@ -615,8 +615,6 @@ export default function App() {
                 onViewed={() => dispatch({ type: 'findsViewed' })}
                 onOpen={open}
                 onToggleWish={toggleWish}
-                onTryOn={tryOn}
-                onDismiss={(id) => dispatch({ type: 'findDismiss', id })}
               />
             }
           />
@@ -740,6 +738,14 @@ export default function App() {
               setLock((l) => l.filter((x) => x.id !== item.id));
               close();
             }}
+            onDismiss={
+              state.finds.some((f) => f.id === detailItem.id)
+                ? (item) => {
+                    dispatch({ type: 'findDismiss', id: item.id });
+                    close();
+                  }
+                : undefined
+            }
             onBuildAround={(item) => {
               setLock([item]);
               setTab('outfits');

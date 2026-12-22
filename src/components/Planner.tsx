@@ -161,6 +161,7 @@ const [choosing, setChoosing] = useState(false);
                 label="More for this day"
                 items={[
                   { label: 'Style it', icon: 'person', run: () => p.onTryOn(look) },
+                  ...(isIdea && selected === today ? [{ label: 'Wearing this today', icon: 'check' as const, run: () => p.onWear(look.map((i) => i.id)) }] : []),
                   ...(!isPast && p.outfits.length ? [{ label: 'Use a saved look', icon: 'heart' as const, run: () => setChoosing(true) }] : []),
                   ...(!isPast && planItems.length && !wornItems.length ? [{ label: 'Remove the plan', icon: 'trash' as const, run: () => p.onPlan(selected, null) }] : []),
                 ]}

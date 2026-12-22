@@ -116,18 +116,29 @@ export interface BoardPiece {
 }
 
 /** The Style it board exactly as arranged: same board colour, same positions, 1080×1350. */
-export async function renderBoard(pieces: BoardPiece[], bg: readonly [string, string]): Promise<string> {
+export async function renderBoard(pieces: BoardPiece[], bg: readonly [string, string], flat = false): Promise<string> {
   const W = 1080;
   const H = 1350;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d')!;
-  const wash = g.createLinearGradient(0, 0, W, H);
-  wash.addColorStop(0, bg[0]);
-  wash.addColorStop(1, bg[1]);
-  g.fillStyle = wash;
-  g.fillRect(0, 0, W, H);
+  if (flat) {
+    g.fillStyle = bg[0];
+    g.fillRect(0, 0, W, H);
+  } else {
+    // Two soft lights in the outfit's colors that fade into the page, as on screen.
+    g.fillStyle = hexToHsl(bg[0]).l < 0.5 ? '#000000' : '#f7f7f5';
+    g.fillRect(0, 0, W, H);
+    for (const [color, x, y] of [[bg[0], 0.4, 0.38], [bg[1], 0.6, 0.62]] as const) {
+      const r = W * 0.62;
+      const light = g.createRadialGradient(W * x, H * y, r * 0.2, W * x, H * y, r);
+      light.addColorStop(0, color);
+      light.addColorStop(1, `${color}00`);
+      g.fillStyle = light;
+      g.fillRect(0, 0, W, H);
+    }
+  }
   const dark = hexToHsl(bg[0]).l < 0.5;
   for (const p of [...pieces].sort((a, b) => a.z - b.z)) {
     const { canvas } = await garmentLayer(p.item);
