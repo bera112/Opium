@@ -52,3 +52,25 @@ export function claude(apiKey = process.env.ANTHROPIC_API_KEY): Claude {
 export function direct(c: Claude, effort: 'low' | 'medium') {
   return c.gateway ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const, effort };
 }
+
+let checked: { ok: boolean; at: number } | undefined;
+
+/**
+ * Whether AI really answers, not just whether a token exists: Vercel hands out tokens before
+ * AI Gateway is switched on for the account. Asks for a one-word reply at most every 10 minutes.
+ */
+export async function aiWorks(token?: string, now = Date.now()): Promise<boolean> {
+  if (process.env.ANTHROPIC_API_KEY) return true;
+  if (!aiAvailable(token)) return false;
+  if (checked && now - checked.at < 600_000) return checked.ok;
+  let ok = false;
+  try {
+    const c = requestToken.run(token, () => claude());
+    await c.client.messages.create({ model: c.model, max_tokens: 16, messages: [{ role: 'user', content: 'Say ok' }] }, { timeout: 8000, maxRetries: 0 });
+    ok = true;
+  } catch (e) {
+    console.warn('AI Gateway is not answering', (e as { status?: number }).status ?? e);
+  }
+  checked = { ok, at: now };
+  return ok;
+}

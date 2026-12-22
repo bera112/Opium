@@ -769,7 +769,7 @@ export default function App() {
             key={formKey}
             mode={modal.mode}
             initial={modal.item}
-            autoFill={!!caps.describe}
+            autoFill={!!caps.describe && hasAiConsent()}
             wardrobe={state.wardrobe}
             onSubmit={(item) => {
               if (modal.item) dispatch({ type: 'updateItem', item });
@@ -811,7 +811,7 @@ export default function App() {
         <Modal onClose={close} wide>
           <BulkAdd
             files={modal.files}
-            autoFill={!!caps.describe}
+            autoFill={!!caps.describe && hasAiConsent()}
             onCancel={close}
             onAdd={(items) => {
               dispatch({ type: 'addItems', items });
