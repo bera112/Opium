@@ -1,0 +1,87 @@
+/* =====================================================================
+   Scene: the opening keeps going. A living light behind every screen,
+   rings when things change, and the orb whenever Hanger is the one acting.
+   ===================================================================== */
+:root { --glow-l: 0.84; --glow-c: 0.13; --glow-o: 0.6; --ring: rgba(74, 138, 16, 0.5); }
+:root[data-theme='dark'] { --glow-l: 0.49; --glow-c: 0.19; --glow-o: 0.9; --ring: rgba(200, 255, 120, 0.6); --muted: #a5a49f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --glow-l: 0.49; --glow-c: 0.19; --glow-o: 0.9; --ring: rgba(200, 255, 120, 0.6); --muted: #a5a49f; } }
+
+.aura { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+.aura > div { position: absolute; width: max(150vw, 90vh); aspect-ratio: 1; will-change: transform; }
+.aura-0 { left: 50%; top: 34%; margin: calc(max(150vw, 90vh) / -2) 0 0 calc(max(150vw, 90vh) / -2 - 14vw); animation: drift-a 13s ease-in-out infinite alternate; }
+.aura-1 { left: 50%; top: 62%; margin: calc(max(150vw, 90vh) / -2) 0 0 calc(max(150vw, 90vh) / -2 + 16vw); animation: drift-b 17s ease-in-out infinite alternate; }
+.aura i { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; background: radial-gradient(closest-side, oklch(from var(--c) var(--glow-l) clamp(0.09, calc(c * 1.25), var(--glow-c)) h) 0%, oklch(from var(--c) var(--glow-l) clamp(0.09, calc(c * 1.25), var(--glow-c)) h / 0.42) 42%, transparent 100%); }
+.aura i.on { opacity: var(--glow-o); }
+@keyframes drift-a { from { transform: translate(-9%, -5%) scale(0.86); } to { transform: translate(8%, 7%) scale(1.1); } }
+@keyframes drift-b { from { transform: translate(10%, 6%) scale(1.08); } to { transform: translate(-9%, -8%) scale(0.84); } }
+html.hidden-tab .aura > div { animation-play-state: paused; }
+
+/* Bars let the light through until something slides under them. */
+header.top, header.top.on-ask, .words-bar { background: transparent; transition: background-color 0.3s; }
+html.scrolled .words-bar, html.scrolled header.top.on-ask { background: linear-gradient(var(--bg) 78%, transparent); }
+@media (max-width: 820px) {
+  .navbar .tabs, .navbar.small .tabs { background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) 30px, var(--bg) 70px); }
+}
+@media (min-width: 821px) { html.scrolled header.top { background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); } }
+
+/* ---------- Looks ---------- */
+.look.staged::before { background: radial-gradient(50% 46% at 50% 48%, oklch(from var(--c1) var(--glow-l) clamp(0.05, calc(c * 1.25), var(--glow-c)) h / 0.6), transparent); animation: breathe 6s ease-in-out infinite alternate; }
+@keyframes breathe { from { transform: scale(0.88); opacity: 0.7; } to { transform: scale(1.12); opacity: 1; } }
+.look-piece { transition: opacity 0.25s, left 0.5s var(--spring), top 0.5s var(--spring), width 0.5s var(--spring), height 0.5s var(--spring); }
+.look-fx { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.look-fx .ghost { pointer-events: none; transition: none; }
+.look-orb { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px; opacity: 0; filter: drop-shadow(0 0 26px rgba(170, 240, 70, 0.75)); }
+.light-ring { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px; border-radius: 50%; border: 1.5px solid var(--ring); box-shadow: 0 0 24px color-mix(in srgb, var(--ring) 60%, transparent), inset 0 0 24px color-mix(in srgb, var(--ring) 30%, transparent); opacity: 0; }
+.staged .look-piece img, .staged .look-piece .art > svg { animation: hang 5.5s ease-in-out infinite alternate; }
+.staged .look-piece:nth-child(2n) img, .staged .look-piece:nth-child(2n) .art > svg { animation-duration: 6.8s; animation-delay: -3s; }
+.staged .look-piece:nth-child(3n) img, .staged .look-piece:nth-child(3n) .art > svg { animation-duration: 7.6s; animation-delay: -5s; }
+@keyframes hang { from { transform: translateY(-1.6%) rotate(-0.9deg); } to { transform: translateY(1.8%) rotate(0.9deg); } }
+html:has(.backdrop) main .staged .look-piece img, html.hidden-tab .staged .look-piece img { animation-play-state: paused; }
+
+.toast .toast-undo { color: var(--on-ink); text-decoration: underline; }
+
+/* ---------- The orb's own scenes ---------- */
+.orb-stage { position: relative; display: grid; place-items: center; width: var(--orb); height: var(--orb); margin: 56px auto 44px; }
+.orb-stage .orb { position: relative; filter: drop-shadow(0 0 30px rgba(170, 240, 70, 0.55)); animation: bloom-in 0.75s cubic-bezier(0.34, 1.5, 0.64, 1) backwards; }
+.orb-stage > i, .art-rings > i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--ring); box-shadow: 0 0 24px color-mix(in srgb, var(--ring) 55%, transparent); opacity: 0; animation: ring-out 4.2s ease-out infinite; }
+.orb-stage > i:nth-child(2), .art-rings > i:nth-child(2) { animation-delay: 0.45s; }
+.orb-stage.busy > i { animation-duration: 1.7s; }
+@keyframes ring-out { 0% { transform: scale(0.7); opacity: 0.75; } 60%, 100% { transform: scale(2.5); opacity: 0; } }
+@keyframes bloom-in { from { transform: scale(0.35); opacity: 0; filter: blur(14px); } }
+.empty-state { text-align: center; padding-top: 4vh; }
+.thinking-scene { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 12px 0 28px; }
+.thinking-scene .thinking-words { font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+.search-busy { flex-direction: column; text-align: center; }
+.ask-orb .orb-stage { margin-top: 9vh; }
+
+/* ---------- One piece ---------- */
+.art-glow { position: relative; }
+.art-rings { position: absolute; inset: 18% 24%; pointer-events: none; }
+.art-rings > i { inset: auto; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px; animation-delay: 0.45s; }
+.art-rings > i:nth-child(2) { animation-delay: 0.85s; }
+.detail-head .art.big { position: relative; }
+
+@media (max-width: 820px) {
+  /* Full screens stand in the same light; what was behind them steps out. */
+  .backdrop:has(.detail), .backdrop:has(.welcome), .backdrop:has(.board-screen), .backdrop:has(.settings), .backdrop:has(.item-form) { background: transparent; }
+  .backdrop > .modal:has(.detail), .backdrop > .modal:has(.welcome), .backdrop > .modal:has(.board-screen), .backdrop > .modal:has(.settings), .backdrop > .modal:has(.item-form) { background: transparent; }
+  .app > main, .app > header.top { transition: opacity 0.28s; }
+  html:has(.backdrop :is(.detail, .welcome, .board-screen, .settings, .item-form)) :is(.app > main, .app > header.top) { opacity: 0; }
+  /* On the first visit the opening orb lands beside the name, and both stay. */
+  html:has(.backdrop :is(.detail, .welcome)):has(.welcome) .app > header.top { position: relative; opacity: 1; z-index: 60; pointer-events: none; }
+  html:has(.welcome) .app > header.top :is(.navbar, .gear) { opacity: 0; }
+  html:has(.welcome) .logo-mark { opacity: 1; }
+}
+/* One orb at a time: while stores are searched, the rest of the page waits. */
+.live:has(.search-busy) > :not(:first-child) { display: none; }
+.detail > *, .settings > *, .item-form > *, .welcome > h2, .welcome > p, .welcome-actions { animation: rise-in 0.55s var(--ease) backwards; }
+.detail > :nth-child(2), .settings > :nth-child(2), .item-form > :nth-child(2), .welcome > p { animation-delay: 0.07s; }
+.detail > :nth-child(3), .settings > :nth-child(3), .item-form > :nth-child(3), .welcome-actions { animation-delay: 0.14s; }
+.settings > :nth-child(n + 4), .item-form > :nth-child(n + 4) { animation-delay: 0.2s; }
+.detail > .detail-head { animation: none; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .aura > div, .look.staged::before, .staged .look-piece img, .staged .look-piece .art > svg, .orb-stage .orb, .detail > *, .settings > *, .item-form > *, .welcome > *, .welcome-actions { animation: none !important; }
+  .orb-stage > i, .art-rings > i { animation: none; opacity: 0.35; }
+}

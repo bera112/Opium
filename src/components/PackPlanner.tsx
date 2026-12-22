@@ -6,6 +6,7 @@ import { planTrip } from '../lib/pack';
 import { DEFAULT_PACK, type PackState } from '../lib/store';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { OrbStage } from './OrbStage';
 import { More } from './More';
 
 interface Props {
@@ -117,6 +118,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
 
       {!plan ? (
         <div className="empty-state small">
+          <OrbStage />
           <h2>Nothing to pack yet</h2>
           <p>There aren’t enough pieces for these occasions and this season. Try another occasion or “Any weather”.</p>
         </div>

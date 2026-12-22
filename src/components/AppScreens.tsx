@@ -69,7 +69,7 @@ export function Welcome({ onDone }: { onDone: (start: 'own' | 'sample') => void 
   return (
     <div className="welcome">
       <div aria-hidden>
-        <OutfitBoard items={FIRST_LOOK} />
+        <OutfitBoard stage items={FIRST_LOOK} />
       </div>
       <h2>Never wonder what to wear</h2>
       <p>Add the clothes you own. Hanger puts the outfits together.</p>

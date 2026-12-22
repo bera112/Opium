@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { gsap, reducedMotion } from './motion';
+import { gsap, reducedMotion, ripple } from './motion';
 
 /**
  * Small moments borrowed from the best apps (catalogued on 60fps.design):
@@ -66,6 +66,12 @@ export function useMicro() {
       const card = t?.closest?.('.card-hit, .item-card');
       if (card) origin = { el: (card.closest('[data-flip-id]') as HTMLElement) ?? (card as HTMLElement), at: Date.now() };
     };
+    // Changing tabs sends out the same rings the app opens with.
+    const click = (e: Event) => {
+      const tab = (e.target as Element | null)?.closest?.('.navbar .tab, .navbar .add-dot');
+      if (tab) ripple(tab.querySelector('.tab-icon') ?? tab);
+    };
+    document.addEventListener('click', click, true);
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('keydown', down, true);
 
@@ -81,6 +87,7 @@ export function useMicro() {
     });
     mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['fill'], attributeOldValue: false });
     return () => {
+      document.removeEventListener('click', click, true);
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('keydown', down, true);
       mo.disconnect();

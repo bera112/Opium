@@ -1461,16 +1461,14 @@ header.top { background: var(--bg); box-shadow: none; border: 0; -webkit-backdro
 /* One outfit, laid flat as a whole look */
 .look { position: relative; width: 100%; aspect-ratio: 1; border-radius: 26px; overflow: hidden; background: var(--tile-2); background: linear-gradient(150deg, oklch(from var(--c1) var(--tile-l) calc(c * (var(--tile-c) + 0.14)) h), oklch(from var(--c2) var(--tile-l) calc(c * var(--tile-c)) h)); }
 .look.wide { aspect-ratio: 5 / 4; }
-.look-piece { position: absolute; border: 0; padding: 0; background: none; border-radius: 18px; animation: look-in 0.42s var(--ease, ease) backwards; }
+.look-piece { position: absolute; border: 0; padding: 0; background: none; border-radius: 18px; }
 .look-piece.on { box-shadow: inset 0 0 0 2px var(--brand); }
 .look .art.look-art { width: 100%; height: 100%; aspect-ratio: auto; background: none; border-radius: 0; overflow: visible; }
 .look .art.look-art img { padding: 5%; object-fit: contain; }
 .look .art.look-art.photo img { border-radius: 14px; padding: 0; object-fit: cover; }
 .look-piece:active .art { transform: scale(0.96); }
-.look-piece .art { transition: transform 0.2s var(--ease, ease); }
 .look-lock { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); }
 .look .tag-buy { background: var(--ink); color: var(--on-ink); }
-@keyframes look-in { from { opacity: 0; transform: translateY(12px) scale(0.92); } }
 
 /* Make: board, rail, two buttons */
 .mix { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 36px; align-items: center; }

@@ -64,7 +64,7 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen,
 
   return (
     <section className="today">
-      <OutfitBoard key={offset} items={items} onPiece={onOpen} onNext={logged ? undefined : another} />
+      <OutfitBoard stage cheer={logged} items={items} onPiece={onOpen} onNext={logged ? undefined : another} />
       <div className="look-foot">
         <span>
           <b>{title}</b>

@@ -5,6 +5,7 @@ import { price } from '../lib/money';
 import { notificationsAllowed, notificationsSupported, requestNotifications } from '../lib/notify';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { OrbStage } from './OrbStage';
 import { More } from './More';
 import { IS_ARTIFACT } from '../lib/platform';
 import { StoreSearch } from './StoreSearch';
@@ -66,6 +67,7 @@ export function LiveFinds(p: Props) {
     return (
       <div className="live">
         <div className="empty-state calm">
+          <OrbStage />
           <h2>Fresh from stores</h2>
           <p>{IS_ARTIFACT ? 'New pieces picked for your closet arrive here in the Hanger app. Ideas has the full shop for now.' : 'New pieces picked for your closet will arrive here once store search is connected.'}</p>
         </div>
@@ -145,6 +147,7 @@ export function LiveFinds(p: Props) {
         <SkeletonCards n={4} label="Searching the web" />
       ) : p.finds.length === 0 ? (
         <div className="empty-state small">
+          <OrbStage />
           <h2>No finds yet</h2>
           <p>Search above, or let Hanger look for pieces that suit you.</p>
           <button className="btn primary" onClick={p.onCheck} disabled={!p.available}>

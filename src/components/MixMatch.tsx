@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Category, Item, Style } from '../types';
 import { currentSeason, generateOutfits, outfitKey, scoreOutfit, sortBySlot } from '../lib/outfits';
 import { shareOutfit } from '../lib/share';
@@ -45,6 +45,8 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   const [locked, setLocked] = useState<Set<RowId>>(new Set());
   const [seed, setSeed] = useState(1);
   const [slot, setSlot] = useState<RowId | null>(null);
+  // The first look is picked before anything shows, so only one look makes an entrance.
+  const [ready, setReady] = useState(false);
 
   const chosen = (id: RowId) => {
     const row = rows.find((r) => r.id === id);
@@ -69,8 +71,9 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   const row = rows.find((r) => r.id === current);
 
   // Start on a good outfit.
-  useEffect(() => {
+  useLayoutEffect(() => {
     shuffle(true);
+    setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows.length]);
 
@@ -126,7 +129,9 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   return (
     <div className={`mix ${row ? 'open' : ''}`}>
       <OutfitBoard
-        items={items}
+        stage
+        cheer={saved}
+        items={ready ? items : []}
         owned={owned}
         active={row && chosen(row.id)?.category}
         locked={(c) => locked.has(rowOf(c))}

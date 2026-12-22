@@ -134,7 +134,7 @@ const [choosing, setChoosing] = useState(false);
       {!whole && !choosing && (
         <section className="day-look">
           {look.length > 0 ? (
-            <OutfitBoard key={selected} items={look} owned={p.owned} onPiece={p.onOpen} onNext={isIdea ? (step) => setIdea(Math.max(0, idea + step)) : undefined} />
+            <OutfitBoard stage cheer={!isIdea && !isPast} items={look} owned={p.owned} onPiece={p.onOpen} onNext={isIdea ? (step) => setIdea(Math.max(0, idea + step)) : undefined} />
           ) : (
             <p className="day-none">{isPast ? 'Nothing logged for this day.' : 'Add a few more clothes and ideas appear here.'}</p>
           )}

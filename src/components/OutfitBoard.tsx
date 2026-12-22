@@ -1,11 +1,14 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { Category, Item } from '../types';
+import { useAura } from '../lib/aura';
 import { boardLayout, wideLayout } from '../lib/board';
 import { useSwipe } from '../lib/gestures';
 import { price } from '../lib/money';
+import { BLOOM, gsap, reducedMotion, whenLaunched } from '../lib/motion';
 import { tint } from '../lib/tint';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { Orb } from './Orb';
 
 interface Props {
   items: Item[];
@@ -24,14 +27,20 @@ interface Props {
   owned?: Set<string>;
   /** Landscape: pieces side by side. */
   wide?: boolean;
+  /** The main look on a screen: lights the room and gets the full entrance. */
+  stage?: boolean;
+  /** Turning true makes the orb pop up, pleased: you wore it, or saved it. */
+  cheer?: boolean;
 }
 
 /** One outfit laid flat as a whole look, in a pool of its own colors. */
-export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, locked, owned, wide }: Props) {
+export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, locked, owned, wide, stage, cheer }: Props) {
   const boxes = (wide ? wideLayout : boardLayout)(new Set(items.map((i) => i.category)));
   const root = useRef<HTMLElement>(null);
   const held = useRef<HTMLElement | null>(null);
   const swipes = !!(onSwap || onNext);
+  useAura(stage ? items : null);
+  useEntrance(root, items, !!stage, !!cheer, items.filter((i) => locked?.(i.category)).map((i) => i.id).join());
 
   const swipe = (step: 1 | -1) => {
     const it = items.find((i) => i.id === held.current?.dataset.id);
@@ -75,10 +84,10 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, lo
       </Piece>
     );
   });
-  const cls = `look ${wide ? 'wide' : ''} ${active ? 'picking' : ''}`;
+  const cls = `look ${wide ? 'wide' : ''} ${stage ? 'staged' : ''} ${active ? 'picking' : ''}`;
   if (onLook)
     return (
-      <button type="button" className={cls} style={tint(items)} onClick={onLook} aria-label={`Open outfit: ${items.map((i) => i.name).join(', ')}`}>
+      <button ref={root as React.RefObject<HTMLButtonElement>} type="button" className={cls} style={tint(items)} onClick={onLook} aria-label={`Open outfit: ${items.map((i) => i.name).join(', ')}`}>
         {body}
       </button>
     );
@@ -90,6 +99,105 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, lo
       {...(swipes ? { 'data-noswipe': '', onTouchStart: (e: React.TouchEvent) => (held.current = (e.target as Element).closest<HTMLElement>('.look-piece')) } : {})}
     >
       {body}
+      {stage && (
+        <div className="look-fx" aria-hidden="true">
+          <i className="light-ring" />
+          <i className="light-ring" />
+          <span className="look-orb">
+            <Orb size={92} mood="happy" />
+          </span>
+        </div>
+      )}
     </div>
   );
+}
+
+/**
+ * The opening scene, replayed by clothes. New pieces bloom out of the middle behind a ring
+ * of light. When a whole look changes, the old one falls into the orb and the orb throws
+ * out the next. Swapping one piece only stirs that piece. Taps are never blocked, and a
+ * new change finishes the one before it.
+ */
+function useEntrance(root: React.RefObject<HTMLElement>, items: Item[], stage: boolean, cheer: boolean, locks: string) {
+  const known = useRef(new Map<string, HTMLElement>());
+  const running = useRef<gsap.core.Timeline | null>(null);
+  const ids = items.map((i) => i.id).join();
+  const was = useRef({ cheer, locks, ids });
+
+  const stop = () => {
+    running.current?.progress(1).kill();
+    running.current = null;
+    root.current?.querySelectorAll('.ghost').forEach((g) => g.remove());
+  };
+  const rings = (tl: gsap.core.Timeline, at: number, spot?: HTMLElement | null) => {
+    const els = root.current?.querySelectorAll<HTMLElement>('.light-ring');
+    if (!els?.length) return;
+    const [left, top] = spot ? [`${spot.offsetLeft + spot.offsetWidth / 2}px`, `${spot.offsetTop + spot.offsetHeight / 2}px`] : ['50%', '50%'];
+    gsap.set(els, { left, top });
+    tl.fromTo(els, { scale: 0.4, opacity: 0.8 }, { scale: spot ? 1.5 : 3, opacity: 0, duration: spot ? 0.7 : 1.1, stagger: 0.16, ease: 'power2.out' }, at);
+  };
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    stop();
+    const before = known.current;
+    const now = new Map(Array.from(el.querySelectorAll<HTMLElement>(':scope > .look-piece')).map((p) => [p.dataset.id!, p]));
+    known.current = now;
+    if (reducedMotion()) return;
+    // Pieces still waiting in the dark (the look changed before the opening ended) count as new.
+    const fresh = [...now].filter(([id, p]) => !before.has(id) || p.querySelector<HTMLElement>('.look-art')?.style.opacity === '0').map(([, p]) => p);
+    const gone = [...before].filter(([id]) => !now.has(id)).map(([, p]) => p);
+    if (!fresh.length && !gone.length) return;
+    const r = el.getBoundingClientRect();
+    if (!stage && (r.top > innerHeight || r.bottom < 0)) return;
+    const whole = !before.size || fresh.length > 1;
+    const arts = fresh.map((p) => p.querySelector<HTMLElement>('.look-art')!).filter(Boolean);
+    const pull = (p: HTMLElement, k: number) => ({ x: (el.clientWidth / 2 - p.offsetLeft - p.offsetWidth / 2) * k, y: (el.clientHeight / 2 - p.offsetTop - p.offsetHeight / 2) * k });
+
+    gsap.set(arts, { opacity: 0 });
+    const off = whenLaunched(() => {
+      const tl = gsap.timeline();
+      running.current = tl;
+      const fx = el.querySelector('.look-fx');
+      gone.forEach((old) => {
+        const g = old.cloneNode(true) as HTMLElement;
+        g.classList.add('ghost');
+        g.removeAttribute('data-id');
+        (fx ?? el).appendChild(g);
+        tl.to(g, { ...(whole ? pull(g, 1) : {}), scale: 0.15, opacity: 0, filter: 'blur(10px)', duration: 0.34, ease: 'power2.in', onComplete: () => g.remove() }, 0);
+      });
+      const orb = whole && gone.length ? el.querySelector('.look-orb') : null;
+      if (orb)
+        tl.fromTo(orb, { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(2)' }, 0.12)
+          .to(orb, { scale: 1.5, opacity: 0, duration: 0.3, ease: 'power2.in' }, 0.44);
+      const start = orb ? 0.42 : gone.length ? 0.12 : 0.04;
+      arts.forEach((a, n) => {
+        const o = whole ? pull(fresh[n], 0.8) : { x: 0, y: 0 };
+        tl.fromTo(a, { ...BLOOM.from, ...o, ...(stage ? {} : { filter: 'none' }) }, { ...BLOOM.to, x: 0, y: 0 }, start + n * 0.055);
+      });
+      if (stage) rings(tl, start, whole ? null : fresh[0]);
+    });
+    return off;
+  }, [ids, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useLayoutEffect(() => {
+    const old = was.current;
+    was.current = { cheer, locks, ids };
+    const el = root.current;
+    if (!el || !stage || reducedMotion()) return;
+    // Landing on a look that was already worn or saved is not news.
+    if (cheer && !old.cheer && ids === old.ids) {
+      const orb = el.querySelector('.look-orb');
+      const tl = gsap.timeline();
+      tl.fromTo(orb, { scale: 0.2, opacity: 0, y: 0 }, { scale: 1.25, opacity: 1, duration: 0.45, ease: 'back.out(2.2)' }, 0).to(orb, { y: -70, scale: 0.6, opacity: 0, duration: 0.45, ease: 'power2.in', clearProps: 'transform' }, 0.95);
+      rings(tl, 0.1);
+      tl.fromTo(el.querySelectorAll(':scope > .look-piece .look-art'), { scale: 1 }, { scale: 0.9, duration: 0.22, yoyo: true, repeat: 1, ease: 'power2.out', stagger: 0.03, clearProps: 'transform' }, 0);
+      return;
+    }
+    const added = locks.split(',').find((id) => id && !old.locks.split(',').includes(id));
+    if (added && locks !== old.locks) rings(gsap.timeline(), 0, known.current.get(added));
+  }, [cheer, locks, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useLayoutEffect(() => stop, []); // eslint-disable-line react-hooks/exhaustive-deps
 }

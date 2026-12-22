@@ -1,4 +1,3 @@
-import { SkeletonCards } from './Skeleton';
 import { useState } from 'react';
 import type { FindsSettings, Item } from '../types';
 import { searchStores, NotConfigured } from '../lib/ai';
@@ -8,6 +7,7 @@ import { IS_ARTIFACT } from '../lib/platform';
 import { FilePick } from './FilePick';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { OrbStage } from './OrbStage';
 import { shopClicked, shopLink } from '../lib/buy';
 
 interface Props {
@@ -164,11 +164,10 @@ export function StoreSearch(p: Props) {
 
       {busy && (
         <div className="search-busy" role="status">
-          <span className="spinner" aria-hidden="true" />
+          <OrbStage size={104} mood="thinking" />
           {photo ? 'Looking at your photo and searching stores… this can take up to a minute.' : 'Searching stores… this can take up to a minute.'}
         </div>
       )}
-      {busy && <SkeletonCards n={4} label="Searching stores" />}
       {error && <p className="error">{error}</p>}
       {results && !results.length && <p className="muted">Nothing found. Try other words or a clearer photo.</p>}
       {results && results.length > 0 && (

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import './stage.css';
+import './scene.css';
 import { followTextSize, interceptExternalLinks } from './lib/native';
 
 interceptExternalLinks();

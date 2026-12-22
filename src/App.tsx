@@ -4,7 +4,8 @@ import { Launch } from './components/Launch';
 import { useAiBusy } from './lib/aiBusy';
 import { useGlide } from './lib/glide';
 import { useMicro } from './lib/micro';
-import { celebrate } from './lib/motion';
+import { celebrate, markLaunched } from './lib/motion';
+import { Aura } from './components/Aura';
 import { NavBar, type Shortcut } from './components/NavBar';
 import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
@@ -418,6 +419,10 @@ export default function App() {
                 : undefined;
   const aiBusy = useAiBusy();
   const [launching, setLaunching] = useState(true);
+  // After the opening has fully left, so its clean-up doesn't take the next entrance with it.
+  useEffect(() => {
+    if (!launching) markLaunched();
+  }, [launching]);
   useGlide();
   useMicro();
   useEffect(() => {
@@ -428,6 +433,8 @@ export default function App() {
   }, []);
 
   return (
+    <>
+    <Aura />
     <div className="app">
       <header className={`top on-${tab}`}>
         <div className="brand">
@@ -481,7 +488,8 @@ export default function App() {
             onToggleWish={toggleWish}
             onAction={runAction}
             today={
-              <TodayCard
+              // Waits for the welcome screen to close, so your first look makes its entrance in front of you.
+              welcome ? undefined : <TodayCard
                 planned={(state.plans?.[today] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
                 logged={loggedToday}
                 onUndo={
@@ -905,7 +913,7 @@ export default function App() {
         </Modal>
       )}
 
-      {welcome && !launching && (
+      {welcome && (
         <Modal onClose={() => (setWelcome(false), dispatch({ type: 'prefs', prefs: { welcomed: true } }))}>
           <Welcome
             onDone={(start) => {
@@ -953,5 +961,6 @@ export default function App() {
       )}
       {launching && <Launch onDone={() => setLaunching(false)} />}
     </div>
+    </>
   );
 }

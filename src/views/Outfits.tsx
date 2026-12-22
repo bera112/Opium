@@ -4,6 +4,7 @@ import { SEASONS, STYLES } from '../types';
 import { currentSeason, generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
+import { OrbStage } from '../components/OrbStage';
 import { Icon } from '../components/Icon';
 import { Words, usePages, type Word } from '../components/Words';
 import { MixMatch } from '../components/MixMatch';
@@ -85,6 +86,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
       )}
       {!canDress && (view === 'mix' || view === 'ideas') ? (
         <div className="empty-state next-step">
+          <OrbStage />
           <h2>Outfits start with three pieces</h2>
           <p>Add a top, a bottom and a pair of shoes, or a dress and shoes. Each takes about 10 seconds.</p>
           <p className="muted tiny">
@@ -154,6 +156,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
 
       {outfits.length === 0 ? (
         <div className="empty-state">
+          <OrbStage />
           <h2>No outfits match</h2>
           <p>
             {wardrobe.length < 3

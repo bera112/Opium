@@ -1,3 +1,4 @@
+import { useAura } from '../lib/aura';
 import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import type { BodyProfile, Category, Item } from '../types';
 import { CATEGORY_LABEL } from '../types';
@@ -163,6 +164,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     }
   }
 
+  useAura(items);
   const wash = washOf(items, document.documentElement.dataset.theme === 'light');
   const washFor = (b: (typeof BOARDS)[number]) => (b.bg ? ([b.bg, b.bg] as const) : wash);
   const paint = (b: (typeof BOARDS)[number]) => (b.bg ? b.bg : `linear-gradient(150deg, ${wash[0]}, ${wash[1]})`);

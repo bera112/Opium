@@ -11,7 +11,7 @@ import { FilePick } from '../components/FilePick';
 import { tint } from '../lib/tint';
 import { OutfitBoard } from '../components/OutfitBoard';
 import { Icon } from '../components/Icon';
-import { Orb } from '../components/Orb';
+import { OrbStage } from '../components/OrbStage';
 import { setAiBusy } from '../lib/aiBusy';
 import { gsap, useGSAP, reducedMotion } from '../lib/motion';
 import { ChatDrawer } from '../components/ChatDrawer';
@@ -275,7 +275,7 @@ export function Ask(p: Props) {
         <section className="ask-home">
           {/* Steps aside (in CSS) whenever there's a look to show, so this screen is never empty. */}
           <div className="ask-orb">
-            <Orb size={88} mood="hello" alive />
+            <OrbStage size={120} />
           </div>
           {asking ? (
           <div className="ask-examples">
@@ -437,10 +437,10 @@ export function Ask(p: Props) {
           </div>
         )}
         {busy && !live && (
-          <p className="bubble them thinking" aria-label="Thinking">
-            <Orb size={44} mood="thinking" alive />
+          <div className="thinking-scene" role="status" aria-label="Thinking">
+            <OrbStage size={104} mood="thinking" />
             <ThinkingWords />
-          </p>
+          </div>
         )}
         <div ref={end} className="ask-end" />
       </div>

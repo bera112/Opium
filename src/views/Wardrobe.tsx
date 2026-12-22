@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGridAura } from '../lib/aura';
 import { useFlipGrid } from '../lib/motion';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
@@ -8,6 +9,7 @@ import { FilePick } from '../components/FilePick';
 import { SEASONS, type Season } from '../types';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
+import { OrbStage } from '../components/OrbStage';
 import { Words, usePages, type Word } from '../components/Words';
 import type { CloudStatus } from '../lib/cloud';
 import { WardrobeStats } from '../components/WardrobeStats';
@@ -102,6 +104,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
   const filtering = season !== 'all' || sort !== 'recent' || color !== 'all';
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, shown.map((i) => i.id).join(','));
+  useGridAura(grid, shown.map((i) => i.id).join(','));
   type Show = Category | 'all' | 'away';
   const words: Word<Show>[] = [
     { id: 'all', label: 'All' },
@@ -119,6 +122,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
   if (!wardrobe.length) {
     return (
       <div className="empty-state">
+        <OrbStage />
         <h2>No clothes yet</h2>
         <p>Add what you own. A photo is enough.</p>
         <div className="actions center">

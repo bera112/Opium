@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { shareOutfit } from '../lib/share';
 import { OutfitCard } from './OutfitCard';
+import { OrbStage } from './OrbStage';
 import { More } from './More';
 
 interface Props {
@@ -23,6 +24,7 @@ export function SavedLooks({ outfits, owned, resolve, onTryOn, onWear, onRemove,
   if (!outfits.length)
     return (
       <div className="empty-state small">
+        <OrbStage />
         <h2>No saved looks yet</h2>
         <p>Tap Save on any outfit you like and it appears here.</p>
         <button className="btn primary" onClick={onGoMix}>
