@@ -189,8 +189,10 @@ function useEntrance(root: React.RefObject<HTMLElement>, items: Item[], stage: b
     if (!el || !stage || reducedMotion()) return;
     // Landing on a look that was already worn or saved is not news.
     if (cheer && !old.cheer && ids === old.ids) {
+      stop();
       const orb = el.querySelector('.look-orb');
       const tl = gsap.timeline();
+      running.current = tl;
       tl.fromTo(orb, { scale: 0.2, opacity: 0, y: 0 }, { scale: 1.25, opacity: 1, duration: 0.45, ease: 'back.out(2.2)' }, 0).to(orb, { y: -70, scale: 0.6, opacity: 0, duration: 0.45, ease: 'power2.in', clearProps: 'transform' }, 0.95);
       rings(tl, 0.1);
       tl.fromTo(el.querySelectorAll(':scope > .look-piece .look-art'), { scale: 1 }, { scale: 0.9, duration: 0.22, yoyo: true, repeat: 1, ease: 'power2.out', stagger: 0.03, clearProps: 'transform' }, 0);

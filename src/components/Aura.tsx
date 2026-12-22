@@ -7,6 +7,9 @@ export function Aura() {
   const [pair, setPair] = useState({ on: 0, a: light, b: light });
   const last = useRef(light);
   useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--light-1', light[0]);
+    root.setProperty('--light-2', light[1]);
     if (last.current === light) return;
     last.current = light;
     setPair((p) => (p.on ? { on: 0, a: light, b: p.b } : { on: 1, a: p.a, b: light }));

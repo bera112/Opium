@@ -246,7 +246,8 @@ export default function App() {
     setModal({ kind: 'detail', id: item.id });
   };
   const saveOutfit = (items: Item[], score: number, reasons: string[], occasion: Style | 'any' = 'any') => {
-    celebrate(document.activeElement);
+    // On a main look the orb does the celebrating.
+    if (!document.querySelector('main .look.staged')) celebrate(document.activeElement);
     dispatch({ type: 'saveOutfit', outfit: { id: uid('fit'), itemIds: items.map((i) => i.id), score, reasons, occasion, savedAt: Date.now(), worn: 0 } });
     flash('Outfit saved', undefined, {
       label: 'See saved',
