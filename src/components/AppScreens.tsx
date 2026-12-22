@@ -43,7 +43,7 @@ export function ConsentDialog({ onChoose, provider }: { onChoose: (ok: boolean) 
         </li>
       </ul>
       <p className="muted tiny">
-        Everything else stays on your device. You can turn this off any time in Settings.{' '}
+        You can turn this off any time in Settings.{' '}
         <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
           Privacy policy
         </a>

@@ -34,14 +34,16 @@ export function photoKeys(saved: State): string[] {
   return [...new Set(all.filter((v): v is string => !!v?.startsWith('photo:')).map((v) => v.slice(6)))];
 }
 
+/** A photo the copy doesn't have (too big, or not sent yet) stays as it is on this device. */
 export function refill(cur: State, saved: State, photos: Map<string, string>): State {
-  const fill = (i: Item): Item => (i.image?.startsWith('photo:') ? { ...i, image: photos.get(i.image.slice(6)) } : i);
+  const here = new Map([...cur.wardrobe, ...cur.wishlist].map((i) => [i.id, i.image]));
+  const fill = (i: Item): Item => (i.image?.startsWith('photo:') ? { ...i, image: photos.get(i.image.slice(6)) ?? here.get(i.id) } : i);
   return {
     ...cur,
     ...saved,
     wardrobe: (saved.wardrobe ?? []).map(fill),
     wishlist: (saved.wishlist ?? []).map(fill),
-    body: { ...cur.body, ...saved.body, photo: saved.body?.photo?.startsWith('photo:') ? photos.get(saved.body.photo.slice(6)) : saved.body?.photo },
+    body: { ...cur.body, ...saved.body, photo: photos.get('photo-body') ?? cur.body.photo },
     findsSettings: { ...cur.findsSettings, ...saved.findsSettings },
   };
 }

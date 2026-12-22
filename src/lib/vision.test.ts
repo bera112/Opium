@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { rankShapes } from './vision';
 import { mainPieces } from './cutout';
+import { refill, strip } from './split';
+import { EMPTY } from './store';
+import { STARTER_WARDROBE } from './data';
 import { cleanCode, newCode, showCode } from './remote';
 
 describe('photo recognition', () => {
@@ -30,5 +33,17 @@ describe('backup codes', () => {
     expect(c).toHaveLength(20);
     expect(cleanCode(showCode(c).toLowerCase().replace(/0/g, 'o').replace(/1/g, 'l'))).toBe(c);
     expect(cleanCode('too short')).toBeUndefined();
+  });
+});
+
+describe('saved copies', () => {
+  it('put photos back, and never lose one the copy could not hold', () => {
+    const [a, b] = STARTER_WARDROBE;
+    const big = 'data:image/png;base64,' + 'A'.repeat(300_000);
+    const state = { ...EMPTY, wardrobe: [{ ...a, image: 'data:image/png;base64,AA' }, { ...b, image: big }] };
+    const { json, photos } = strip(state);
+    expect(photos.size).toBe(1);
+    const back = refill(state, JSON.parse(json), photos);
+    expect(back.wardrobe.map((i) => i.image)).toEqual(state.wardrobe.map((i) => i.image));
   });
 });

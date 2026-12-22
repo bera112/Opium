@@ -281,7 +281,7 @@ export function Ask(p: Props) {
             <ul className="ask-suggest">
               {starters.map((q) => (
                 <li key={q}>
-                  <button onPointerDown={(e) => e.preventDefault()} onClick={() => send(q)}>
+                  <button onPointerDown={(e) => e.preventDefault()} onClick={() => (input.current?.blur(), send(q))}>
                     <span>{q}</span>
                     <Icon name="arrowRight" size={18} />
                   </button>

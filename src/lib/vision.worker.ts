@@ -1,15 +1,21 @@
 /// <reference lib="webworker" />
 import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
-import cutoutUrl from '../ml/cutout.onnx?url';
-import garmentUrl from '../ml/garment.onnx?url';
+import cutoutUrl from '../ml/cutout.wasm?url';
+import garmentUrl from '../ml/garment.wasm?url';
 
 /** Runs the two small photo models off the main thread, so the app never freezes. */
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = { wasm: new URL(wasmUrl, self.location.href).href };
 
-const load = async (u: string) => ort.InferenceSession.create(new Uint8Array(await (await fetch(new URL(u, self.location.href))).arrayBuffer()), { executionProviders: ['wasm'] });
+/** The models travel inside empty WebAssembly modules, see src/ml/README.md. */
+async function load(u: string) {
+  const res = await fetch(new URL(u, self.location.href));
+  if (!res.ok) throw new Error(`model ${res.status}`);
+  const [model] = WebAssembly.Module.customSections(await WebAssembly.compile(await res.arrayBuffer()), 'model');
+  return ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'] });
+}
 let cutout: Promise<ort.InferenceSession> | undefined;
 let garment: Promise<ort.InferenceSession> | undefined;
 

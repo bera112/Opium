@@ -1719,7 +1719,7 @@ header.top .top-search { margin-left: auto; margin-right: -6px; }
   .ask .look.wide { height: clamp(136px, calc(100dvh - 527px), 180px); }
   .mix .look { height: clamp(170px, calc(100dvh - 450px), 260px); }
 }
-@media (max-width: 820px) and (max-height: 600px) { .ask-examples { display: none; } }
+@media (max-width: 820px) and (max-height: 600px) { .ask-home:has(.ask-examples) .ask-orb { display: none; } }
 
 /* The + menu opens above everything on the page, the message box included */
 header.top:has(.grow-menu, .hold-menu) { z-index: 30; }
@@ -1779,3 +1779,5 @@ html:has(.backdrop) .logo-mark { opacity: 0; }
 }
 .item-grid:has(> .bare) { row-gap: 14px; }
 @media (max-width: 820px) { .item-grid:has(> .bare) { gap: 10px; } }
+.ask.is-empty .ask-home { padding-bottom: 18px; }
+@media (min-width: 821px) and (max-height: 720px) { .ask.is-empty .look.wide { height: 160px; } }

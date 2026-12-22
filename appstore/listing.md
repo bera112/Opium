@@ -81,12 +81,12 @@ App Store Connect → App Privacy → Get Started. Answer **Yes, we collect data
 
 | Data type | Collected | Linked to the user | Used for tracking | Purpose |
 |---|---|---|---|---|
-| User Content → Photos or Videos | Yes (only when AI features are on: photo reading, AI try-on) | No | No | App Functionality |
-| User Content → Other User Content | Yes (clothing list and stylist questions, when AI features are on) | No | No | App Functionality |
+| User Content → Photos or Videos | Yes (only when AI features or online backup are on) | No | No | App Functionality |
+| User Content → Other User Content | Yes (clothing list, outfits and stylist questions, when AI features or online backup are on) | No | No | App Functionality |
 
 Everything else: **not collected** (no contact info, identifiers, location, usage data, diagnostics, purchases). This matches `ios/App/App/PrivacyInfo.xcprivacy` and `public/privacy.html`.
 
-If you ship without the AI server (no `VITE_API_BASE`), you can instead answer **No, we do not collect data**.
+If you ship without the AI server (no `VITE_API_BASE`) and without online backup (no `VITE_SUPABASE_URL`), you can instead answer **No, we do not collect data**.
 
 ## Age rating
 

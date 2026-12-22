@@ -70,6 +70,7 @@ export function startBackup() {
 /** Opens the closet behind a code on this device. False when there is no such backup. */
 export async function openBackup(code: string): Promise<boolean> {
   if (!(await rpc<Loaded>('backup_load', { code }))) return false;
+  adopting = true;
   write(UNSAVED);
   write(CODE, code);
   announce();
@@ -95,24 +96,52 @@ export function useBackupCode(): string | undefined {
   return code;
 }
 
+/** Set right after opening someone's code: the online copy must win over whatever is here. */
+let adopting = false;
+
 export function useRemoteSync(state: State, dispatch: Dispatch<Action>): CloudStatus {
   const code = useBackupCode();
   const [status, setStatus] = useState<CloudStatus>(code ? 'loading' : 'off');
   /** The code whose copy has been read, so nothing is written over an unread backup. */
   const [ready, setReady] = useState<string>();
+  /** Goes up to try again after a failure. */
+  const [attempt, setAttempt] = useState(0);
+  const fails = useRef(0);
   const last = useRef('');
-  const offline = useRef('');
+  /** What this device had when it couldn't reach the backup, to notice edits made since. */
+  const offline = useRef<string>();
   const sent = useRef(new Map<string, number>());
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef(state);
   latest.current = state;
 
+  const failed = () => {
+    fails.current++;
+    setStatus('error');
+  };
+
+  // After a failure, try again when the connection returns, or after 1, 2, 4… up to 30 minutes.
   useEffect(() => {
+    if (!code || status !== 'error') return;
+    const again = () => setAttempt((n) => n + 1);
+    const t = window.setTimeout(again, Math.min(30, 2 ** (fails.current - 1)) * 60_000);
+    window.addEventListener('online', again);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('online', again);
+    };
+  }, [status, code, attempt]);
+
+  useEffect(() => {
+    if (!code) {
+      setReady(undefined);
+      return setStatus('off');
+    }
+    if (ready === code) return;
     last.current = '';
     sent.current = new Map();
-    setReady(undefined);
-    if (!code) return setStatus('off');
     let live = true;
+    const before = strip(latest.current).json;
     setStatus('loading');
     (async () => {
       try {
@@ -130,36 +159,48 @@ export function useRemoteSync(state: State, dispatch: Dispatch<Action>): CloudSt
               }),
             );
           if (!live) return;
-          const restored = refill(latest.current, found.state, photos);
-          photos.forEach((v, k) => sent.current.set(k, v.length));
-          last.current = strip(restored).json;
-          dispatch({ type: 'replace', state: restored });
+          if (!adopting && strip(latest.current).json !== before) {
+            // Edited while the copy was loading: keep the edit and send it.
+            write(UNSAVED, '1');
+          } else {
+            const restored = refill(latest.current, found.state, photos);
+            photos.forEach((v, k) => sent.current.set(k, v.length));
+            last.current = strip(restored).json;
+            dispatch({ type: 'replace', state: restored });
+          }
         }
         if (!live) return;
+        adopting = false;
+        offline.current = undefined;
+        fails.current = 0;
         setReady(code);
         setStatus('synced');
       } catch {
         // Offline: keep working from this device's copy and never overwrite the backup.
-        if (live) setStatus('error');
+        if (!live) return;
+        offline.current ??= before;
+        if (!adopting && strip(latest.current).json !== offline.current) write(UNSAVED, '1');
+        failed();
       }
     })();
     return () => {
       live = false;
     };
-  }, [code, dispatch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, dispatch, attempt]);
 
   useEffect(() => {
     if (!code) return;
     const { json, photos } = strip(state);
     if (ready !== code) {
-      // Still opening, or offline. An edit made offline is kept and sent next time.
-      if (status === 'error') {
-        if (!offline.current) offline.current = json;
-        else if (offline.current !== json) write(UNSAVED, '1');
-      }
+      // An edit made while offline is kept and sent next time.
+      if (!adopting && offline.current !== undefined && offline.current !== json) write(UNSAVED, '1');
       return;
     }
-    if (json === last.current && [...photos].every(([k, v]) => sent.current.get(k) === v.length)) return;
+    if (json === last.current && [...photos].every(([k, v]) => sent.current.get(k) === v.length)) {
+      write(UNSAVED);
+      return;
+    }
     write(UNSAVED, '1');
     const t = window.setTimeout(() => {
       setStatus('saving');
@@ -167,19 +208,28 @@ export function useRemoteSync(state: State, dispatch: Dispatch<Action>): CloudSt
         .then(async () => {
           if (backupCode() !== code) return;
           await rpc('backup_save', { code, new_state: JSON.parse(json), photo_ids: [...photos.keys()] });
+          let missed = false;
           for (const [id, photo] of photos)
             if (sent.current.get(id) !== photo.length) {
-              await rpc('backup_photo', { code, photo_id: id, photo });
-              sent.current.set(id, photo.length);
+              // One photo that won't go up doesn't hold back the rest.
+              try {
+                await rpc('backup_photo', { code, photo_id: id, photo });
+                sent.current.set(id, photo.length);
+              } catch {
+                missed = true;
+              }
             }
+          if (missed) return failed();
           last.current = json;
+          fails.current = 0;
           if (strip(latest.current).json === json) write(UNSAVED);
           setStatus('synced');
         })
-        .catch(() => setStatus('error'));
+        .catch(failed);
     }, 1500);
     return () => window.clearTimeout(t);
-  }, [state, code, ready, status]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, code, ready, attempt]);
 
   return status;
 }
