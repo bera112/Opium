@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { claude, direct } from './claude.js';
+import { askGoogle, usesGoogle } from './google.js';
 
 /**
  * The assistant: Hanger's main screen. The app sends everything it knows (closet, wear log,
@@ -48,11 +49,13 @@ const RULES = `You are Hanger, a personal AI stylist that lives in someone's clo
 const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 
 export async function runChat(req: ChatRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<ChatAnswer> {
-  const c = claude(apiKey);
-  const { effort, ...extra } = direct(c, 'low');
   const msgs = (req.messages ?? []).filter((m) => m.content?.trim()).slice(-12);
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('Send a question.');
   const photo = req.photo ? DATA_URL.exec(req.photo) : null;
+  const system = `${RULES}\n\nTheir data:\n${JSON.stringify(req.context ?? {})}`;
+  if (usesGoogle()) return askGoogle(Answer, system, msgs.map((m, n) => ({ ...m, images: n === msgs.length - 1 && photo ? [req.photo!] : undefined })));
+  const c = claude(apiKey);
+  const { effort, ...extra } = direct(c, 'low');
   const messages: Anthropic.Beta.BetaMessageParam[] = msgs.map((m, n) =>
     n === msgs.length - 1 && photo
       ? {
@@ -70,7 +73,7 @@ export async function runChat(req: ChatRequest, apiKey = process.env.ANTHROPIC_A
     ...extra,
     output_config: { ...(effort ? { effort } : {}), format: zodOutputFormat(Answer) },
     // The closet rarely changes between turns, so cache it.
-    system: [{ type: 'text', text: `${RULES}\n\nTheir data:\n${JSON.stringify(req.context ?? {})}`, cache_control: { type: 'ephemeral' } }],
+    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
     messages,
   });
   if (res.stop_reason === 'refusal') throw new Error('I can’t help with that one.');

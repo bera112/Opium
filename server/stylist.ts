@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { claude, direct } from './claude.js';
+import { askGoogle, usesGoogle } from './google.js';
 
 /** Compact item description the client sends (no photos, to keep requests small). */
 export interface StylistItem {
@@ -60,9 +61,6 @@ const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 export { AiNotConfigured as StylistNotConfigured } from './claude.js';
 
 export async function runStylist(req: StylistRequest, apiKey = process.env.ANTHROPIC_API_KEY): Promise<StyleProfileResult> {
-  const c = claude(apiKey);
-  const { effort, ...extra } = direct(c, 'medium');
-
   const images: Anthropic.Beta.BetaImageBlockParam[] = [];
   for (const url of (req.inspiration ?? []).slice(0, 4)) {
     const m = DATA_URL.exec(url);
@@ -84,6 +82,24 @@ export async function runStylist(req: StylistRequest, apiKey = process.env.ANTHR
     .filter(Boolean)
     .join('\n\n');
 
+  const out = usesGoogle()
+    ? await askGoogle(StyleProfile, SYSTEM, [{ role: 'user', content: text, images: (req.inspiration ?? []).slice(0, 4).filter((u) => DATA_URL.test(u)) }])
+    : await fromClaude(text, images, apiKey);
+
+  // Never trust ids blindly: keep only ids that exist in the data we sent.
+  const catalogIds = new Set(req.catalog.map((i) => i.id));
+  const known = new Set([...catalogIds, ...req.wardrobe.map((i) => i.id)]);
+  return {
+    ...out,
+    palette: out.palette.filter((p) => /^#[0-9a-f]{6}$/i.test(p.hex)).slice(0, 6),
+    recommendations: out.recommendations.filter((r) => catalogIds.has(r.itemId)),
+    outfits: out.outfits.map((o) => ({ ...o, itemIds: o.itemIds.filter((id) => known.has(id)) })).filter((o) => o.itemIds.length >= 2),
+  };
+}
+
+async function fromClaude(text: string, images: Anthropic.Beta.BetaImageBlockParam[], apiKey?: string): Promise<StyleProfileResult> {
+  const c = claude(apiKey);
+  const { effort, ...extra } = direct(c, 'medium');
   const response = await c.client.beta.messages.parse({
     model: c.model,
     max_tokens: 16000,
@@ -96,14 +112,5 @@ export async function runStylist(req: StylistRequest, apiKey = process.env.ANTHR
   if (response.stop_reason === 'refusal') throw new Error('The stylist declined this request.');
   const out = response.parsed_output;
   if (!out) throw new Error(`The stylist returned no usable result (stop reason: ${response.stop_reason}).`);
-
-  // Never trust ids blindly: keep only ids that exist in the data we sent.
-  const catalogIds = new Set(req.catalog.map((i) => i.id));
-  const known = new Set([...catalogIds, ...req.wardrobe.map((i) => i.id)]);
-  return {
-    ...out,
-    palette: out.palette.filter((p) => /^#[0-9a-f]{6}$/i.test(p.hex)).slice(0, 6),
-    recommendations: out.recommendations.filter((r) => catalogIds.has(r.itemId)),
-    outfits: out.outfits.map((o) => ({ ...o, itemIds: o.itemIds.filter((id) => known.has(id)) })).filter((o) => o.itemIds.length >= 2),
-  };
+  return out;
 }

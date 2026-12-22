@@ -45,7 +45,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   const [pick, setPick] = useState<Record<RowId, string>>(() => ({}) as Record<RowId, string>);
   const [locked, setLocked] = useState<Set<RowId>>(new Set());
   const [seed, setSeed] = useState(1);
-  const [slot, setSlot] = useState<RowId>('top');
+  const [slot, setSlot] = useState<RowId | null>(null);
   const rail = useRef<HTMLDivElement>(null);
 
   const chosen = (id: RowId) => {
@@ -66,8 +66,9 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   const { score, reasons } = useMemo(() => scoreOutfit(items, currentSeason()), [items.map((i) => i.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A dress needs no bottom, so that rail steps aside.
-  const current: RowId = dress && slot === 'bottom' ? 'top' : slot;
-  const row = rows.find((r) => r.id === current) ?? rows[0];
+  const current = dress && slot === 'bottom' ? 'top' : slot;
+  // The board comes first; the swap tray opens when you tap a piece.
+  const row = rows.find((r) => r.id === current);
   const currentKey = row ? (chosen(row.id)?.id ?? NONE) : NONE;
 
   // Keep the piece you're wearing in the middle of the rail.
@@ -111,14 +112,16 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   };
   const rowOf = (c: Category) => ROWS.find((r) => r.match({ category: c } as Item))!.id;
   const saved = savedKeys.has(outfitKey(items));
-  if (!row) return null;
-  const isLocked = locked.has(row.id);
+  if (!rows.length) return null;
+  const isLocked = !!row && locked.has(row.id);
 
   return (
-    <div className="mix">
-      <OutfitBoard items={items} owned={owned} active={chosen(row.id)?.category} locked={(c) => locked.has(rowOf(c))} onPiece={(i) => setSlot(rowOf(i.category))} />
+    <div className={`mix ${row ? 'open' : ''}`}>
+      <OutfitBoard items={items} owned={owned} active={row && chosen(row.id)?.category} locked={(c) => locked.has(rowOf(c))} onPiece={(i) => setSlot(rowOf(i.category) === current ? null : rowOf(i.category))} />
 
       <div className="mix-side">
+        {row && (
+          <>
         <div className="mix-slots">
           <div className="chips scroll-chips" role="group" aria-label="Piece to change">
             {rows.map((r) => (
@@ -153,10 +156,13 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
           })}
         </div>
 
+          </>
+        )}
+
         <p className="mix-verdict" role="status">
           {complete ? (
             <>
-              <b>{scoreLabel(score)} match</b> {reasons[0]}
+              <b>{scoreLabel(score)} match</b> {row ? reasons[0] : 'Tap a piece to change it.'}
             </>
           ) : (
             'Pick a top, bottom and shoes'
@@ -173,6 +179,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
           <More
             label="More for this outfit"
             items={[
+              { label: row ? 'Done swapping' : 'Swap or add a piece', icon: 'layers', run: () => setSlot(row ? null : (rows.find((r) => r.optional && !chosen(r.id))?.id ?? 'top')) },
               { label: 'Style it', icon: 'person', run: () => onTryOn(items), disabled: !complete },
               { label: 'Save as image', icon: 'share', run: () => shareOutfit(items, score), disabled: !complete },
               ...(onIdeas ? [{ label: 'See ready-made ideas', icon: 'sparkle' as const, run: onIdeas }] : []),

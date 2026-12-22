@@ -31,24 +31,17 @@ interface Props {
 
 export type OutfitsView = 'mix' | 'ideas' | 'saved' | 'planner' | 'pack';
 
-const SUBS: Record<OutfitsView, string> = {
-  mix: '',
-  ideas: 'Made from your clothes.',
-  saved: '',
-  planner: '',
-  pack: 'The fewest pieces for every day of your trip.',
-};
-
-
 export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn, planner, saved, pack, savedCount, view, setView, onAdd }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
   const [seed, setSeed] = useState(1);
+  const [tune, setTune] = useState(false);
+  const tuned = occasion !== 'any' || mixWishlist || lock.length > 0;
 
   const extra = useMemo(() => wishlist.filter((w) => !owned.has(w.id)), [wishlist, owned]);
   const pool = useMemo(() => (mixWishlist ? [...wardrobe, ...extra] : wardrobe), [wardrobe, extra, mixWishlist]);
-  const outfits = useMemo(() => generateOutfits(pool, { occasion, season, lock, seed, limit: 12 }), [pool, occasion, season, lock, seed]);
+  const outfits = useMemo(() => generateOutfits(pool, { occasion, season, lock, seed, limit: 6 }), [pool, occasion, season, lock, seed]);
 
   const toggleLock = (item: Item) => {
     if (lock.some((l) => l.id === item.id)) setLock(lock.filter((l) => l.id !== item.id));
@@ -83,9 +76,15 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
           <button className="inline-link" onClick={() => setView('mix')}>
             <Icon name="arrowLeft" size={16} /> Make your own
           </button>
-          <button className="btn primary small" onClick={() => setSeed((s) => s + 1)}>
-            <Icon name="shuffle" size={15} /> Shuffle
-          </button>
+          <span className="actions">
+            <button className={`icon-btn filter-btn ${tuned ? 'active' : ''}`} aria-expanded={tune} aria-label={tuned ? 'Occasion and pieces, on' : 'Occasion and pieces'} title="Occasion and pieces" onClick={() => setTune(!tune)}>
+              <Icon name="sliders" size={17} />
+              {tuned && <span className="dot" aria-hidden />}
+            </button>
+            <button className="btn primary small" onClick={() => setSeed((s) => s + 1)}>
+              <Icon name="shuffle" size={15} /> Shuffle
+            </button>
+          </span>
         </div>
       )}
       {(view === 'planner' || view === 'pack') && (
@@ -98,7 +97,6 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
           </button>
         </div>
       )}
-      {view === 'pack' && <p className="view-hint">{SUBS.pack}</p>}
 
       {!canDress && (view === 'mix' || view === 'ideas') ? (
         <div className="empty-state next-step">
@@ -124,6 +122,8 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
       ) : (
       <>
 
+      {tune && (
+        <div className="tune">
       <section className="toolbar builder">
         <div className="chips scroll-chips" role="group" aria-label="Occasion">
           {(['any', ...STYLES] as const).map((s) => (
@@ -164,6 +164,8 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
           </button>
         )}
       </section>
+        </div>
+      )}
 
       {outfits.length === 0 ? (
         <div className="empty-state">

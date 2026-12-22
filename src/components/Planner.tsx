@@ -105,9 +105,11 @@ export function Planner(p: Props) {
             );
           })}
         </div>
-        <p className="cal-key">
-          <i className="k worn" /> Worn <i className="k planned" /> Planned
-        </p>
+        {(worn.size > 0 || Object.values(p.plans).some((l) => l.length > 0)) && (
+          <p className="cal-key">
+            <i className="k worn" /> Worn <i className="k planned" /> Planned
+          </p>
+        )}
       </section>
 
       <section className="day-panel">

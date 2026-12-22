@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { REMOTE_ON, cleanCode, deleteBackup, openBackup, showCode, startBackup, useBackupCode } from '../lib/remote';
 import { FilePick } from './FilePick';
 import { useState } from 'react';
 import { findPlace, weatherAvailable, type Place } from '../lib/weather';
@@ -24,7 +26,7 @@ const SUPPORT_URL = './support.html';
 
 /* ---------------- AI consent (App Store 5.1.2(i)) ---------------- */
 
-export function ConsentDialog({ onChoose }: { onChoose: (ok: boolean) => void }) {
+export function ConsentDialog({ onChoose, provider }: { onChoose: (ok: boolean) => void; provider: 'anthropic' | 'google' }) {
   return (
     <div className="consent">
       <h2>Allow AI features?</h2>
@@ -34,7 +36,7 @@ export function ConsentDialog({ onChoose }: { onChoose: (ok: boolean) => void })
           <b>What’s sent:</b> the list of your clothes (names, types, colors), questions you ask the stylist, and only the photos you choose to analyze or try on.
         </li>
         <li>
-          <b>Who receives it:</b> Anthropic (Claude) for the stylist, photo reading and web finds; FASHN for photoreal try-on, if it’s set up.
+          <b>Who receives it:</b> {provider === 'google' ? 'Google (Gemini) for the stylist and photo reading. Google may use what is sent, and people there may read it, to improve its products' : 'Anthropic (Claude) for the stylist, photo reading and web finds'}; FASHN for photoreal try-on, if it’s set up.
         </li>
         <li>
           <b>Not sent:</b> your name, contacts or location. Nothing is used for ads or tracking.
@@ -94,6 +96,7 @@ interface SettingsProps {
   onConsent: (v: 'granted' | 'denied') => void;
   onBackup: () => void;
   onDeleteAll: () => void;
+  provider: 'anthropic' | 'google';
   onShowWelcome: () => void;
   onRestore: (file: File) => void;
   restorePending?: { count: number; confirm: () => void; cancel: () => void };
@@ -103,11 +106,12 @@ interface SettingsProps {
 
 /** One sentence about where your wardrobe lives, used by Settings and the Closet so they never disagree. */
 export function storageText(cloud?: string): string {
-  if (cloud === 'synced' || cloud === 'saving' || cloud === 'loading') return IS_ARTIFACT ? 'Your wardrobe is saved privately to your account.' : 'Your wardrobe is saved privately to Hanger’s cloud, linked to this browser. Back it up to move it to another device.';
-  return IS_NATIVE ? 'Your wardrobe and photos are stored only on this device. Back them up to move to a new phone.' : 'Your wardrobe is saved on this device, in this browser. Back it up to move it.';
+  if (IS_ARTIFACT) return cloud === 'off' || cloud === 'error' ? 'Saved in this browser only.' : 'Saved privately to your account.';
+  if (cloud && cloud !== 'off') return cloud === 'error' ? 'Saved here. The online backup can’t be reached right now.' : 'Saved here and backed up online.';
+  return IS_NATIVE ? 'Saved only on this phone.' : 'Saved only in this browser.';
 }
 
-export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges, cloud, onRestore, restorePending }: SettingsProps) {
+export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges, cloud, onRestore, restorePending, provider }: SettingsProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const theme = state.theme ?? 'dark';
   return (
@@ -137,13 +141,12 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
             ))}
           </select>
         </label>
-        <p className="muted tiny">Used for prices you enter and for typical prices in Shop (shown with ~, approximate).</p>
         <label className="switch">
           <input type="checkbox" role="switch" checked={state.shopNudges !== false} onChange={(e) => onShopNudges(e.target.checked)} />
           <span />
           Shopping suggestions
         </label>
-        <p className="muted tiny">Turn off to buy less. The stylist and Closet then suggest new ways to wear what you own instead of things to buy.</p>
+        <p className="muted tiny">Turn off to only see ways to wear what you own.</p>
       </section>
 
       {weatherAvailable && <WeatherSetting place={state.weatherPlace} onPlace={onPlace} />}
@@ -154,9 +157,9 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
           <label className="switch">
             <input type="checkbox" checked={state.aiConsent === 'granted'} onChange={(e) => onConsent(e.target.checked ? 'granted' : 'denied')} />
             <span />
-            Allow the stylist, photo reading, web finds and AI try-on
+            Allow AI
           </label>
-          <p className="muted tiny">When on, your clothing list, questions and the photos you choose are sent to Anthropic (and FASHN for AI try-on). When off, everything stays on this device.</p>
+          <p className="muted tiny">Sends your clothing list, questions and the photos you choose to {provider === 'google' ? 'Google, which may use them to improve its products' : 'Anthropic'} (and FASHN for AI try-on).</p>
         </section>
       )}
 
@@ -165,6 +168,7 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         <p className="muted tiny">
           {storageText(cloud)}
         </p>
+        {REMOTE_ON && <OnlineBackup />}
         {restorePending && (
           <p className="restore-ask">
             Replace your wardrobe with the backup ({restorePending.count} pieces)?{' '}
@@ -178,10 +182,10 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         )}
         <div className="actions">
           <button className="btn ghost small" onClick={onBackup}>
-            Back up to a file
+            Save a copy
           </button>
           <FilePick className="btn ghost small" accept="application/json,.json" onFiles={(f) => onRestore(f[0])}>
-            Restore a backup
+            Open a copy
           </FilePick>
           {confirmDelete ? (
             <button className="btn primary small danger-solid" onClick={() => (setConfirmDelete(false), onDeleteAll())}>
@@ -195,8 +199,11 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         </div>
       </section>
 
-      <section>
-        <h3>About</h3>
+      <details className="more-details">
+        <summary>
+          <span>About Hanger</span>
+          <Icon name="chevronDown" size={16} />
+        </summary>
         <ul className="about">
           <li>
             <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
@@ -226,7 +233,93 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
           Hanger {VERSION}
           {IS_NATIVE ? ' for iOS' : ''}. Match scores are suggestions, not rules.
         </p>
-      </section>
+      </details>
+    </div>
+  );
+}
+
+/** Turns the online backup on, shows its code, and opens a closet from another phone. */
+function OnlineBackup() {
+  const code = useBackupCode();
+  const [text, setText] = useState('');
+  const [entering, setEntering] = useState(false);
+  const [note, setNote] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [stopping, setStopping] = useState(false);
+
+  async function open(e: React.FormEvent) {
+    e.preventDefault();
+    const c = cleanCode(text);
+    if (!c) return setNote('A backup code has 20 letters and numbers.');
+    setBusy(true);
+    setNote(undefined);
+    try {
+      if (await openBackup(c)) setEntering(false);
+      else setNote('No closet found for that code.');
+    } catch {
+      setNote('Couldn’t reach the backup. Check your connection.');
+    }
+    setBusy(false);
+  }
+
+  if (code)
+    return (
+      <div className="backup">
+        <p className="muted tiny">Your backup code. Keep it private: anyone who has it can open and change your closet. Without it, a lost phone can’t be restored.</p>
+        <button
+          className="backup-code mono"
+          aria-label="Copy your backup code"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(showCode(code));
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1800);
+            } catch {
+              /* it can still be read and typed */
+            }
+          }}
+        >
+          {showCode(code)}
+          <small>{copied ? 'Copied' : 'Tap to copy'}</small>
+        </button>
+        <button
+          className="link"
+          disabled={busy}
+          onClick={async () => {
+            if (!stopping) return setStopping(true);
+            setBusy(true);
+            await deleteBackup().catch(() => setNote('Couldn’t reach the backup. Try again later.'));
+            setBusy(false);
+            setStopping(false);
+          }}
+        >
+          {stopping ? 'Tap again to delete the online copy' : 'Turn off online backup'}
+        </button>
+        {note && <p className="error">{note}</p>}
+      </div>
+    );
+  return (
+    <div className="backup">
+      <div className="actions">
+        <button className="btn primary small" onClick={startBackup}>
+          Back up online
+        </button>
+        <button className="btn ghost small" aria-expanded={entering} onClick={() => setEntering(!entering)}>
+          I have a code
+        </button>
+      </div>
+      <p className="muted tiny">Free, no account. Your clothes and photos are stored on Hanger’s server under a private code.</p>
+      {entering && (
+        <form className="place-form" onSubmit={open}>
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Backup code" aria-label="Backup code" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+          <button className="btn ghost small" disabled={busy}>
+            {busy ? 'Opening…' : 'Open'}
+          </button>
+        </form>
+      )}
+      {entering && <p className="muted tiny">This replaces the closet on this device.</p>}
+      {note && <p className="error">{note}</p>}
     </div>
   );
 }

@@ -24,12 +24,7 @@ export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, 
       <OutfitBoard items={items} owned={owned} onPiece={onItemClick} />
       <div className="outfit-meta">
         <div className="score-row">
-          <span className="palette" role="img" aria-label={`${scoreLabel(score)} match, ${pct} out of 100. ${reasons.slice(0, 2).join('. ')}`}>
-            {items.map((i) => (
-              <i key={i.id} style={{ background: i.color }} />
-            ))}
-          </span>
-          <span className="outfit-label">
+          <span className="outfit-label" title={`${pct} out of 100. ${reasons.slice(0, 2).join('. ')}`}>
             {scoreLabel(score)} match
             {toBuy.length > 0 && <span className="buy-note"> · {toBuy.length} to buy{cost ? `, ${cost}` : ''}</span>}
           </span>

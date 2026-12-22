@@ -43,6 +43,8 @@ export interface Capabilities {
   describe?: boolean;
   finds: boolean;
   tryon: boolean;
+  /** Which company's AI answers; people are told before anything is sent. */
+  provider?: 'anthropic' | 'google';
   /** The server can make shopping links (/api/go). */
   shopLinks?: boolean;
   /** Commission programmes are set up on the server: show the disclosure. */

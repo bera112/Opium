@@ -99,3 +99,51 @@ export function cutOut(c: HTMLCanvasElement): HTMLCanvasElement | null {
   g.putImageData(px, 0, 0);
   return cropToContent(c);
 }
+
+/**
+ * Cuts along a 320×320 garment mask from the on-device model. Works on a bed, a floor or a
+ * hanger. Null when the mask is empty or covers everything, so the caller can try another way.
+ */
+export function cutWithMask(c: HTMLCanvasElement, mask: Uint8ClampedArray): HTMLCanvasElement | null {
+  const S = 320;
+  const keep = mainPieces(mask, S);
+  const share = keep.reduce((n, v) => n + (v > 127 ? 1 : 0), 0) / keep.length;
+  if (share < 0.02 || share > 0.97) return null;
+  const m = document.createElement('canvas');
+  m.width = m.height = S;
+  const mg = m.getContext('2d')!;
+  const px = mg.createImageData(S, S);
+  for (let i = 0; i < keep.length; i++) px.data[i * 4 + 3] = keep[i];
+  mg.putImageData(px, 0, 0);
+  const out = document.createElement('canvas');
+  out.width = c.width;
+  out.height = c.height;
+  const g = out.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(c, 0, 0);
+  g.globalCompositeOperation = 'destination-in';
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(m, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over';
+  return cropToContent(out);
+}
+
+/** Drops specks (a floor gap, a stray sock): keeps the largest piece and anything a tenth its size, like the other shoe. */
+export function mainPieces(mask: Uint8ClampedArray, size: number): Uint8ClampedArray {
+  const id = new Int32Array(mask.length);
+  const area = [0];
+  for (let s = 0; s < mask.length; s++) {
+    if (mask[s] < 40 || id[s]) continue;
+    const n = area.length;
+    area.push(0);
+    const stack = [s];
+    id[s] = n;
+    while (stack.length) {
+      const i = stack.pop()!;
+      area[n]++;
+      const x = i % size;
+      for (const k of [x > 0 ? i - 1 : -1, x < size - 1 ? i + 1 : -1, i - size, i + size]) if (k >= 0 && k < mask.length && !id[k] && mask[k] >= 40) (id[k] = n), stack.push(k);
+    }
+  }
+  const min = Math.max(...area) / 10;
+  return mask.map((v, i) => (id[i] && area[id[i]] >= min ? v : 0));
+}

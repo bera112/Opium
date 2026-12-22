@@ -8,6 +8,8 @@ import { ItemArt } from './GarmentArt';
 import { ConsentDeclined, describeGarment, NotConfigured } from '../lib/ai';
 import { sameKind, similarOwned } from '../lib/outfits';
 import { FilePick } from './FilePick';
+import { Icon } from './Icon';
+import { ShapeChips } from './ShapeChips';
 import { displayCurrency } from '../lib/money';
 
 interface Props {
@@ -16,7 +18,6 @@ interface Props {
   onSubmit: (item: Item) => void;
   /** Add this piece and start a fresh form for the next one. */
   onSubmitAnother?: (item: Item) => void;
-  onCancel: () => void;
   /** Claude can read the photo and fill the form. */
   autoFill?: boolean;
   /** What you own, to warn about duplicates. */
@@ -36,7 +37,7 @@ function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
-export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, autoFill, wardrobe = [] }: Props) {
+export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, wardrobe = [] }: Props) {
   const [reading, setReading] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
   const [nameTouched, setNameTouched] = useState(!!initial);
   const [seasonsTouched, setSeasonsTouched] = useState(!!initial);
@@ -51,6 +52,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
   const [url, setUrl] = useState(initial?.url ?? '');
   const [image, setImage] = useState(initial?.image);
   const [busy, setBusy] = useState(false);
+  const [guesses, setGuesses] = useState<Shape[]>([]);
   const [touchedStyles, setTouchedStyles] = useState(!!initial);
 
   const draft: Item = {
@@ -80,13 +82,24 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
     }
   })();
 
+  function pickShape(s: Shape) {
+    setShape(s);
+    setShapeTouched(true);
+    if (!touchedStyles) setStyles(DEFAULT_STYLES[s]);
+  }
+
   async function onPhoto(file?: File) {
     if (!file) return;
     setBusy(true);
     try {
-      const { dataUrl, color: detected } = await processPhoto(file, 420, { cutout: true });
+      const { dataUrl, color: detected, shapes = [] } = await processPhoto(file, 420, { cutout: true });
       setImage(dataUrl);
       setColor(detected);
+      setGuesses(shapes);
+      if (shapes[0] && !shapeTouched) {
+        setShape(shapes[0]);
+        if (!touchedStyles) setStyles(DEFAULT_STYLES[shapes[0]]);
+      }
       if (autoFill) void readPhoto(dataUrl);
     } finally {
       setBusy(false);
@@ -119,7 +132,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
         onSubmit(draft);
       }}
     >
-      <h2>{initial ? 'Edit item' : mode === 'find' ? 'Add a find from any store' : 'Add to your wardrobe'}</h2>
+      <h2>{initial ? 'Edit item' : mode === 'find' ? 'Add a find' : 'Add a piece'}</h2>
       {mode === 'find' && !initial && (
         <p className="muted">Spotted something online or in a shop? Add it here and see how many outfits it makes with what you already own, before you buy.</p>
       )}
@@ -127,7 +140,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
         <div className="form-preview">
           <ItemArt item={draft} className="big" />
           <FilePick className="btn ghost small" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
-            {busy ? 'Processing…' : image ? 'Change photo' : 'Upload photo'}
+            {busy ? 'Cutting it out…' : image ? 'Change photo' : 'Upload photo'}
           </FilePick>
           {image && (
             <button type="button" className="link" onClick={() => setImage(undefined)}>
@@ -145,20 +158,19 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
             </p>
           )}
           {reading === 'failed' && <p className="autofill muted">Couldn’t read that one. Fill it in below.</p>}
-          {autoFill && !image && reading === 'idle' && <p className="autofill muted">Add a photo and Claude fills in the details.</p>}
-          {!autoFill && image && !initial && !shapeTouched && <p className="autofill">Color picked from your photo. Now choose the type.</p>}
         </div>
         <div className="form-fields">
+          {guesses.length > 0 && (
+            <div className="field">
+              <span>Looks like</span>
+              <ShapeChips guesses={guesses} shape={shape} onPick={pickShape} />
+            </div>
+          )}
           <label>
             Type
             <select
               value={shape}
-              onChange={(e) => {
-                const s = e.target.value as Shape;
-                setShape(s);
-                setShapeTouched(true);
-                if (!touchedStyles) setStyles(DEFAULT_STYLES[s]);
-              }}
+              onChange={(e) => pickShape(e.target.value as Shape)}
             >
               {CATEGORIES.map((c) => (
                 <optgroup key={c} label={CATEGORY_LABEL[c]}>
@@ -177,6 +189,20 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
             Name
             <input value={name} onChange={(e) => (setName(e.target.value), setNameTouched(true))} placeholder={draft.name} />
           </label>
+          {mode === 'find' && (
+            <label>
+              Link
+              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+            </label>
+          )}
+          <details className="more-details">
+            <summary>
+              <i style={{ background: color }} />
+              <span>
+                {colorName(color)}, {styles.join(' and ') || 'casual'}
+              </span>
+              <Icon name="chevronDown" size={16} />
+            </summary>
           <div className="field">
             <span>
               Color <em className="muted">· {colorName(color)}</em>
@@ -241,15 +267,10 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
               <input type="number" min="0" step="1" value={price} onChange={(e) => setPrice(e.target.value)} placeholder={symbol || 'Optional'} aria-label={`Price${symbol ? ` in ${symbol}` : ''}`} />
             </label>
           </div>
-          {mode === 'find' && (
-            <label>
-              Link
-              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
-            </label>
-          )}
+          </details>
         </div>
       </div>
-      {!initial && similar.length > 0 && (
+      {!initial && (image || nameTouched || shapeTouched) && similar.length > 0 && (
         <p className="similar">
           {mode === 'find' ? 'Before you buy: you already own ' : 'Looks like you already have '}
           {similar.slice(0, 3).map((s) => s.name).join(', ')}.
@@ -261,12 +282,9 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onCancel, a
         </p>
       )}
       <div className="form-actions">
-        <button type="button" className="btn ghost" onClick={onCancel}>
-          Cancel
-        </button>
         {!initial && onSubmitAnother && (
           <button type="button" className="btn ghost" disabled={busy} onClick={() => onSubmitAnother(draft)}>
-            Add and add another
+            Add another
           </button>
         )}
         <button type="submit" className="btn primary" disabled={busy}>

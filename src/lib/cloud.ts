@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react';
-import type { Item } from '../types';
 import { capability, IS_ARTIFACT } from './platform';
 import type { Action, State } from './store';
 import { useRemoteSync } from './remote';
+import { photoKeys, refill, strip } from './split';
 
 /**
  * Artifact-only: keeps the whole state in the viewer's private store
@@ -17,31 +17,6 @@ type DB = { collection(path: string): { doc(id: string): DocRef } };
 type User = { id(): Promise<string | null> };
 
 export type CloudStatus = 'off' | 'loading' | 'synced' | 'saving' | 'error';
-
-const PHOTO_MAX = 240_000;
-const isData = (s?: string) => !!s && s.startsWith('data:');
-const photoKey = (id: string) => `photo-${id.replace(/[^A-Za-z0-9_\-.~:@+]/g, '_')}`.slice(0, 190);
-
-function strip(state: State) {
-  const photos = new Map<string, string>();
-  const keep = (i: Item): Item => {
-    if (!isData(i.image)) return i;
-    if (i.image!.length <= PHOTO_MAX) photos.set(photoKey(i.id), i.image!);
-    return { ...i, image: `photo:${photoKey(i.id)}` };
-  };
-  const body = {
-    ...state,
-    wardrobe: state.wardrobe.map(keep),
-    wishlist: state.wishlist.map(keep),
-    finds: state.finds.slice(0, 40),
-    body: { ...state.body, photo: undefined as string | undefined },
-  };
-  if (isData(state.body.photo) && state.body.photo!.length <= PHOTO_MAX) {
-    photos.set('photo-body', state.body.photo!);
-    body.body.photo = 'photo:photo-body';
-  }
-  return { json: JSON.stringify(body), photos };
-}
 
 async function withTimeout<T>(p: Promise<T>, ms = 10_000): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -75,13 +50,9 @@ function useArtifactSync(state: State, dispatch: Dispatch<Action>): CloudStatus 
         const snap = await withTimeout(c.doc('state').get());
         if (snap.exists) {
           const saved = JSON.parse(String(snap.data()?.json ?? '{}')) as State;
-          const keys = new Set<string>();
-          const scan = (v?: string) => v?.startsWith('photo:') && keys.add(v.slice(6));
-          [...(saved.wardrobe ?? []), ...(saved.wishlist ?? [])].forEach((i) => scan(i.image));
-          scan(saved.body?.photo);
           const photos = new Map<string, string>();
           await Promise.all(
-            [...keys].map(async (k) => {
+            photoKeys(saved).map(async (k) => {
               const d = await c.doc(k).get().catch(() => null);
               const url = d?.exists ? String(d.data()?.data ?? '') : '';
               if (url) {
@@ -90,15 +61,7 @@ function useArtifactSync(state: State, dispatch: Dispatch<Action>): CloudStatus 
               }
             }),
           );
-          const fill = (i: Item): Item => (i.image?.startsWith('photo:') ? { ...i, image: photos.get(i.image.slice(6)) } : i);
-          const restored: State = {
-            ...state,
-            ...saved,
-            wardrobe: (saved.wardrobe ?? []).map(fill),
-            wishlist: (saved.wishlist ?? []).map(fill),
-            body: { ...state.body, ...saved.body, photo: saved.body?.photo?.startsWith('photo:') ? photos.get(saved.body.photo.slice(6)) : saved.body?.photo },
-            findsSettings: { ...state.findsSettings, ...saved.findsSettings },
-          };
+          const restored = refill(state, saved, photos);
           lastJson.current = strip(restored).json;
           if (live) dispatch({ type: 'replace', state: restored });
         }

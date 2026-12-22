@@ -41,6 +41,7 @@ import { keepStorePhoto } from './lib/image';
 import { notify } from './lib/notify';
 import { dayKey, generateOutfits } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
+import { deleteBackup } from './lib/remote';
 import { ConsentDialog, Settings, Welcome } from './components/AppScreens';
 import { hasAiConsent, registerConsentAsker, setConsentState } from './lib/consent';
 import { hideSplash, syncStatusBar, tap } from './lib/native';
@@ -108,7 +109,10 @@ export default function App() {
   setDisplayCurrency(state.currency ?? localCurrency());
 
   // ---------- App shell: consent, theme, status bar, splash, first launch ----------
-  useEffect(() => setConsentState(state.aiConsent), [state.aiConsent]);
+  const provider = caps.provider ?? 'anthropic';
+  // Permission is per company: a switch to another one asks again.
+  const aiConsent = state.aiConsent === 'granted' && (state.aiConsentFor ?? 'anthropic') !== provider ? undefined : state.aiConsent;
+  useEffect(() => setConsentState(aiConsent), [aiConsent]);
   useEffect(() => {
     registerConsentAsker(() => new Promise<boolean>((resolve) => setConsentAsk(() => resolve)));
   }, []);
@@ -447,9 +451,11 @@ export default function App() {
           create={createActions}
           shortcuts={shortcuts}
         />
+        {(tab === 'wardrobe' || tab === 'shop') && (
         <button className="gear top-search" onClick={() => setSearchOpen(true)} aria-label="Search" title="Search">
           <Icon name="search" size={20} />
         </button>
+        )}
         <button className="gear" onClick={() => setModal({ kind: 'settings' })} aria-label="Settings">
           <Icon name="settings" size={20} />
         </button>
@@ -765,7 +771,6 @@ export default function App() {
             initial={modal.item}
             autoFill={!!caps.describe}
             wardrobe={state.wardrobe}
-            onCancel={close}
             onSubmit={(item) => {
               if (modal.item) dispatch({ type: 'updateItem', item });
               else if (modal.mode === 'find') dispatch({ type: 'wish', item });
@@ -863,17 +868,24 @@ export default function App() {
       {modal?.kind === 'settings' && (
         <Modal onClose={close}>
           <Settings
-            state={state}
+            state={{ ...state, aiConsent }}
             cloud={cloud}
             onTheme={(theme) => dispatch({ type: 'prefs', prefs: { theme } })}
             onCurrency={(currency) => dispatch({ type: 'prefs', prefs: { currency } })}
             onShopNudges={(shopNudges) => dispatch({ type: 'prefs', prefs: { shopNudges } })}
             onPlace={(weatherPlace) => dispatch({ type: 'prefs', prefs: { weatherPlace } })}
-            onConsent={(aiConsent) => dispatch({ type: 'prefs', prefs: { aiConsent } })}
+            onConsent={(aiConsent) => dispatch({ type: 'prefs', prefs: { aiConsent, aiConsentFor: provider } })}
+            provider={provider}
             onBackup={async () => {
               if ((await exportBackup(state)) === 'saved') flash('Backup saved');
             }}
-            onDeleteAll={() => {
+            onDeleteAll={async () => {
+              try {
+                await deleteBackup();
+              } catch {
+                flash('The online copy couldn’t be reached, so nothing was deleted. Try again when you’re online.');
+                return;
+              }
               dispatch({ type: 'replace', state: { ...EMPTY, welcomed: true, theme: state.theme } });
               close();
               setTab('wardrobe');
@@ -895,7 +907,7 @@ export default function App() {
               setTab(start === 'own' ? 'wardrobe' : 'ask');
               window.setTimeout(() => window.scrollTo({ top: 0 }), 50);
               if (start === 'own') {
-                if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image?.startsWith('data:'))) dispatch({ type: 'replace', state: { ...state, ...EMPTY, welcomed: true, theme: state.theme, aiConsent: state.aiConsent } });
+                if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image?.startsWith('data:'))) dispatch({ type: 'replace', state: { ...state, ...EMPTY, welcomed: true, theme: state.theme, aiConsent: state.aiConsent, aiConsentFor: state.aiConsentFor } });
                 setModal({ kind: 'form', mode: 'wardrobe' });
               }
             }}
@@ -906,8 +918,9 @@ export default function App() {
       {consentAsk && (
         <Modal onClose={() => (consentAsk(false), setConsentAsk(null))}>
           <ConsentDialog
+            provider={provider}
             onChoose={(ok) => {
-              dispatch({ type: 'prefs', prefs: { aiConsent: ok ? 'granted' : 'denied' } });
+              dispatch({ type: 'prefs', prefs: { aiConsent: ok ? 'granted' : 'denied', aiConsentFor: provider } });
               setConsentState(ok ? 'granted' : 'denied');
               consentAsk(ok);
               setConsentAsk(null);

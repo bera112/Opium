@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { claude, direct } from './claude.js';
+import { askGoogle, usesGoogle } from './google.js';
 
 /** Reads a clothing photo and fills in the item form: type, name, color, styles, seasons. */
 
@@ -17,13 +18,16 @@ const Garment = z.object({
 });
 export type GarmentGuess = z.infer<typeof Garment>;
 
+const ASK = 'Catalogue the main clothing item in this photo for a wardrobe app. Pick the garment type, a short name, its main color, which occasions it suits and which seasons it is worn in.';
+
 const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/;
 
 export async function describeGarment(req: { image: string }, apiKey = process.env.ANTHROPIC_API_KEY): Promise<GarmentGuess> {
-  const c = claude(apiKey);
-  const { effort, ...extra } = direct(c, 'low');
   const m = DATA_URL.exec(req.image ?? '');
   if (!m) throw new Error('Send the photo as a data URL.');
+  if (usesGoogle()) return askGoogle(Garment, 'You catalogue clothes for a wardrobe app.', [{ role: 'user', content: ASK, images: [req.image] }]);
+  const c = claude(apiKey);
+  const { effort, ...extra } = direct(c, 'low');
   const res = await c.client.beta.messages.parse({
     model: c.model,
     max_tokens: 4000,
@@ -34,7 +38,7 @@ export async function describeGarment(req: { image: string }, apiKey = process.e
         role: 'user',
         content: [
           { type: 'image', source: { type: 'base64', media_type: m[1] as 'image/jpeg', data: m[2] } },
-          { type: 'text', text: 'Catalogue the main clothing item in this photo for a wardrobe app. Pick the garment type, a short name, its main color, which occasions it suits and which seasons it is worn in.' },
+          { type: 'text', text: ASK },
         ],
       },
     ],

@@ -85,6 +85,8 @@ export function Ask(p: Props) {
   /** The last photo sent, kept in memory so "Add to my closet" can use it. */
   const lastPhoto = useRef<string>();
   const [running, setRunning] = useState<string>();
+  /** The question box has focus: show ideas for what to ask instead of today's outfit. */
+  const [asking, setAsking] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [listening, setListening] = useState(false);
   useEffect(() => {
@@ -235,9 +237,11 @@ export function Ask(p: Props) {
   return (
     <div className={`ask ${empty ? 'is-empty' : ''}`}>
       <div className="ask-head">
-        <button className="icon-btn" onClick={() => setDrawer(true)} aria-label="Chats" aria-expanded={drawer} title="Chats">
-          <Icon name="menu" size={20} />
-        </button>
+        {(p.chats.length > 0 || !empty) && (
+          <button className="icon-btn" onClick={() => setDrawer(true)} aria-label="Chats" aria-expanded={drawer} title="Chats">
+            <Icon name="menu" size={20} />
+          </button>
+        )}
         <h1 className="sr-only">Ask</h1>
         {!empty && (
           <button className="icon-btn" onClick={p.onNewChat} aria-label="New chat" title="New chat">
@@ -272,7 +276,22 @@ export function Ask(p: Props) {
           <div className="ask-orb">
             <Orb size={88} mood="hello" alive />
           </div>
-          {p.today}
+          {asking ? (
+          <div className="ask-examples">
+            <ul className="ask-suggest">
+              {starters.map((q) => (
+                <li key={q}>
+                  <button onPointerDown={(e) => e.preventDefault()} onClick={() => send(q)}>
+                    <span>{q}</span>
+                    <Icon name="arrowRight" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          ) : (
+            p.today
+          )}
           {!ctx.wardrobe.length && (
             <div className="first-piece">
               <h2>Start with one piece</h2>
@@ -283,18 +302,6 @@ export function Ask(p: Props) {
             </div>
           )}
 
-          <div className="ask-examples">
-            <ul className="ask-suggest">
-              {starters.map((q) => (
-                <li key={q}>
-                  <button onClick={() => send(q)}>
-                    <span>{q}</span>
-                    <Icon name="arrowRight" size={18} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
         </section>
       )}
 
@@ -311,7 +318,7 @@ export function Ask(p: Props) {
           ) : (
             <div key={n} className={`bubble them ${n === fresh ? 'fresh' : ''}`}>
               <RevealText text={t.content} animate={n === fresh} />
-              {t.source === 'device' && n === turns.length - 1 && <small className="offline-note">Answered on this device, without Claude</small>}
+              {t.source === 'device' && n === turns.length - 1 && <small className="offline-note">Answered on this device, without AI</small>}
               {t.outfits?.map((o, k) => {
                 const items = resolve(o.itemIds);
                 const s = scoreOutfit(items);
@@ -455,7 +462,7 @@ export function Ask(p: Props) {
           </span>
         )}
         <FilePick className="ask-cam" accept="image/*" onFiles={pick} title="Add a photo" label="Add a photo">
-          <Icon name="plus" size={22} />
+          <Icon name="camera" size={21} />
         </FilePick>
         <textarea
           ref={input}
@@ -468,6 +475,8 @@ export function Ask(p: Props) {
               send(text);
             }
           }}
+          onFocus={() => setAsking(true)}
+          onBlur={() => setTimeout(() => setAsking(false), 250)}
           placeholder={listening ? 'Listening…' : photo ? 'Add a question, or send' : 'Ask Hanger'}
           aria-label="Message"
         />

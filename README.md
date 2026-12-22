@@ -97,6 +97,7 @@ The app talks to two small serverless functions in `api/` (Vercel-style; also se
 |---|---|---|
 | AI stylist | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with structured output (`server/stylist.ts`) |
 | Stylist chat & photo auto-fill | `ANTHROPIC_API_KEY` | `server/chat.ts`, `server/describe.ts` |
+| Chat & photo auto-fill, free | `GEMINI_API_KEY` | Google's free tier, used when there is no Anthropic key; no store search (`server/google.ts`) |
 | Live finds | `ANTHROPIC_API_KEY` | Claude Opus 5.5 with web search + web fetch (`server/finds.ts`) |
 | Photoreal try-on | `FASHN_API_KEY` | FASHN try-on API (`server/tryon.ts`); optional `FASHN_MODEL` |
 | Commission links | `SKIMLINKS_ID`, `SOVRN_KEY`, `AMAZON_TAG`, `AMAZON_DOMAIN`, `LINK_SECRET` | `server/affiliate.ts`; all optional |

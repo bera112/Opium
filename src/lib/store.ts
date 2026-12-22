@@ -26,6 +26,8 @@ export interface State {
   wearLog?: { day: string; itemIds: string[] }[];
   /** Permission to send data to AI services (asked before first use, App Store 5.1.2). */
   aiConsent?: 'granted' | 'denied';
+  /** The AI company that consent was given for. */
+  aiConsentFor?: 'anthropic' | 'google';
   theme?: 'system' | 'light' | 'dark';
   welcomed?: boolean;
   /** Outfits planned for upcoming days: day (YYYY-MM-DD) -> item ids. */
@@ -114,7 +116,7 @@ export type Action =
   | { type: 'restoreItem'; item: Item; index: number }
   | { type: 'hideSampleNotice' }
   | { type: 'setAway'; ids: string[]; away: boolean }
-  | { type: 'prefs'; prefs: Partial<Pick<State, 'aiConsent' | 'theme' | 'welcomed' | 'weatherPlace' | 'currency' | 'shopNudges'>> }
+  | { type: 'prefs'; prefs: Partial<Pick<State, 'aiConsent' | 'aiConsentFor' | 'theme' | 'welcomed' | 'weatherPlace' | 'currency' | 'shopNudges'>> }
   | { type: 'plan'; day: string; itemIds: string[] | null }
   | { type: 'findsChecked' }
   | { type: 'findsViewed' }

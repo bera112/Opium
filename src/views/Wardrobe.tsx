@@ -96,7 +96,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
     .sort((a, b) =>
       sort === 'most' ? (b.worn ?? 0) - (a.worn ?? 0) : sort === 'least' ? (a.worn ?? 0) - (b.worn ?? 0) : sort === 'name' ? a.name.localeCompare(b.name) : 0,
     );
-  const filtering = season !== 'all' || sort !== 'recent';
+  const filtering = season !== 'all' || sort !== 'recent' || color !== 'all';
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, shown.map((i) => i.id).join(','));
 
@@ -167,6 +167,8 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
           {filtering && <span className="dot" aria-hidden />}
         </button>
       </div>
+      {showFilters && (
+        <div className="filters">
       {colors.length > 1 && (
         <div className="closet-colors" role="group" aria-label="Color">
           {colors.map((c) => (
@@ -182,8 +184,6 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
           ))}
         </div>
       )}
-      {showFilters && (
-        <div className="filters">
           <label>
             Season
             <select value={season} onChange={(e) => setSeason(e.target.value as Season | 'all')}>
@@ -211,14 +211,14 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
             </button>
           )}
           {filtering && (
-            <button className="btn ghost small" onClick={() => (setSeason('all'), setSort('recent'))}>
+            <button className="btn ghost small" onClick={() => (setSeason('all'), setSort('recent'), setColor('all'))}>
               Reset
             </button>
           )}
         </div>
       )}
       {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}
-      {(filtering || filter !== 'all' || color !== 'all') && (
+      {(filtering || !shown.length) && (
         <p className="muted tiny result-count" role="status">
           {shown.length ? `Showing ${plural(shown.length, 'piece')}` : 'Nothing matches. Reset the filters to see everything.'}
         </p>
@@ -226,10 +226,8 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
 
       <div className="item-grid" ref={grid}>
         {shown.map((i) => (
-          <button key={i.id} data-flip-id={i.id} className="item-card" onClick={() => onOpen(i)}>
+          <button key={i.id} data-flip-id={i.id} className="item-card bare" aria-label={i.name} title={i.name} onClick={() => onOpen(i)}>
             <ItemArt item={i} />
-            <span className="name">{i.name}</span>
-            {i.brand && <span className="sub">{i.brand}</span>}
             {i.away && <span className="flag away">In the laundry</span>}
           </button>
         ))}

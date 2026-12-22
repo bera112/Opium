@@ -13,6 +13,8 @@ interface Row {
   image: string;
   color: string;
   shape: Shape;
+  /** Likely types from the photo, best first. */
+  guesses: Shape[];
   name: string;
   styles: Style[];
   seasons: Season[];
@@ -32,6 +34,7 @@ interface Props {
 export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
   const [preparing, setPreparing] = useState(true);
+  const [done, setDone] = useState(0);
   const started = useRef(false);
 
   const patch = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
@@ -43,11 +46,12 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
       const prepared: Row[] = [];
       for (const f of files.slice(0, 24)) {
         try {
-          const { dataUrl, color } = await processPhoto(f, 420, { cutout: true });
-          prepared.push({ key: uid('row'), image: dataUrl, color, shape: 'tee', name: '', styles: DEFAULT_STYLES.tee, seasons: [...SEASONS], brand: '', status: autoFill ? 'reading' : 'ready', touched: false });
+          const { dataUrl, color, shapes = [] } = await processPhoto(f, 420, { cutout: true });
+          prepared.push({ key: uid('row'), image: dataUrl, color, shape: shapes[0] ?? 'tee', guesses: shapes, name: '', styles: DEFAULT_STYLES[shapes[0] ?? 'tee'], seasons: [...SEASONS], brand: '', status: autoFill ? 'reading' : 'ready', touched: false });
         } catch {
           /* skip unreadable files */
         }
+        setDone((n) => n + 1);
       }
       setRows(prepared);
       setPreparing(false);
@@ -111,12 +115,12 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
       <h2>Add {files.length === 1 ? 'a photo' : `${files.length} photos`}</h2>
       <p className="muted">
         {preparing
-          ? 'Preparing photos…'
+          ? `Cutting out your clothes (${done} of ${Math.min(files.length, 24)})…`
           : autoFill
             ? reading
-              ? `Claude is reading your photos (${rows.length - reading} of ${rows.length} done). Fix anything it gets wrong.`
+              ? `Reading your photos (${rows.length - reading} of ${rows.length} done). Fix anything it gets wrong.`
               : 'Check the details, then add them to your wardrobe.'
-            : 'Set the type and name for each piece, then add them.'}
+            : 'Fix any type that looks wrong, then add them.'}
       </p>
       <ul className="bulk-rows">
         {rows.map((r) => (
@@ -138,10 +142,19 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
                   }}
                   aria-label="Type"
                 >
+                  {r.guesses.length > 0 && (
+                    <optgroup label="Looks like">
+                      {r.guesses.map((g) => (
+                        <option key={g} value={g}>
+                          {SHAPES[g].label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                   {CATEGORIES.map((c) => (
                     <optgroup key={c} label={CATEGORY_LABEL[c]}>
                       {(Object.keys(SHAPES) as Shape[])
-                        .filter((s) => SHAPES[s].category === c)
+                        .filter((s) => SHAPES[s].category === c && !r.guesses.includes(s))
                         .map((s) => (
                           <option key={s} value={s}>
                             {SHAPES[s].label}
@@ -150,11 +163,6 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
                     </optgroup>
                   ))}
                 </select>
-                <label className="bulk-color" title={colorName(r.color)}>
-                  <input type="color" value={r.color} onChange={(e) => patch(r.key, { color: e.target.value, touched: true })} />
-                  <span style={{ background: r.color }} />
-                  {colorName(r.color)}
-                </label>
                 {r.status === 'reading' && (
                   <span className="bulk-status">
                     Reading
