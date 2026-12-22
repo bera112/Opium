@@ -8,33 +8,31 @@ import { Icon } from './Icon';
 interface Props {
   items: Item[];
   score: number;
-  reasons: string[];
   owned: Set<string>;
-  onItemClick?: (item: Item) => void;
-  footer?: ReactNode;
-  onShare?: () => void;
+  /** Tapping the look opens it to style. */
+  onLook: () => void;
+  /** Its name, or what it's for. Without one the card says how well it matches. */
+  title?: ReactNode;
+  saved?: boolean;
+  onSave?: () => void;
+  children?: ReactNode;
 }
 
-export function OutfitCard({ items, score, reasons, owned, onItemClick, footer, onShare }: Props) {
+/** One look and one line under it. Tapping the look opens it; everything else lives there. */
+export function OutfitCard({ items, score, owned, onLook, title, saved, onSave, children }: Props) {
   const toBuy = items.filter((i) => !owned.has(i.id));
   const cost = total(toBuy);
-  const pct = Math.round(score * 100);
   return (
     <article className="outfit">
-      <OutfitBoard items={items} owned={owned} onPiece={onItemClick} />
-      <div className="outfit-meta">
-        <div className="score-row">
-          <span className="outfit-label" title={`${pct} out of 100. ${reasons.slice(0, 2).join('. ')}`}>
-            {scoreLabel(score)} match
-            {toBuy.length > 0 && <span className="buy-note"> · {toBuy.length} to buy{cost ? `, ${cost}` : ''}</span>}
-          </span>
-          {onShare && (
-            <button className="share-btn" onClick={onShare} aria-label="Save as image" title="Save as image">
-              <Icon name="share" size={16} />
-            </button>
-          )}
-        </div>
-        {footer}
+      <OutfitBoard items={items} owned={owned} onLook={onLook} />
+      <div className="outfit-line">
+        {title ?? <span>{toBuy.length ? `${cost ?? toBuy.length} to buy` : `${scoreLabel(score)} match`}</span>}
+        {onSave && (
+          <button className={`icon-btn save-look ${saved ? 'on' : ''}`} disabled={saved} aria-label={saved ? 'Saved' : 'Save outfit'} title={saved ? 'Saved' : 'Save'} onClick={onSave}>
+            <Icon name="heart" size={19} filled={saved} />
+          </button>
+        )}
+        {children}
       </div>
     </article>
   );

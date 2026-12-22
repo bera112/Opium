@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
-import { ItemArt } from './GarmentArt';
+import { OutfitCard } from './OutfitCard';
+import { reducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
+import { More } from './More';
+import { OutfitBoard } from './OutfitBoard';
 
 interface Props {
   wardrobe: Item[];
@@ -21,6 +24,7 @@ interface Props {
 
 const MONTH = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+const LETTER = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' });
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }).format(new Date(2024, 0, 1 + i))); // Monday first
 
 const parse = (k: string) => {
@@ -28,7 +32,7 @@ const parse = (k: string) => {
   return new Date(y, m - 1, d);
 };
 
-/** Calendar of what you wore and what you plan to wear, plus your saved looks. */
+/** One day's look at a time, with the days around it in a strip. The whole month is a tap away. */
 export function Planner(p: Props) {
   const today = dayKey();
   const [month, setMonth] = useState(() => {
@@ -36,7 +40,9 @@ export function Planner(p: Props) {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [selected, setSelected] = useState(p.initialDay ?? today);
-  const [choosing, setChoosing] = useState(!!p.initialDay && !p.plans[p.initialDay]?.length);
+const [choosing, setChoosing] = useState(false);
+  const [whole, setWhole] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
   const [idea, setIdea] = useState(0);
 
   const worn = useMemo(() => new Map(p.wearLog.map((e) => [e.day, e.itemIds])), [p.wearLog]);
@@ -61,152 +67,140 @@ export function Planner(p: Props) {
     [p.wardrobe, selected, today, idea, avoid],
   );
 
+  // Two weeks back, four ahead, or around whichever day was picked in the month.
+  const days = useMemo(() => {
+    const from = parse(selected < dayKey(shift(parse(today), -14)) || selected > dayKey(shift(parse(today), 27)) ? selected : today);
+    return Array.from({ length: 42 }, (_, i) => dayKey(shift(from, i - 14)));
+  }, [today, selected]);
+  const seen = useRef(false);
+  useEffect(() => {
+    const el = strip.current;
+    const on = el?.querySelector<HTMLElement>('.on');
+    if (el && on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.clientWidth) / 2, behavior: seen.current && !reducedMotion() ? 'smooth' : 'auto' });
+    seen.current = true;
+  }, [selected, whole]);
+
+  const choose = (day: string) => {
+    setSelected(day);
+    setChoosing(false);
+    setIdea(0);
+  };
+  const about = (k: string) => {
+    const w = items(worn.get(k));
+    const pl = items(p.plans[k]);
+    return { colors: (w.length ? w : pl).slice(0, 3), planned: !w.length && pl.length > 0, label: `${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}` };
+  };
+  const look = wornItems.length ? wornItems : planItems.length && !isPast ? planItems : !isPast ? (suggestion?.items ?? []) : [];
+  const status = wornItems.length ? 'You wore this' : isPast ? '' : planItems.length ? 'Planned' : 'An idea';
+  const isIdea = !wornItems.length && !isPast && !planItems.length;
+
   return (
     <div className="planner">
-      <section className="calendar">
-        <div className="cal-head">
-          <button className="btn ghost small icon-only" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month">
-            <Icon name="arrowRight" size={16} style={{ transform: 'scaleX(-1)' }} />
-          </button>
-          <h3>{MONTH.format(month)}</h3>
-          <button className="btn ghost small icon-only" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month">
-            <Icon name="arrowRight" size={16} />
-          </button>
-        </div>
-        <div className="cal-grid">
-          {WEEKDAYS.map((w, i) => (
-            <span key={i} className="cal-wd">
-              {w}
-            </span>
-          ))}
-          {cells.map((k, i) => {
-            if (!k) return <span key={`e${i}`} />;
-            const w = items(worn.get(k));
-            const pl = items(p.plans[k]);
-            const show = w.length ? w : pl;
-            return (
-              <button
-                key={k}
-                className={`cal-day ${k === selected ? 'on' : ''} ${k === today ? 'is-today' : ''} ${w.length ? 'worn' : pl.length ? 'planned' : ''}`}
-                onClick={() => (setSelected(k), setChoosing(false), setIdea(0))}
-                aria-label={`${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}`}
-                aria-current={k === today ? 'date' : undefined}
-                aria-pressed={k === selected}
-              >
-                <span className="n">{parse(k).getDate()}</span>
-                {show.length > 0 && (
-                  <span className="cal-dots">
-                    {show.slice(0, 3).map((it) => (
-                      <i key={it.id} style={{ background: it.color }} />
-                    ))}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        {(worn.size > 0 || Object.values(p.plans).some((l) => l.length > 0)) && (
-          <p className="cal-key">
-            <i className="k worn" /> Worn <i className="k planned" /> Planned
-          </p>
-        )}
-      </section>
+      <div className="day-head">
+        <h2>{selected === today ? 'Today' : LONG.format(parse(selected))}</h2>
+        <button className="icon-btn" aria-expanded={whole} onClick={() => (setWhole(!whole), setMonth(new Date(parse(selected).getFullYear(), parse(selected).getMonth(), 1)))} aria-label={whole ? 'Back to the week' : 'See the whole month'} title={whole ? 'Week' : 'Month'}>
+          <Icon name={whole ? 'close' : 'calendar'} size={19} />
+        </button>
+      </div>
 
-      <section className="day-panel">
-        <h3>{selected === today ? 'Today' : LONG.format(parse(selected))}</h3>
-        {selected === today && <p className="muted tiny">{LONG.format(parse(selected))}</p>}
-        {wornItems.length > 0 && (
-          <>
-            <p className="muted tiny">You wore</p>
-            <div className="day-pieces big">
-              {wornItems.map((i) => (
-                <button key={i.id} onClick={() => p.onOpen(i)} title={i.name}>
-                  <ItemArt item={i} />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {!isPast && planItems.length > 0 && (
-          <>
-            <p className="muted tiny">Planned</p>
-            <div className="day-pieces big">
-              {planItems.map((i) => (
-                <button key={i.id} onClick={() => p.onOpen(i)} title={i.name}>
-                  <ItemArt item={i} />
-                </button>
-              ))}
-            </div>
-            <div className="actions">
-              {selected === today && !wornItems.length && (
-                <button className="btn primary small" onClick={() => p.onWear(planItems.map((i) => i.id))}>
-                  Wearing it today
+      {whole ? (
+        <section className="calendar">
+          <div className="cal-head">
+            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month">
+              <Icon name="arrowLeft" size={17} />
+            </button>
+            <h3>{MONTH.format(month)}</h3>
+            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month">
+              <Icon name="arrowRight" size={17} />
+            </button>
+          </div>
+          <div className="cal-grid">
+            {WEEKDAYS.map((w, i) => (
+              <span key={i} className="cal-wd">
+                {w}
+              </span>
+            ))}
+            {cells.map((k, i) => (k ? <Day key={k} k={k} {...about(k)} on={k === selected} today={k === today} onPick={() => (choose(k), setWhole(false))} /> : <span key={`e${i}`} />))}
+          </div>
+        </section>
+      ) : (
+        <div className="week" ref={strip} data-noswipe role="group" aria-label="Day">
+          {days.map((k) => (
+            <Day key={k} k={k} {...about(k)} letter on={k === selected} today={k === today} onPick={() => choose(k)} />
+          ))}
+        </div>
+      )}
+
+      {!whole && !choosing && (
+        <section className="day-look">
+          {look.length > 0 ? (
+            <OutfitBoard key={selected} items={look} owned={p.owned} onPiece={p.onOpen} onNext={isIdea ? (step) => setIdea(Math.max(0, idea + step)) : undefined} />
+          ) : (
+            <p className="day-none">{isPast ? 'Nothing logged for this day.' : 'Add a few more clothes and ideas appear here.'}</p>
+          )}
+          {look.length > 0 && (
+            <div className="look-foot">
+              <span>{status}</span>
+              {isIdea && (
+                <button className="icon-btn" onClick={() => setIdea(idea + 1)} aria-label="Show another idea" title="Another">
+                  <Icon name="shuffle" size={18} />
                 </button>
               )}
-              <button className="btn ghost small" onClick={() => p.onTryOn(planItems)}>
-                Style it
-              </button>
-              <button className="btn ghost small" onClick={() => setChoosing(true)}>
-                Change
-              </button>
-              <button className="btn ghost small danger" onClick={() => p.onPlan(selected, null)}>
-                Remove
-              </button>
-            </div>
-          </>
-        )}
-        {isPast && !wornItems.length && <p className="muted">Nothing logged for this day.</p>}
-        {!isPast && !planItems.length && !choosing && (
-          <button className="btn primary" onClick={() => setChoosing(true)}>
-            <Icon name="plus" size={16} /> Plan an outfit
-          </button>
-        )}
-        {!isPast && choosing && (
-          <div className="choose">
-            <p className="muted tiny">Pick an outfit for this day:</p>
-            {suggestion && (
-              <div className="choose-row suggestion">
-                <button className="choose-main" onClick={() => (p.onPlan(selected, suggestion.items.map((i) => i.id)), setChoosing(false))}>
-                  <span className="choose-pieces">
-                    {suggestion.items.map((i) => (
-                      <ItemArt key={i.id} item={i} className="mini" />
-                    ))}
-                  </span>
-                  <span className="choose-text">
-                    <b>Suggested for you</b>
-                    <small>{suggestion.items.map((i) => i.name).join(', ')}</small>
-                  </span>
+              {isIdea ? (
+                <button className="btn primary" onClick={() => p.onPlan(selected, look.map((i) => i.id))}>
+                  Plan this
                 </button>
-                <button className="btn ghost small" onClick={() => setIdea(idea + 1)} title="Show another suggestion">
-                  <Icon name="shuffle" size={15} /> Another
-                </button>
-              </div>
-            )}
-            {p.outfits.map((o) => {
-              const its = items(o.itemIds);
-              return (
-                <div key={o.id} className="choose-row">
-                  <button className="choose-main" onClick={() => (p.onPlan(selected, o.itemIds), setChoosing(false))}>
-                    <span className="choose-pieces">
-                      {its.map((i) => (
-                        <ItemArt key={i.id} item={i} className="mini" />
-                      ))}
-                    </span>
-                    <span className="choose-text">
-                      <b>{o.name ?? 'Saved look'}</b>
-                      <small>{its.map((i) => i.name).join(', ')}</small>
-                    </span>
+              ) : (
+                selected === today && !wornItems.length && (
+                  <button className="btn primary" onClick={() => p.onWear(look.map((i) => i.id))}>
+                    Wear this
                   </button>
-                </div>
-              );
-            })}
-            {!p.outfits.length && <p className="muted tiny">Outfits you save also show up here.</p>}
-            <button className="btn ghost small" onClick={() => setChoosing(false)}>
+                )
+              )}
+              <More
+                label="More for this day"
+                items={[
+                  { label: 'Style it', icon: 'person', run: () => p.onTryOn(look) },
+                  ...(!isPast && p.outfits.length ? [{ label: 'Use a saved look', icon: 'heart' as const, run: () => setChoosing(true) }] : []),
+                  ...(!isPast && planItems.length && !wornItems.length ? [{ label: 'Remove the plan', icon: 'trash' as const, run: () => p.onPlan(selected, null) }] : []),
+                ]}
+              />
+            </div>
+          )}
+        </section>
+      )}
+
+      {!whole && choosing && (
+        <section className="choose">
+          <div className="look-foot">
+            <span>Pick a saved look</span>
+            <button className="inline-link" onClick={() => setChoosing(false)}>
               Cancel
             </button>
           </div>
-        )}
-      </section>
+          <div className="outfit-grid compact">
+            {p.outfits.map((o) => (
+              <OutfitCard key={o.id} items={items(o.itemIds)} score={o.score} owned={p.owned} title={<span>{o.name ?? 'Saved look'}</span>} onLook={() => (p.onPlan(selected, o.itemIds), setChoosing(false))} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
+  );
+}
+
+const shift = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+function Day({ k, colors, planned, label, letter, on, today, onPick }: { k: string; colors: Item[]; planned: boolean; label: string; letter?: boolean; on: boolean; today: boolean; onPick: () => void }) {
+  return (
+    <button className={`cal-day ${on ? 'on' : ''} ${today ? 'is-today' : ''} ${planned ? 'planned' : ''}`} onClick={onPick} aria-label={label} aria-current={today ? 'date' : undefined} aria-pressed={on}>
+      {letter && <small>{LETTER.format(parse(k))}</small>}
+      <span className="n">{parse(k).getDate()}</span>
+      <span className="cal-dots">
+        {colors.map((it) => (
+          <i key={it.id} style={{ background: it.color }} />
+        ))}
+      </span>
+    </button>
   );
 }

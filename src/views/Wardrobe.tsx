@@ -8,7 +8,7 @@ import { FilePick } from '../components/FilePick';
 import { SEASONS, type Season } from '../types';
 import { ItemArt } from '../components/GarmentArt';
 import { Icon } from '../components/Icon';
-import { PageHead } from '../components/PageHead';
+import { Words, usePages, type Word } from '../components/Words';
 import type { CloudStatus } from '../lib/cloud';
 import { WardrobeStats } from '../components/WardrobeStats';
 import type { Place } from '../lib/weather';
@@ -42,6 +42,9 @@ interface Props {
   plannedTomorrow?: Item[];
   onPlanTomorrow: () => void;
   onUndoWear?: () => void;
+  onSearch: () => void;
+  /** Swiped past the first or last word: go to the neighbouring tab. */
+  onEdge: (dir: 'left' | 'right') => void;
 }
 
 type Sort = 'recent' | 'most' | 'least' | 'name';
@@ -51,7 +54,7 @@ const SORTS: Record<Sort, string> = { recent: 'Newest first', most: 'Most worn',
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, sampleNoticeHidden, onHideSample, onBulk, onAllBack }: Props) {
+export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, sampleNoticeHidden, onHideSample, onBulk, onAllBack, onSearch, onEdge }: Props) {
   const away = wardrobe.filter((i) => i.away);
   const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
   const [color, setColor] = useState('all');
@@ -99,6 +102,14 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
   const filtering = season !== 'all' || sort !== 'recent' || color !== 'all';
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, shown.map((i) => i.id).join(','));
+  type Show = Category | 'all' | 'away';
+  const words: Word<Show>[] = [
+    { id: 'all', label: 'All' },
+    ...CATEGORIES.filter((c) => wardrobe.some((i) => i.category === c)).map((c) => ({ id: c, label: CATEGORY_LABEL[c] })),
+    ...(away.length ? [{ id: 'away' as const, label: 'Laundry' }] : []),
+  ];
+  const page = useRef<HTMLDivElement>(null);
+  const from = usePages<Show>(page, words.map((w) => w.id), filter, setFilter, onEdge);
 
   if (!wardrobe.length) {
     return (
@@ -121,54 +132,20 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
   }
 
   return (
-    <div>
-      <PageHead title="Closet" />
+    <div className="page" ref={page} data-noswipe>
+      <h1 className="sr-only">Closet</h1>
 
-      {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
-        <p className="sample-note quiet">
-          Sample clothes.{' '}
-          <button className="inline-link strong" onClick={onClear}>
-            Start your own
-          </button>
-          {' · '}
-          <button className="inline-link" onClick={onHideSample}>
-            Keep them
-          </button>
-        </p>
-      )}
-
-
-      <div className="toolbar" id="closet-tools">
-        <div className="chips scroll-chips" role="group" aria-label="Show">
-          <button className={`chip ${filter === 'all' ? 'on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-            All
-          </button>
-          {CATEGORIES.map((c) => {
-            const n = wardrobe.filter((i) => i.category === c).length;
-            return n ? (
-              <button key={c} className={`chip ${filter === c ? 'on' : ''}`} aria-pressed={filter === c} onClick={() => setFilter(c)}>
-                {CATEGORY_LABEL[c]}
-              </button>
-            ) : null;
-          })}
-          {away.length > 0 && (
-            <button className={`chip ${filter === 'away' ? 'on' : ''}`} aria-pressed={filter === 'away'} onClick={() => setFilter('away')}>
-              In the laundry
-            </button>
-          )}
-          {filter === 'away' && (
-            <button className="chip" onClick={() => (onAllBack(), setFilter('all'))}>
-              All clean
-            </button>
-          )}
-        </div>
-        <button className={`icon-btn filter-btn ${filtering ? 'active' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} aria-label={filtering ? 'Filters, on' : 'Filters'} title="Filters">
+      <Words words={words} value={filter} onChange={setFilter} label="Show">
+        <button className={`icon-btn filter-btn ${filtering ? 'active' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} aria-label={filtering ? 'Search and filters, on' : 'Search and filters'} title="Search and filters">
           <Icon name="sliders" size={17} />
           {filtering && <span className="dot" aria-hidden />}
         </button>
-      </div>
+      </Words>
       {showFilters && (
         <div className="filters">
+          <button className="search-row" onClick={onSearch}>
+            <Icon name="search" size={18} /> Search your clothes
+          </button>
       {colors.length > 1 && (
         <div className="closet-colors" role="group" aria-label="Color">
           {colors.map((c) => (
@@ -224,7 +201,13 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
         </p>
       )}
 
-      <div className="item-grid" ref={grid}>
+      {filter === 'away' && (
+        <button className="btn ghost small" onClick={() => (onAllBack(), setFilter('all'))}>
+          Everything is clean
+        </button>
+      )}
+
+      <div className={`item-grid stage ${from}`} ref={grid}>
         {shown.map((i) => (
           <button key={i.id} data-flip-id={i.id} className="item-card bare" aria-label={i.name} title={i.name} onClick={() => onOpen(i)}>
             <ItemArt item={i} />
@@ -232,6 +215,18 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
           </button>
         ))}
       </div>
+      {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (
+        <p className="sample-note quiet">
+          Sample clothes.{' '}
+          <button className="inline-link strong" onClick={onClear}>
+            Start your own
+          </button>
+          {' · '}
+          <button className="inline-link" onClick={onHideSample}>
+            Keep them
+          </button>
+        </p>
+      )}
     </div>
   );
 }

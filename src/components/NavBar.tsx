@@ -125,7 +125,6 @@ export function NavBar<T extends string>(p: Props<T>) {
             </span>
             <span className="grow-text">
               <b>Photos of your clothes</b>
-              <small>Several at once. Backgrounds removed.</small>
             </span>
           </FilePick>
           {p.create.map((s) => (

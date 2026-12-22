@@ -273,9 +273,11 @@ export function Ask(p: Props) {
 
       {empty && (
         <section className="ask-home">
-          <div className="ask-orb">
-            <Orb size={88} mood="hello" alive />
-          </div>
+          {(asking || ctx.wardrobe.length < 3) && (
+            <div className="ask-orb">
+              <Orb size={88} mood="hello" alive />
+            </div>
+          )}
           {asking ? (
           <div className="ask-examples">
             <ul className="ask-suggest">
@@ -326,7 +328,7 @@ export function Ask(p: Props) {
                 return (
                   <div key={k} className="chat-outfit" style={tint(items)}>
                     {k === 0 && !plan ? (
-                      <OutfitBoard items={items} wide onPiece={p.onOpen} />
+                      <OutfitBoard items={items} onPiece={p.onOpen} />
                     ) : (
                       <div className="chat-pieces">
                         {items.map((i) => (
@@ -339,7 +341,7 @@ export function Ask(p: Props) {
                     <div className="chat-outfit-meta">
                       <b>{o.title}</b>
                       <span className="actions">
-                        <button className="btn ghost small" onClick={() => p.onTryOn(items)} aria-label={`Style it: ${o.title}`}>
+                        <button className="inline-link" onClick={() => p.onTryOn(items)} aria-label={`Style it: ${o.title}`}>
                           Style it
                         </button>
                         {plan ? (
@@ -347,8 +349,8 @@ export function Ask(p: Props) {
                             Plan
                           </button>
                         ) : (
-                          <button className="btn ghost small" aria-label={`Save: ${o.title}`} onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>
-                            Save
+                          <button className="icon-btn save-look" aria-label={`Save: ${o.title}`} title="Save" onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>
+                            <Icon name="heart" size={19} />
                           </button>
                         )}
                       </span>

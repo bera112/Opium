@@ -8,7 +8,7 @@ import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { renderBoard, saveImage } from '../lib/share';
 import { IS_ARTIFACT } from '../lib/platform';
-import { washOf } from '../lib/tint';
+import { tint, washOf } from '../lib/tint';
 import { boardLayout } from '../lib/board';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
@@ -200,7 +200,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         {cost ? <p className="muted">{cost} to buy</p> : null}
       </div>
 
-      <div ref={stage} data-noswipe className={`board board-${board}`} style={{ background: paint(bg) }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`}>
+      <div ref={stage} data-noswipe className={`board board-${board}`} style={board === 'outfit' ? tint(items) : { background: paint(bg) }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`}>
         {items.length === 0 && <p className="board-empty">Add a piece below.</p>}
         {items.map((it) => {
           const b = boxes[it.category];

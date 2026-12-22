@@ -57,48 +57,42 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen,
   if (!items?.length) return null;
   const title = logged ? 'Wearing today' : usePlan ? 'Planned for today' : 'Today';
 
+  const another = (step: 1 | -1) => {
+    setPinned(null);
+    setOffset(Math.max(0, offset + step));
+  };
+
   return (
     <section className="today">
-      <div className="today-top">
-        <span className="today-title">{title}</span>
-        <span className="muted">
-          {DATE.format(new Date())}
-          {weather && ` · ${temp(weather.high)} ${weather.label.toLowerCase()}`}
+      <OutfitBoard key={offset} items={items} onPiece={onOpen} onNext={logged ? undefined : another} />
+      <div className="look-foot">
+        <span>
+          <b>{title}</b>
+          {weather ? `${temp(weather.high)}, ${weather.label.toLowerCase()}` : DATE.format(new Date())}
         </span>
-        {!logged && (
-          <button className="icon-btn today-next" aria-label="Show another outfit" title="Another" onClick={() => {
-              setPinned(null);
-              setOffset(offset + 1);
-            }}>
-            <Icon name="shuffle" size={16} />
-          </button>
-        )}
-      </div>
-      <OutfitBoard items={items} onPiece={onOpen} wide />
-      <div className="today-actions">
         {logged ? (
-          <>
-            <span className="muted" role="status">
-              <Icon name="check" size={15} /> Logged
-            </span>
-            {onUndo && (
-              <button className="text-btn" onClick={onUndo}>
-                Undo
-              </button>
-            )}
-          </>
+          onUndo && (
+            <button className="inline-link" onClick={onUndo}>
+              Undo
+            </button>
+          )
         ) : (
           <>
-            <button className="pill solid" onClick={() => {
+            <button className="icon-btn" aria-label="Show another outfit" title="Another" onClick={() => another(1)}>
+              <Icon name="shuffle" size={19} />
+            </button>
+            <button
+              className="btn primary"
+              onClick={() => {
                 const ids = items.map((i) => i.id);
                 setPinned(ids);
                 onWear(ids);
-              }}>
+              }}
+            >
               Wear this
             </button>
           </>
         )}
-
       </div>
     </section>
   );

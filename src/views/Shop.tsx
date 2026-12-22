@@ -8,7 +8,7 @@ import { matchStats, type MatchStats } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { More, type MoreItem } from '../components/More';
 import { Icon } from '../components/Icon';
-import { PageHead } from '../components/PageHead';
+import { Words, usePages, type Word } from '../components/Words';
 
 interface Props {
   wardrobe: Item[];
@@ -28,6 +28,9 @@ interface Props {
   hasLive: boolean;
   /** Item ids in the recommender's order (best first). */
   rank?: string[];
+  onSearch: () => void;
+  /** Swiped past the first or last word: go to the neighbouring tab. */
+  onEdge: (dir: 'left' | 'right') => void;
 }
 
 type Sort = 'match' | 'value' | 'low' | 'high';
@@ -45,7 +48,7 @@ export function perOutfit(i: Item, outfits: number): string | undefined {
   return money(amount, i.id.startsWith('shop-') ? displayCurrency() : (i.currency ?? 'USD'));
 }
 
-export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onToggleWish, view: wanted, setView, liveNew, live, hasLive, rank }: Props) {
+export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onToggleWish, view: wanted, setView, liveNew, live, hasLive, rank, onSearch, onEdge }: Props) {
   const view = hasLive ? wanted : 'catalog';
   const [sort, setSort] = useState<Sort>('match');
   const [onlyWish, setOnlyWish] = useState(false);
@@ -98,50 +101,40 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, view === 'catalog' ? shown.map((i) => i.id).join(',') : 'live');
 
+  type Show = Category | 'all' | 'live';
+  const words: Word<Show>[] = [...(hasLive ? [{ id: 'live' as const, label: 'New', dot: liveNew > 0 }] : []), { id: 'all', label: hasLive ? 'Ideas' : 'All' }, ...CATEGORIES.map((c) => ({ id: c, label: CATEGORY_LABEL[c] }))];
+  const at: Show = view === 'live' ? 'live' : category;
+  const go = (w: Show) => {
+    setView(w === 'live' ? 'live' : 'catalog');
+    if (w !== 'live') setCategory(w);
+  };
+  const page = useRef<HTMLDivElement>(null);
+  const from = usePages<Show>(page, words.map((w) => w.id), at, go, onEdge);
+
   return (
-    <div>
-      <PageHead title="Shop" />
+    <div className="page" ref={page} data-noswipe>
+      <h1 className="sr-only">Shop</h1>
+      <Words words={words} value={at} onChange={go} label="Show">
+        <More
+          label="Search and sort"
+          icon="sliders"
+          items={[{ label: 'Search', icon: 'search', run: onSearch } as MoreItem].concat(([
+            ['match', 'For you'],
+            ['value', 'Best value per outfit'],
+            ['low', 'Price: low to high'],
+            ['high', 'Price: high to low'],
+          ] as [Sort, string][]).map(([v, l]): MoreItem => ({ label: l, icon: sort === v ? 'check' : undefined, run: () => setSort(v) })), { label: onlyWish ? 'Show everything' : 'Only my wishlist', icon: 'heart', run: () => setOnlyWish(!onlyWish) })}
+        />
+      </Words>
 
-      {hasLive && <div className="seg shop-seg" role="tablist">
-        <button role="tab" aria-selected={view === 'catalog'} className={view === 'catalog' ? 'on' : ''} onClick={() => setView('catalog')}>
-          Ideas
-        </button>
-        <button role="tab" aria-selected={view === 'live'} className={view === 'live' ? 'on' : ''} onClick={() => setView('live')}>
-          New from stores {liveNew > 0 && <span className="count">{liveNew}</span>}
-        </button>
-      </div>}
-
-      <div key={view} className="view-fade">
+      <div className={from}>
       {view === 'live' ? (
         live
       ) : (
       <>
 
-      <div className="toolbar">
-        <div className="chips scroll-chips" role="group" aria-label="Show">
-          <button className={`chip ${category === 'all' ? 'on' : ''}`} aria-pressed={category === 'all'} onClick={() => setCategory('all')}>
-            All
-          </button>
-          {CATEGORIES.map((c) => (
-            <button key={c} className={`chip ${category === c ? 'on' : ''}`} aria-pressed={category === c} onClick={() => setCategory(c)}>
-              {CATEGORY_LABEL[c]}
-            </button>
-          ))}
-        </div>
-        <More
-          label="Sort and filter"
-          icon="sliders"
-          items={([
-            ['match', 'For you'],
-            ['value', 'Best value per outfit'],
-            ['low', 'Price: low to high'],
-            ['high', 'Price: high to low'],
-          ] as [Sort, string][]).map(([v, l]): MoreItem => ({ label: l, icon: sort === v ? 'check' : undefined, run: () => setSort(v) })).concat({ label: onlyWish ? 'Show everything' : 'Only my wishlist', icon: 'heart', run: () => setOnlyWish(!onlyWish) })}
-        />
-      </div>
-
       {shown.length === 0 && <p className="empty">Nothing here yet.</p>}
-      <div className="item-grid shop" ref={grid}>
+      <div className="item-grid shop stage" ref={grid}>
         {shown.map((i) => {
           return (
             <div key={i.id} data-flip-id={i.id} className="item-card shop-card">

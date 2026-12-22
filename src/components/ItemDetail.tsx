@@ -115,7 +115,7 @@ export function ItemDetail(p: Props) {
       </div>
 
       <div className="section-head">
-        <h3>{isOwned ? 'Outfits with this piece' : 'How you would wear it'}</h3>
+        <h3>Wear it with</h3>
         {outfits.length > 0 && (
           <button className="icon-btn" onClick={() => setSeed((s) => s + 1)} aria-label="Show other outfits" title="Shuffle">
             <Icon name="shuffle" size={16} />
@@ -127,24 +127,16 @@ export function ItemDetail(p: Props) {
           Not enough pieces yet to complete an outfit with this. Add {item.category === 'bottom' ? 'some tops' : item.category === 'top' ? 'some bottoms' : 'tops and bottoms'} to your wardrobe.
         </p>
       ) : (
-        <div className="outfit-grid compact">
+        <div className="look-row" data-noswipe>
           {outfits.map((o) => (
             <OutfitCard
               key={o.key}
               items={o.items}
               score={o.score}
-              reasons={o.reasons}
               owned={owned}
-              footer={
-                <div className="actions">
-                  <button className="btn ghost small" onClick={() => p.onTryOn(o.items)}>
-                    Style it
-                  </button>
-                  <button className="icon-btn" disabled={p.savedKeys.has(o.key)} aria-label={p.savedKeys.has(o.key) ? 'Saved' : 'Save outfit'} title="Save" onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
-                    <Icon name={p.savedKeys.has(o.key) ? 'check' : 'heart'} size={16} />
-                  </button>
-                </div>
-              }
+              onLook={() => p.onTryOn(o.items)}
+              saved={p.savedKeys.has(o.key)}
+              onSave={() => p.onSaveOutfit(o.items, o.score, o.reasons)}
             />
           ))}
         </div>

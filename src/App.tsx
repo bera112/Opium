@@ -351,13 +351,12 @@ export default function App() {
     ...(caps.finds ? [{ label: 'From a screenshot', icon: 'search' as const, run: () => setModal({ kind: 'lens' }) }] : []),
     { label: 'Without a photo', icon: 'edit', run: () => setModal({ kind: 'form', mode: 'wardrobe' }) },
     { label: 'Something from a store', icon: 'heart', run: () => setModal({ kind: 'form', mode: 'find' }) },
-    { label: 'Plan the week', icon: 'calendar', run: () => goOutfits('planner') },
-    { label: 'Pack a trip', icon: 'bag', run: () => goOutfits('pack') },
   ];
   const shortcuts: Partial<Record<Tab, Shortcut[]>> = {
     ask: [
       { label: 'New chat', icon: 'newChat', run: () => (dispatch({ type: 'newChat' }), setTab('ask')) },
       { label: 'Past chats', icon: 'menu', run: () => (setTab('ask'), setDrawerSignal((n) => n + 1)) },
+      { label: 'Settings', icon: 'settings', run: () => setModal({ kind: 'settings' }) },
     ],
     wardrobe: [
       { label: 'Add a piece', icon: 'plus', run: () => setModal({ kind: 'form', mode: 'wardrobe' }) },
@@ -376,6 +375,11 @@ export default function App() {
     ],
   };
   const order = TABS.map((t) => t.id);
+  /** A page swiped past its last word carries on to the next tab. */
+  const onEdge = (dir: 'left' | 'right') => {
+    const next = order[order.indexOf(tab) + (dir === 'left' ? 1 : -1)];
+    if (next) setTab(next, dir);
+  };
   useSwipe(mainRef, {
     enabled: !modal && !searchOpen,
     onLeft: () => {
@@ -425,7 +429,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="top">
+      <header className={`top on-${tab}`}>
         <div className="brand">
           <span className="logo-mark">
             <Orb size={34} mood={aiBusy ? 'thinking' : 'hello'} alive={aiBusy} />
@@ -433,7 +437,7 @@ export default function App() {
           <span className="logo">
             <span className="logo-word">Hanger</span>
             <span className="logo-page" aria-hidden="true">
-              {tab === 'ask' ? 'Hanger' : TABS.find((t) => t.id === tab)?.label}
+              Hanger
             </span>
           </span>
         </div>
@@ -451,11 +455,6 @@ export default function App() {
           create={createActions}
           shortcuts={shortcuts}
         />
-        {(tab === 'wardrobe' || tab === 'shop') && (
-        <button className="gear top-search" onClick={() => setSearchOpen(true)} aria-label="Search" title="Search">
-          <Icon name="search" size={20} />
-        </button>
-        )}
         <button className="gear" onClick={() => setModal({ kind: 'settings' })} aria-label="Settings">
           <Icon name="settings" size={20} />
         </button>
@@ -547,6 +546,8 @@ export default function App() {
             plannedToday={(state.plans?.[today] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
             weatherPlace={state.weatherPlace}
             onSetupWeather={() => setModal({ kind: 'settings' })}
+            onSearch={() => setSearchOpen(true)}
+            onEdge={onEdge}
             onAllBack={() => {
               dispatch({ type: 'setAway', ids: state.wardrobe.map((i) => i.id), away: false });
               flash('Everything is back in the closet');
@@ -594,6 +595,8 @@ export default function App() {
             liveNew={liveNew}
             hasLive={caps.finds || state.finds.length > 0}
             rank={shopRank}
+            onSearch={() => setSearchOpen(true)}
+            onEdge={onEdge}
             live={
               <LiveFinds
                 finds={state.finds.filter((f) => !owned.has(f.id))}
@@ -628,20 +631,18 @@ export default function App() {
             setLock={setLock}
             savedKeys={savedKeys}
             onSave={saveOutfit}
-            onOpen={open}
             onTryOn={tryOn}
             view={outfitsView}
             setView={(v) => {
               setToast((cur) => (cur?.undo ? cur : null));
               setOutfitsView(v);
             }}
-            savedCount={state.outfits.length}
+            onEdge={onEdge}
             saved={
               <SavedLooks
                 outfits={state.outfits}
                 owned={owned}
                 resolve={(id) => lookup.get(id)}
-                onOpen={open}
                 onTryOn={tryOn}
                 onWear={(o) => {
                   const before = state;
@@ -703,7 +704,7 @@ export default function App() {
                 resolve={(id) => lookup.get(id)}
                 onPlan={(day, itemIds) => {
                   dispatch({ type: 'plan', day, itemIds });
-                  if (itemIds) flash('Planned');
+                  void tap('success');
                 }}
                 onWear={wearToday}
                 onOpen={open}

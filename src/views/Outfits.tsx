@@ -1,12 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item, Season, Style } from '../types';
 import { SEASONS, STYLES } from '../types';
 import { currentSeason, generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { Icon } from '../components/Icon';
-import { PageHead } from '../components/PageHead';
-import { shareOutfit } from '../lib/share';
+import { Words, usePages, type Word } from '../components/Words';
 import { MixMatch } from '../components/MixMatch';
 
 interface Props {
@@ -17,21 +16,28 @@ interface Props {
   setLock: (items: Item[]) => void;
   savedKeys: Set<string>;
   onSave: (items: Item[], score: number, reasons: string[], occasion: Style | 'any') => void;
-  onOpen: (item: Item) => void;
   onTryOn: (items: Item[]) => void;
   planner: ReactNode;
   saved: ReactNode;
   pack: ReactNode;
-  savedCount: number;
   view: OutfitsView;
   setView: (v: OutfitsView) => void;
   /** Open the add form: the next step when there aren't enough clothes for an outfit. */
   onAdd?: () => void;
+  /** Swiped past the first or last word: go to the neighbouring tab. */
+  onEdge: (dir: 'left' | 'right') => void;
 }
 
 export type OutfitsView = 'mix' | 'ideas' | 'saved' | 'planner' | 'pack';
 
-export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onOpen, onTryOn, planner, saved, pack, savedCount, view, setView, onAdd }: Props) {
+const WORDS: Word<OutfitsView>[] = [
+  { id: 'mix', label: 'Make' },
+  { id: 'saved', label: 'Saved' },
+  { id: 'planner', label: 'Week' },
+  { id: 'pack', label: 'Trip' },
+];
+
+export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onTryOn, planner, saved, pack, view, setView, onAdd, onEdge }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
@@ -52,29 +58,19 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
   const need: [string, boolean][] = [['top', has('top') || has('dress')], ['bottom', has('bottom') || has('dress')], ['pair of shoes', has('shoes')]];
   const pickable = mixWishlist ? [...wardrobe, ...extra] : wardrobe;
 
-  return (
-    <div>
-      <PageHead title="Outfits" />
+  const at: OutfitsView = view === 'ideas' ? 'mix' : view;
+  const page = useRef<HTMLDivElement>(null);
+  const from = usePages<OutfitsView>(page, WORDS.map((w) => w.id), at, setView, onEdge);
 
-      <div className="seg shop-seg" role="tablist">
-        {(
-          [
-            ['mix', 'Make', ['mix', 'ideas']],
-            ['saved', 'Saved', ['saved']],
-            ['planner', 'Plan', ['planner', 'pack']],
-          ] as [OutfitsView, string, OutfitsView[]][]
-        ).map(([v, label, group]) => (
-          <button key={v} role="tab" aria-selected={group.includes(view)} className={group.includes(view) ? 'on' : ''} onClick={() => !group.includes(view) && setView(v)}>
-            {label}
-            {v === 'saved' && savedCount > 0 && <span className="seg-n">{savedCount}</span>}
-          </button>
-        ))}
-      </div>
-      <div key={view} className="view-fade">
+  return (
+    <div className="page" ref={page} data-noswipe>
+      <h1 className="sr-only">Outfits</h1>
+      <Words words={WORDS} value={at} onChange={setView} label="Outfits" />
+      <div key={view} className={from || 'view-fade'}>
       {view === 'ideas' && canDress && (
         <div className="ideas-head">
           <button className="inline-link" onClick={() => setView('mix')}>
-            <Icon name="arrowLeft" size={16} /> Make your own
+            <Icon name="arrowLeft" size={16} /> Back
           </button>
           <span className="actions">
             <button className={`icon-btn filter-btn ${tuned ? 'active' : ''}`} aria-expanded={tune} aria-label={tuned ? 'Occasion and pieces, on' : 'Occasion and pieces'} title="Occasion and pieces" onClick={() => setTune(!tune)}>
@@ -87,17 +83,6 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
           </span>
         </div>
       )}
-      {(view === 'planner' || view === 'pack') && (
-        <div className="sub-switch" role="group" aria-label="Plan">
-          <button className={`inline-link ${view === 'planner' ? 'on' : ''}`} aria-pressed={view === 'planner'} onClick={() => setView('planner')}>
-            This week
-          </button>
-          <button className={`inline-link ${view === 'pack' ? 'on' : ''}`} aria-pressed={view === 'pack'} onClick={() => setView('pack')}>
-            A trip
-          </button>
-        </div>
-      )}
-
       {!canDress && (view === 'mix' || view === 'ideas') ? (
         <div className="empty-state next-step">
           <h2>Outfits start with three pieces</h2>
@@ -183,20 +168,10 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
               key={o.key}
               items={o.items}
               score={o.score}
-              reasons={o.reasons}
               owned={owned}
-              onItemClick={onOpen}
-              onShare={() => shareOutfit(o.items, o.score)}
-              footer={
-                <div className="actions">
-                  <button className="btn primary small" onClick={() => onTryOn(o.items)}>
-                    Style it
-                  </button>
-                  <button className="btn ghost small" disabled={savedKeys.has(o.key)} onClick={() => onSave(o.items, o.score, o.reasons, occasion)}>
-                    {savedKeys.has(o.key) ? 'Saved' : 'Save'}
-                  </button>
-                </div>
-              }
+              onLook={() => onTryOn(o.items)}
+              saved={savedKeys.has(o.key)}
+              onSave={() => onSave(o.items, o.score, o.reasons, occasion)}
             />
           ))}
         </div>

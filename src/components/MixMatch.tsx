@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Category, Item, Style } from '../types';
-import { currentSeason, generateOutfits, outfitKey, scoreLabel, scoreOutfit, sortBySlot } from '../lib/outfits';
+import { currentSeason, generateOutfits, outfitKey, scoreOutfit, sortBySlot } from '../lib/outfits';
 import { shareOutfit } from '../lib/share';
 import { tap } from '../lib/native';
-import { reducedMotion } from '../lib/motion';
-import { ItemArt } from './GarmentArt';
 import { OutfitBoard } from './OutfitBoard';
 import { More } from './More';
+import { PieceRail } from './PieceRail';
 import { Icon } from './Icon';
 
 interface Props {
@@ -30,8 +29,8 @@ const ROWS: { id: RowId; label: string; short: string; optional: boolean; match:
 const NONE = '__none__';
 
 /**
- * Mix & match: the whole look on one board. Tap a piece to swap it from the
- * rail underneath, lock the ones you like, shuffle the rest.
+ * Mix & match: the whole look fills the screen. Swipe a piece to change it, or tap
+ * it to see every option, keep the ones you like and shuffle the rest.
  */
 export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas }: Props) {
   const rows = useMemo(
@@ -46,7 +45,6 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   const [locked, setLocked] = useState<Set<RowId>>(new Set());
   const [seed, setSeed] = useState(1);
   const [slot, setSlot] = useState<RowId | null>(null);
-  const rail = useRef<HTMLDivElement>(null);
 
   const chosen = (id: RowId) => {
     const row = rows.find((r) => r.id === id);
@@ -69,14 +67,6 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   const current = dress && slot === 'bottom' ? 'top' : slot;
   // The board comes first; the swap tray opens when you tap a piece.
   const row = rows.find((r) => r.id === current);
-  const currentKey = row ? (chosen(row.id)?.id ?? NONE) : NONE;
-
-  // Keep the piece you're wearing in the middle of the rail.
-  useEffect(() => {
-    const el = rail.current;
-    const card = el?.querySelector<HTMLElement>('.on');
-    if (el && card) el.scrollTo({ left: card.offsetLeft - (el.clientWidth - card.clientWidth) / 2, behavior: reducedMotion() ? 'auto' : 'smooth' });
-  }, [row?.id, currentKey]);
 
   // Start on a good outfit.
   useEffect(() => {
@@ -84,14 +74,22 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows.length]);
 
+  /** Looks Shuffle has already shown, so it doesn't bounce between two. */
+  const shown = useRef<string[]>([]);
   function shuffle(initial = false) {
     const lock = (Object.keys(pick) as RowId[])
       .filter((id) => locked.has(id))
       .map(chosen)
       .filter((x): x is Item => !!x);
-    const best =
-      generateOutfits(wardrobe, { lock, seed: seed + 1, limit: 1, diverse: false, season: currentSeason() })[0] ??
-      generateOutfits(wardrobe, { lock, seed: seed + 1, limit: 1, diverse: false })[0];
+    const opts = { lock, seed: seed + 1, limit: 12, diverse: false };
+    let pool = generateOutfits(wardrobe, { ...opts, season: currentSeason() });
+    if (!pool.length) pool = generateOutfits(wardrobe, opts);
+    // The best look not shown lately; once they've all been seen, start over.
+    const key = (o: { items: Item[] }) => o.items.map((i) => i.id).sort().join();
+    const unseen = pool.filter((o) => !shown.current.includes(key(o)));
+    if (!unseen.length) shown.current = shown.current.slice(-1);
+    const best = unseen[0] ?? pool.find((o) => !shown.current.includes(key(o))) ?? pool[0];
+    if (best) shown.current.push(key(best));
     setSeed((s) => s + 1);
     if (!best) return;
     const next = { ...pick };
@@ -114,75 +112,62 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
   const saved = savedKeys.has(outfitKey(items));
   if (!rows.length) return null;
   const isLocked = !!row && locked.has(row.id);
+  const set = (id: RowId, item: string | null) => setPick((p) => ({ ...p, [id]: item ?? NONE }));
+  /** Swiping a piece: the next one of its kind (never "none"; that's in the rail). */
+  const swap = (item: Item, step: 1 | -1) => {
+    const id = rowOf(item.category);
+    const list = rows.find((r) => r.id === id)!.options.filter((o): o is Item => !!o);
+    if (list.length < 2) return;
+    set(id, list[(list.findIndex((o) => o.id === item.id) + step + list.length) % list.length].id);
+    void tap();
+  };
+  const missing = rows.filter((r) => !chosen(r.id) && !(dress && r.id === 'bottom'));
 
   return (
     <div className={`mix ${row ? 'open' : ''}`}>
-      <OutfitBoard items={items} owned={owned} active={row && chosen(row.id)?.category} locked={(c) => locked.has(rowOf(c))} onPiece={(i) => setSlot(rowOf(i.category) === current ? null : rowOf(i.category))} />
+      <OutfitBoard
+        items={items}
+        owned={owned}
+        active={row && chosen(row.id)?.category}
+        locked={(c) => locked.has(rowOf(c))}
+        onPiece={(i) => setSlot(rowOf(i.category) === current ? null : rowOf(i.category))}
+        onSwap={swap}
+      />
 
       <div className="mix-side">
-        {row && (
-          <>
-        <div className="mix-slots">
-          <div className="chips scroll-chips" role="group" aria-label="Piece to change">
-            {rows.map((r) => (
-              <button key={r.id} className={`chip ${r.id === row.id ? 'on' : ''}`} aria-pressed={r.id === row.id} aria-label={r.label} disabled={r.id === 'bottom' && dress} onClick={() => setSlot(r.id)}>
-                {r.short}
+        {row ? (
+          <div className="mix-pick">
+            <PieceRail key={row.id} options={row.options} value={chosen(row.id)?.id ?? null} onPick={(id) => set(row.id, id)} noneLabel={`No ${row.label.toLowerCase()}`} />
+            <div className="mix-name">
+              <button className={`icon-btn mix-lock ${isLocked ? 'on' : ''}`} onClick={() => toggleLock(row.id)} aria-pressed={isLocked} aria-label={`Keep this ${row.label.toLowerCase()} when shuffling`} title="Keep this piece when you shuffle">
+                <Icon name={isLocked ? 'lock' : 'unlock'} size={17} />
               </button>
-            ))}
+              <b role="status">{chosen(row.id)?.name ?? `No ${row.label.toLowerCase()}`}</b>
+              <button className="icon-btn" onClick={() => setSlot(null)} aria-label="Done" title="Done">
+                <Icon name="check" size={18} />
+              </button>
+            </div>
           </div>
-          <button className={`icon-btn mix-lock ${isLocked ? 'on' : ''}`} onClick={() => toggleLock(row.id)} aria-pressed={isLocked} aria-label={`Keep this ${row.label.toLowerCase()} when shuffling`} title="Keep this piece when you shuffle">
-            <Icon name={isLocked ? 'lock' : 'unlock'} size={17} />
-          </button>
-        </div>
-
-        <div className="mix-rail" ref={rail} data-noswipe key={row.id}>
-          {row.options.map((o) => {
-            const key = o ? o.id : NONE;
-            const on = currentKey === key;
-            return (
-              <button
-                key={key}
-                className={`mix-option ${on ? 'on' : ''}`}
-                aria-label={o ? o.name : `No ${row.label.toLowerCase()}`}
-                aria-pressed={on}
-                onClick={() => {
-                  setPick((p) => ({ ...p, [row.id]: key }));
-                  void tap();
-                }}
-              >
-                {o ? <ItemArt item={o} /> : <span className="art none">None</span>}
-              </button>
-            );
-          })}
-        </div>
-
-          </>
+        ) : (
+          <p className="mix-verdict" role="status">
+            {complete ? 'Swipe a piece to change it' : 'Pick a top, bottom and shoes'}
+          </p>
         )}
 
-        <p className="mix-verdict" role="status">
-          {complete ? (
-            <>
-              <b>{scoreLabel(score)} match</b> {row ? reasons[0] : 'Tap a piece to change it.'}
-            </>
-          ) : (
-            'Pick a top, bottom and shoes'
-          )}
-        </p>
-
         <div className="actions mix-actions">
+          <button className={`icon-btn save-look ${saved ? 'on' : ''}`} disabled={!complete || saved} aria-label={saved ? 'Saved' : 'Save'} title={saved ? 'Saved' : 'Save'} onClick={() => onSave(items, score, reasons, 'any')}>
+            <Icon name="heart" size={21} filled={saved} />
+          </button>
           <button className="btn primary" onClick={() => shuffle()}>
             <Icon name="shuffle" size={16} /> Shuffle
-          </button>
-          <button className="btn ghost" disabled={!complete || saved} onClick={() => onSave(items, score, reasons, 'any')}>
-            {saved ? 'Saved' : 'Save'}
           </button>
           <More
             label="More for this outfit"
             items={[
-              { label: row ? 'Done swapping' : 'Swap or add a piece', icon: 'layers', run: () => setSlot(row ? null : (rows.find((r) => r.optional && !chosen(r.id))?.id ?? 'top')) },
+              ...missing.map((r) => ({ label: `Add ${r.id === 'outer' ? 'a jacket' : r.id === 'acc' ? 'an accessory' : r.label.toLowerCase()}`, icon: 'plus' as const, run: () => setSlot(r.id) })),
               { label: 'Style it', icon: 'person', run: () => onTryOn(items), disabled: !complete },
               { label: 'Save as image', icon: 'share', run: () => shareOutfit(items, score), disabled: !complete },
-              ...(onIdeas ? [{ label: 'See ready-made ideas', icon: 'sparkle' as const, run: onIdeas }] : []),
+              ...(onIdeas ? [{ label: 'Ready-made ideas', icon: 'sparkle' as const, run: onIdeas }] : []),
             ]}
           />
         </div>

@@ -174,20 +174,10 @@ export function Stylist(p: Props) {
                 key={o.title}
                 items={o.items}
                 score={o.score}
-                reasons={[o.title]}
                 owned={owned}
-                onItemClick={p.onOpen}
-                footer={
-                  <div className="actions">
-                    <p className="piece-names why">{o.why}</p>
-                    <button className="btn primary small" onClick={() => p.onTryOn(o.items)}>
-                      Style it
-                    </button>
-                    <button className="btn ghost small" onClick={() => p.onSaveOutfit(o.items, o.score, o.reasons)}>
-                      Save
-                    </button>
-                  </div>
-                }
+                title={<span title={o.why}>{o.title}</span>}
+                onLook={() => p.onTryOn(o.items)}
+                onSave={() => p.onSaveOutfit(o.items, o.score, o.reasons)}
               />
             ))}
           </div>
