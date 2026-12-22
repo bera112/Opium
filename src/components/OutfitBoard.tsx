@@ -121,7 +121,8 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, lo
 function useEntrance(root: React.RefObject<HTMLElement>, items: Item[], stage: boolean, cheer: boolean, locks: string) {
   const known = useRef(new Map<string, HTMLElement>());
   const running = useRef<gsap.core.Timeline | null>(null);
-  const ids = items.map((i) => i.id).join();
+  // Sorted: the same pieces in another order are still the same look.
+  const ids = items.map((i) => i.id).sort().join();
   const was = useRef({ cheer, locks, ids });
 
   const stop = () => {
@@ -197,7 +198,7 @@ function useEntrance(root: React.RefObject<HTMLElement>, items: Item[], stage: b
     }
     const added = locks.split(',').find((id) => id && !old.locks.split(',').includes(id));
     if (added && locks !== old.locks) rings(gsap.timeline(), 0, known.current.get(added));
-  }, [cheer, locks, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cheer, locks, ids, stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => stop, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
