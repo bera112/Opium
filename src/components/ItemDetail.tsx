@@ -1,4 +1,3 @@
-import { useAura } from '../lib/aura';
 import { price } from '../lib/money';
 import { useMemo, useState } from 'react';
 import type { Item } from '../types';
@@ -33,7 +32,6 @@ export function ItemDetail(p: Props) {
   const { item, wardrobe, owned, wished } = p;
   const isOwned = owned.has(item.id);
   const isWished = wished.has(item.id);
-  useAura([item]);
   const [seed, setSeed] = useState(1);
   const [confirmRemove, setConfirmRemove] = useState(false);
 

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Category, Item } from '../types';
-import { useAura } from '../lib/aura';
 import { boardLayout, SPOTLIGHT, wideLayout } from '../lib/board';
 import { useSwipe } from '../lib/gestures';
 import { price } from '../lib/money';
@@ -49,7 +48,6 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
   const root = useRef<HTMLElement>(null);
   const held = useRef<HTMLElement | null>(null);
   const swipes = !!(onSwap || onNext);
-  useAura(stage ? items : null);
   useEntrance(root, items, !!stage, !!cheer, items.filter((i) => locked?.(i.category)).map((i) => i.id).join());
 
   const swipe = (step: 1 | -1) => {

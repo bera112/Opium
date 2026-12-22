@@ -1,6 +1,5 @@
 import { money, displayCurrency, price, priceValue } from '../lib/money';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { useGridAura } from '../lib/aura';
 import { useFlipGrid } from '../lib/motion';
 import type { Category, Item, Shape } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
@@ -101,7 +100,6 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
 
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, view === 'catalog' ? shown.map((i) => i.id).join(',') : 'live');
-  useGridAura(grid, view === 'catalog' ? shown.map((i) => i.id).join(',') : 'live');
 
   type Show = Category | 'all' | 'live';
   const words: Word<Show>[] = [...(hasLive ? [{ id: 'live' as const, label: 'New', dot: liveNew > 0 }] : []), { id: 'all', label: hasLive ? 'Ideas' : 'All' }, ...CATEGORIES.map((c) => ({ id: c, label: CATEGORY_LABEL[c] }))];

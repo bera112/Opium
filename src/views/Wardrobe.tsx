@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useGridAura } from '../lib/aura';
 import { useFlipGrid } from '../lib/motion';
 import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
@@ -104,7 +103,6 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
   const filtering = season !== 'all' || sort !== 'recent' || color !== 'all';
   const grid = useRef<HTMLDivElement>(null);
   useFlipGrid(grid, shown.map((i) => i.id).join(','));
-  useGridAura(grid, shown.map((i) => i.id).join(','));
   type Show = Category | 'all' | 'away';
   const words: Word<Show>[] = [
     { id: 'all', label: 'All' },

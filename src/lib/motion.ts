@@ -114,21 +114,3 @@ export function whenLaunched(f: () => void): () => void {
 
 /** The opening's entrance: out of the dark, small and blurred, into place with a little spring. */
 export const BLOOM = { from: { scale: 0.3, opacity: 0, filter: 'blur(12px)' }, to: { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'back.out(1.5)', clearProps: 'transform,opacity,filter' } };
-
-/** Rings of light leaving a point on the screen, as when the app opens. */
-export function ripple(from: Element, size = 90) {
-  if (reducedMotion()) return;
-  const r = from.getBoundingClientRect();
-  const layer = document.createElement('div');
-  layer.className = 'burst';
-  layer.setAttribute('aria-hidden', 'true');
-  const rings = [0, 1].map(() => {
-    const b = document.createElement('b');
-    b.className = 'light-ring';
-    b.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${size}px;height:${size}px;margin:${-size / 2}px`;
-    layer.appendChild(b);
-    return b;
-  });
-  document.body.appendChild(layer);
-  gsap.fromTo(rings, { scale: 0.35, opacity: 0.7 }, { scale: 2.4, opacity: 0, duration: 0.95, stagger: 0.14, ease: 'power2.out', onComplete: () => layer.remove() });
-}

@@ -1,4 +1,3 @@
-import { useAura } from '../lib/aura';
 import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import type { BodyProfile, Category, Item } from '../types';
 import { CATEGORY_LABEL } from '../types';
@@ -9,7 +8,7 @@ import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { renderBoard, saveImage } from '../lib/share';
 import { IS_ARTIFACT } from '../lib/platform';
-import { tint, washOf } from '../lib/tint';
+import { washOf } from '../lib/tint';
 import { boardLayout, SPOTLIGHT } from '../lib/board';
 import { SpotRings } from './OutfitBoard';
 import { ItemArt } from './GarmentArt';
@@ -167,10 +166,8 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     }
   }
 
-  useAura(items);
   const wash = washOf(items, document.documentElement.dataset.theme === 'light');
-  const washFor = (b: (typeof BOARDS)[number]) => (b.bg ? ([b.bg, b.bg] as const) : wash);
-  const paint = (b: (typeof BOARDS)[number]) => (b.bg ? b.bg : `linear-gradient(150deg, ${wash[0]}, ${wash[1]})`);
+  const washFor = (b: (typeof BOARDS)[number]) => b.bg ?? wash;
   const bg = BOARDS.find((b) => b.id === board)!;
   const exportImage = async () => {
     setExporting(true);
@@ -180,7 +177,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         const o = offsets[it.id] ?? { dx: 0, dy: 0 };
         return b ? [{ item: it, x: b.x + o.dx, y: b.y + o.dy, w: b.w, h: b.h, z: b.z }] : [];
       });
-      setPreview(await renderBoard(pieces, washFor(bg), !!bg.bg));
+      setPreview(await renderBoard(pieces, washFor(bg)));
     } catch {
       setSay('Couldn’t make the image. Try again.');
     } finally {
@@ -205,7 +202,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         {cost ? <p className="muted">{cost} to buy</p> : null}
       </div>
 
-      <div ref={stage} data-noswipe className={`board board-${board}`} style={board === 'outfit' ? tint(items) : { background: paint(bg) }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`} onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
+      <div ref={stage} data-noswipe className={`board board-${board}`} style={{ background: washFor(bg) }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`} onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
         {items.length === 0 && <p className="board-empty">Add a piece below.</p>}
         {items.map((it) => {
           const main = open === it.category;
@@ -241,7 +238,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         })}
         <div className="board-bgs" role="radiogroup" aria-label="Board colour">
           {BOARDS.map((b) => (
-            <button key={b.id} role="radio" aria-checked={board === b.id} aria-label={`${b.label} board`} className={`bg-dot ${board === b.id ? 'on' : ''}`} style={{ background: paint(b) }} onClick={() => setBoard(b.id)} />
+            <button key={b.id} role="radio" aria-checked={board === b.id} aria-label={`${b.label} board`} className={`bg-dot ${board === b.id ? 'on' : ''}`} style={{ background: washFor(b) }} onClick={() => setBoard(b.id)} />
           ))}
         </div>
       </div>

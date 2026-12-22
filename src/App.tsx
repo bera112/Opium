@@ -5,7 +5,6 @@ import { useAiBusy } from './lib/aiBusy';
 import { useGlide } from './lib/glide';
 import { useMicro } from './lib/micro';
 import { celebrate, markLaunched } from './lib/motion';
-import { Aura } from './components/Aura';
 import { NavBar, type Shortcut } from './components/NavBar';
 import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
@@ -435,7 +434,6 @@ export default function App() {
 
   return (
     <>
-    <Aura />
     <div className="app">
       <header className={`top on-${tab}`}>
         <div className="brand">
