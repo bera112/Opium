@@ -137,6 +137,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
         locked={(c) => locked.has(rowOf(c))}
         onPiece={(i) => setSlot(rowOf(i.category) === current ? null : rowOf(i.category))}
         onSwap={swap}
+        onRest={() => setSlot(null)}
       />
 
       <div className="mix-side">

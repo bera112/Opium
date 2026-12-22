@@ -63,7 +63,7 @@ export function useMicro() {
       const t = e.target as Element | null;
       const btn = t?.closest?.('button, [role="button"], a');
       if (btn) lastTap = { el: btn, at: Date.now() };
-      const card = t?.closest?.('.card-hit, .item-card');
+      const card = t?.closest?.('.card-hit, .item-card, main .look-piece');
       if (card) origin = { el: (card.closest('[data-flip-id]') as HTMLElement) ?? (card as HTMLElement), at: Date.now() };
     };
     // Changing tabs sends out the same rings the app opens with.

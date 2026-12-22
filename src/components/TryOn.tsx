@@ -10,7 +10,8 @@ import { processPhoto } from '../lib/image';
 import { renderBoard, saveImage } from '../lib/share';
 import { IS_ARTIFACT } from '../lib/platform';
 import { tint, washOf } from '../lib/tint';
-import { boardLayout } from '../lib/board';
+import { boardLayout, SPOTLIGHT } from '../lib/board';
+import { SpotRings } from './OutfitBoard';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 import { FilePick } from './FilePick';
@@ -127,7 +128,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   const move = (e: RPointerEvent) => {
     const d = drag.current;
     const r = stage.current?.getBoundingClientRect();
-    if (!d || !r) return;
+    if (!d || !r || open) return;
     const mx = e.clientX - d.x;
     const my = e.clientY - d.y;
     if (!d.moved && Math.hypot(mx, my) < 6) return;
@@ -202,12 +203,13 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
         {cost ? <p className="muted">{cost} to buy</p> : null}
       </div>
 
-      <div ref={stage} data-noswipe className={`board board-${board}`} style={board === 'outfit' ? tint(items) : { background: paint(bg) }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`}>
+      <div ref={stage} data-noswipe className={`board board-${board}`} style={board === 'outfit' ? tint(items) : { background: paint(bg) }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`} onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
         {items.length === 0 && <p className="board-empty">Add a piece below.</p>}
         {items.map((it) => {
-          const b = boxes[it.category];
+          const main = open === it.category;
+          const b = main ? SPOTLIGHT : boxes[it.category];
           if (!b) return null;
-          const o = offsets[it.id] ?? { dx: 0, dy: 0 };
+          const o = (!main && offsets[it.id]) || { dx: 0, dy: 0 };
           return (
             <button
               key={it.id}
@@ -225,6 +227,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
               }}
               aria-label={`${it.name}. Tap to change, drag to move.`}
             >
+              {main && <SpotRings />}
               <ItemArt item={it} className="board-art" />
               {locked.has(it.category) && (
                 <span className="board-lock" aria-hidden>
@@ -282,6 +285,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
 
       {open && (
         <div className="fit-swap" key={open}>
+          {items.some((i) => i.category === open) && <b className="fit-name">{items.find((i) => i.category === open)!.name}</b>}
           {swapStrip}
           {items.some((i) => i.category === open) && (
             <div className="fit-swap-actions">

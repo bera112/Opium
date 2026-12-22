@@ -4,6 +4,7 @@ import type { Item } from '../types';
 import { GarmentSvg } from '../components/GarmentArt';
 import { relayed } from './ai';
 import { cropToContent, cutOut } from './cutout';
+import { storeCut } from './storeCut';
 
 /**
  * Garment layers for the outfit canvas and the share card: each piece cut out of its
@@ -72,6 +73,15 @@ export function garmentLayer(item: Item): Promise<Layer> {
   if (!p) {
     p = (async () => {
       if (item.image) {
+        const clean = relayed(item.image) && (await storeCut(item.image));
+        if (clean) {
+          const img = await loadImage(clean);
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          c.getContext('2d')!.drawImage(img, 0, 0);
+          return { canvas: c, fromPhoto: true };
+        }
         // Store photos often lack CORS headers, so a tainted canvas falls back to the image relay.
         for (const src of [item.image, relayed(item.image)]) {
           if (!src) continue;

@@ -48,3 +48,6 @@ export function wideLayout(cats: Set<Category>): Partial<Record<Category, Box>> 
     accessory: { x: 69, y: 8, w: 25, h: 40, z: 3 },
   };
 }
+
+/** Where a picked piece goes: the middle of the board, nearly filling it. */
+export const SPOTLIGHT: Box = { x: 7, y: 3, w: 86, h: 94, z: 9 };

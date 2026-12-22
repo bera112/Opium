@@ -147,3 +147,48 @@ export function mainPieces(mask: Uint8ClampedArray, size: number): Uint8ClampedA
   const min = Math.max(...area) / 10;
   return mask.map((v, i) => (id[i] && area[id[i]] >= min ? v : 0));
 }
+
+/**
+ * Cleans a masked cut-out of the studio backdrop it came from: slivers of backdrop the mask
+ * wasn't sure about (between trouser legs, under an arm) go, and the soft edge loses its tint.
+ * Pieces close to the backdrop's own color (a white tee on white) keep their shape.
+ */
+export function cleanEdge(c: HTMLCanvasElement, bg: readonly [number, number, number]): HTMLCanvasElement {
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  const px = g.getImageData(0, 0, c.width, c.height);
+  const { data, width: w, height: h } = px;
+  const far = (i: number) => Math.hypot(data[i * 4] - bg[0], data[i * 4 + 1] - bg[1], data[i * 4 + 2] - bg[2]);
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < w * h; i += 7) if (data[i * 4 + 3] > 240) (sum += far(i)), n++;
+  if (n && sum / n > 110) {
+    const seen = new Uint8Array(w * h);
+    const stack: number[] = [];
+    const visit = (i: number) => {
+      if (seen[i]) return;
+      const a = data[i * 4 + 3];
+      if (a > 40 && !(far(i) < 70 && a < 252)) return;
+      seen[i] = 1;
+      stack.push(i);
+    };
+    for (let x = 0; x < w; x++) visit(x), visit((h - 1) * w + x);
+    for (let y = 0; y < h; y++) visit(y * w), visit(y * w + w - 1);
+    for (let i = 0; i < w * h; i++) if (data[i * 4 + 3] < 12) visit(i);
+    while (stack.length) {
+      const i = stack.pop()!;
+      data[i * 4 + 3] = 0;
+      const x = i % w;
+      if (x > 0) visit(i - 1);
+      if (x < w - 1) visit(i + 1);
+      if (i >= w) visit(i - w);
+      if (i < w * (h - 1)) visit(i + w);
+    }
+  }
+  for (let i = 0; i < w * h; i++) {
+    const a = data[i * 4 + 3] / 255;
+    if (a < 0.05 || a > 0.98) continue;
+    for (let k = 0; k < 3; k++) data[i * 4 + k] = (data[i * 4 + k] - bg[k] * (1 - a)) / a;
+  }
+  g.putImageData(px, 0, 0);
+  return c;
+}

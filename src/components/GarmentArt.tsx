@@ -1,7 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import type { Item, Shape } from '../types';
 import { relayed } from '../lib/ai';
 import { outlineFor, shade } from '../lib/colors';
+import { useStoreCut } from '../lib/storeCut';
 
 interface Paths {
   body: string;
@@ -146,15 +147,21 @@ export function GarmentSvg({ shape, color, size = '100%' }: { shape: Shape; colo
 }
 
 export function ItemArt({ item, className = '' }: { item: Item; className?: string }) {
-  // Store photos: try the shop's own link first, then through Hanger's image relay
-  // (some shops block their photos on other sites), then fall back to the drawing.
+  const box = useRef<HTMLDivElement>(null);
+  // Store photos show with their background removed; until that's ready only the glow shows.
+  const cut = useStoreCut(item.image, box);
+  const waited = useRef(false);
+  if (cut === null) waited.current = true;
+  // No cut-out: the shop's own link first, then Hanger's image relay (some shops block
+  // their photos on other sites), then the drawing.
   const [attempt, setAttempt] = useState(0);
   const sources = item.image ? [item.image, relayed(item.image)].filter((s, i, a): s is string => !!s && a.indexOf(s) === i) : [];
-  const src = sources[attempt];
+  const src = cut ?? sources[attempt];
+  const bare = cut !== undefined || (!!src && /^(data:image\/(png|webp)|cutouts\/)/.test(src));
   return (
-    <div className={`art ${className} ${src ? (/^(data:image\/(png|webp)|cutouts\/)/.test(src) ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
-      {src ? (
-        <img key={src} src={src} alt={item.name} loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
+    <div ref={box} className={`art ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
+      {cut === null ? null : src ? (
+        <img key={src} src={src} alt={item.name} className={waited.current ? 'arrives' : undefined} loading={cut ? undefined : 'lazy'} draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
       ) : (
         <GarmentSvg shape={item.shape} color={item.color} />
       )}

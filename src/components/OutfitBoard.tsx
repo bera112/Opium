@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Category, Item } from '../types';
 import { useAura } from '../lib/aura';
-import { boardLayout, wideLayout } from '../lib/board';
+import { boardLayout, SPOTLIGHT, wideLayout } from '../lib/board';
 import { useSwipe } from '../lib/gestures';
 import { price } from '../lib/money';
 import { BLOOM, gsap, reducedMotion, whenLaunched } from '../lib/motion';
@@ -20,6 +20,8 @@ interface Props {
   onNext?: (step: 1 | -1) => void;
   /** Tapping anywhere on the look, when the pieces aren't separate buttons. */
   onLook?: () => void;
+  /** Tapping beside the pieces while one has the stage. */
+  onRest?: () => void;
   /** The category being changed right now. */
   active?: Category;
   locked?: (c: Category) => boolean;
@@ -33,8 +35,16 @@ interface Props {
   cheer?: boolean;
 }
 
+/** Light leaving the piece that just took the stage. */
+export const SpotRings = () => (
+  <span className="spot-rings" aria-hidden="true">
+    <i />
+    <i />
+  </span>
+);
+
 /** One outfit laid flat as a whole look, in a pool of its own colors. */
-export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, locked, owned, wide, stage, cheer }: Props) {
+export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, active, locked, owned, wide, stage, cheer }: Props) {
   const boxes = (wide ? wideLayout : boardLayout)(new Set(items.map((i) => i.category)));
   const root = useRef<HTMLElement>(null);
   const held = useRef<HTMLElement | null>(null);
@@ -60,7 +70,8 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, lo
   });
 
   const body = items.map((i) => {
-    const b = boxes[i.category];
+    // The piece you picked comes to the middle and is the main thing.
+    const b = active === i.category ? SPOTLIGHT : boxes[i.category];
     if (!b) return null;
     const Piece = onPiece ? 'button' : 'div';
     return (
@@ -74,6 +85,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, lo
         aria-pressed={active ? active === i.category : undefined}
         title={i.name}
       >
+        {active === i.category && <SpotRings />}
         <ItemArt item={i} className="look-art" />
         {locked?.(i.category) && (
           <span className="look-lock">
@@ -96,6 +108,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, active, lo
       ref={root as React.RefObject<HTMLDivElement>}
       className={cls}
       style={tint(items)}
+      onClick={active && onRest ? (e) => !(e.target as Element).closest('.look-piece.on') && !(e.target as Element).closest('button') && onRest() : undefined}
       {...(swipes ? { 'data-noswipe': '', onTouchStart: (e: React.TouchEvent) => (held.current = (e.target as Element).closest<HTMLElement>('.look-piece')) } : {})}
     >
       {body}
