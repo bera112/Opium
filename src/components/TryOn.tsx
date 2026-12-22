@@ -128,11 +128,13 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   const move = (e: RPointerEvent) => {
     const d = drag.current;
     const r = stage.current?.getBoundingClientRect();
-    if (!d || !r || open) return;
+    if (!d || !r) return;
     const mx = e.clientX - d.x;
     const my = e.clientY - d.y;
     if (!d.moved && Math.hypot(mx, my) < 6) return;
     d.moved = true;
+    // The piece on stage stays put; a swipe over it scrolls the page.
+    if (open) return;
     setOffsets((o) => ({ ...o, [d.id]: { dx: d.dx + (mx / r.width) * 100, dy: d.dy + (my / r.height) * 100 } }));
   };
   const up = (it: Item) => {

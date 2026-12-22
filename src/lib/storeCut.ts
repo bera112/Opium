@@ -15,6 +15,13 @@ const known = new Map(Object.entries(PHOTOS).map(([id, p]) => [p.url, id]));
 const cuts = new Map<string, Promise<string | undefined>>();
 const ready = new Map<string, string | undefined>();
 
+/** When a cut-out last failed, so it's tried again later rather than given up on. */
+const failed = new Map<string, number>();
+const RETRY = 20_000;
+
+/** Our own catalog: without a cut-out these fall back to a drawing, never a photo in a white box. */
+export const inCatalog = (url?: string) => !!url && known.has(url);
+
 const isStorePhoto = (url?: string): url is string => !!url && !!relayed(url);
 
 /** The model takes a second or so a photo: one at a time. */
@@ -45,7 +52,9 @@ function backdrop(g: CanvasRenderingContext2D, w: number): [number, number, numb
 
 async function make(url: string): Promise<Blob | undefined> {
   const id = known.get(url);
-  const [res, mask] = await Promise.all([fetch(relayed(url)!, { signal: AbortSignal.timeout(12_000) }), id ? outline(id).catch(() => undefined) : undefined]);
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 12_000);
+  const [res, mask] = await Promise.all([fetch(relayed(url)!, { signal: stop.signal }).finally(() => clearTimeout(timer)), id ? outline(id).catch(() => undefined) : undefined]);
   if (!res.ok) return undefined;
   const img = await createImageBitmap(await res.blob());
   const k = Math.min(1, 760 / Math.max(img.width, img.height));
@@ -66,7 +75,7 @@ export function storeCut(url: string): Promise<string | undefined> {
   let p = cuts.get(url);
   if (!p) {
     p = (async () => {
-      const shelf = await caches.open(STORE).catch(() => undefined);
+      const shelf = 'caches' in window ? await caches.open(STORE).catch(() => undefined) : undefined;
       const key = `/cut?u=${encodeURIComponent(url)}`;
       let blob = await (await shelf?.match(key).catch(() => undefined))?.blob();
       if (!blob) {
@@ -75,7 +84,12 @@ export function storeCut(url: string): Promise<string | undefined> {
       }
       return blob && URL.createObjectURL(blob);
     })().catch(() => undefined);
-    void p.then((u) => ready.set(url, u));
+    void p.then((u) => {
+      ready.set(url, u);
+      if (u) return;
+      failed.set(url, Date.now());
+      cuts.delete(url);
+    });
     cuts.set(url, p);
   }
   return p;
@@ -84,7 +98,7 @@ export function storeCut(url: string): Promise<string | undefined> {
 /** null while it's being made (only once it nears the screen), undefined if there is no cut-out. */
 export function useStoreCut(url: string | undefined, ref: RefObject<HTMLElement>): string | null | undefined {
   const [, redraw] = useState(0);
-  const wanted = isStorePhoto(url) && !ready.has(url);
+  const wanted = isStorePhoto(url) && !ready.get(url) && Date.now() - (failed.get(url) ?? 0) > RETRY;
   useEffect(() => {
     if (!wanted || !ref.current) return;
     let live = true;

@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import type { Item, Shape } from '../types';
 import { relayed } from '../lib/ai';
 import { outlineFor, shade } from '../lib/colors';
-import { useStoreCut } from '../lib/storeCut';
+import { inCatalog, useStoreCut } from '../lib/storeCut';
 
 interface Paths {
   body: string;
@@ -155,7 +155,7 @@ export function ItemArt({ item, className = '' }: { item: Item; className?: stri
   // No cut-out: the shop's own link first, then Hanger's image relay (some shops block
   // their photos on other sites), then the drawing.
   const [attempt, setAttempt] = useState(0);
-  const sources = item.image ? [item.image, relayed(item.image)].filter((s, i, a): s is string => !!s && a.indexOf(s) === i) : [];
+  const sources = item.image && !(cut === undefined && relayed(item.image) && inCatalog(item.image)) ? [item.image, relayed(item.image)].filter((s, i, a): s is string => !!s && a.indexOf(s) === i) : [];
   const src = cut ?? sources[attempt];
   const bare = cut !== undefined || (!!src && /^(data:image\/(png|webp)|cutouts\/)/.test(src));
   return (
