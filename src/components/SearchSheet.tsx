@@ -80,7 +80,7 @@ export function SearchSheet({ closet, saved, shop, onPick, onAsk, onClose }: Pro
                       <ItemArt item={i} className="search-art" />
                       <span>
                         <b>{i.name}</b>
-                        <small>{[colorName(i.color), i.brand ?? i.store].filter(Boolean).join(' · ')}</small>
+                        <small>{[i.name.toLowerCase().includes(colorName(i.color).toLowerCase()) ? '' : colorName(i.color), i.brand ?? i.store].filter(Boolean).join(' · ')}</small>
                       </span>
                     </button>
                   </li>

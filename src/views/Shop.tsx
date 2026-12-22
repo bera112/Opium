@@ -24,6 +24,8 @@ interface Props {
   setView: (v: 'catalog' | 'live') => void;
   liveNew: number;
   live: ReactNode;
+  /** Store search works here, or has already found something. */
+  hasLive: boolean;
   /** Item ids in the recommender's order (best first). */
   rank?: string[];
 }
@@ -43,7 +45,8 @@ export function perOutfit(i: Item, outfits: number): string | undefined {
   return money(amount, i.id.startsWith('shop-') ? displayCurrency() : (i.currency ?? 'USD'));
 }
 
-export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onToggleWish, view, setView, liveNew, live, rank }: Props) {
+export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory, onOpen, onToggleWish, view: wanted, setView, liveNew, live, hasLive, rank }: Props) {
+  const view = hasLive ? wanted : 'catalog';
   const [sort, setSort] = useState<Sort>('match');
   const [onlyWish, setOnlyWish] = useState(false);
 
@@ -99,14 +102,14 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
     <div>
       <PageHead title="Shop" />
 
-      <div className="seg shop-seg" role="tablist">
+      {hasLive && <div className="seg shop-seg" role="tablist">
         <button role="tab" aria-selected={view === 'catalog'} className={view === 'catalog' ? 'on' : ''} onClick={() => setView('catalog')}>
           Ideas
         </button>
         <button role="tab" aria-selected={view === 'live'} className={view === 'live' ? 'on' : ''} onClick={() => setView('live')}>
           New from stores {liveNew > 0 && <span className="count">{liveNew}</span>}
         </button>
-      </div>
+      </div>}
 
       <div key={view} className="view-fade">
       {view === 'live' ? (

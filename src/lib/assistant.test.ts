@@ -21,6 +21,37 @@ const owned = new Set(STARTER_WARDROBE.map((i) => i.id));
 
 // Questions are the testers' own words.
 describe('on-device stylist', () => {
+  it('plans a week of different outfits, each with its own day', () => {
+    const a = localAnswer('Plan my week', ctx());
+    const looks = a.outfits!.map((o) => [...o.itemIds].sort().join('|'));
+    expect(looks.length).toBe(5);
+    expect(new Set(looks).size).toBe(5);
+    const tops = a.outfits!.map((o) => o.itemIds.find((id) => ['tee', 'shirt', 'knit', 'hoodie'].includes(all.find((i) => i.id === id)!.shape)));
+    expect(new Set(tops).size).toBeGreaterThanOrEqual(4);
+    expect(new Set(a.actions!.map((x) => x.type === 'plan' && x.day)).size).toBe(5);
+  });
+
+  it('does not lead with jeans for a wedding', () => {
+    expect(localAnswer('what should I wear to a wedding', ctx()).outfits![0].itemIds).not.toContain('own-jeans');
+  });
+
+  it('puts the named piece in every outfit', () => {
+    const a = localAnswer('New ways to wear my white cotton tee', ctx());
+    expect(a.outfits!.length).toBeGreaterThan(1);
+    expect(a.outfits!.every((o) => o.itemIds.includes('own-white-tee'))).toBe(true);
+  });
+
+  it('says hello back, and does not push outfits on unrelated questions', () => {
+    for (const q of ['hi', 'Hey!', 'thanks', 'who won the football']) expect(localAnswer(q, ctx()).outfits).toBeUndefined();
+    expect(localAnswer('hey what should I wear', ctx()).outfits?.length).toBeGreaterThan(0);
+  });
+
+  it('names a dark burgundy burgundy, not black', () => {
+    expect(colorName('#4a0d14')).toBe('Burgundy');
+    expect(colorName('#1b1b1b')).toBe('Black');
+    expect(colorName('#14161c')).toBe('Black');
+  });
+
   it('answers a wedding question with outfits from the closet', () => {
     for (const q of ['what should I wear to my niece’s wedding', 'What should I wear to a wedding?']) {
       const a = localAnswer(q, ctx());

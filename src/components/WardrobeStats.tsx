@@ -37,26 +37,22 @@ export function WardrobeStats({ wardrobe, onOpen }: Props) {
   const n = wardrobe.length;
   const tracking = wardrobe.some((i) => i.worn);
 
+  // Only numbers that exist: no empty tiles waiting for data.
+  const tiles: [string | number, string][] = [[n, n === 1 ? 'piece' : 'pieces']];
+  if (s.priced.length) tiles.push([total(s.priced), `value of ${s.priced.length} priced pieces`]);
+  if (tracking) tiles.push([`${Math.round((s.wornMonth / n) * 100)}%`, 'worn in the last 30 days']);
+  if (s.avgCpw != null) tiles.push([total([{ price: Math.round(s.avgCpw * 100) / 100, currency: s.avgCurrency } as Item]), 'average cost per wear']);
+
   return (
     <div className="stats">
-      <div className="stat-tiles">
-        <div className="tile">
-          <b>{n}</b>
-          <span>pieces</span>
-        </div>
-        <div className="tile">
-          <b>{s.priced.length ? total(s.priced) : '—'}</b>
-          <span>{s.priced.length ? `value of ${s.priced.length} priced pieces` : 'add prices to see value'}</span>
-        </div>
-        <div className="tile">
-          <b>{tracking ? `${Math.round((s.wornMonth / n) * 100)}%` : '—'}</b>
-          <span>{tracking ? 'worn in the last 30 days' : 'log outfits to track wear'}</span>
-        </div>
-        <div className="tile">
-          <b>{s.avgCpw != null ? total([{ price: Math.round(s.avgCpw * 100) / 100, currency: s.avgCurrency } as Item]) : '—'}</b>
-          <span>average cost per wear</span>
-        </div>
-      </div>
+      {tiles.length > 1 && <div className="stat-tiles">
+        {tiles.map(([value, label]) => (
+          <div key={label} className="tile">
+            <b>{value}</b>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>}
 
       <div className="stats-grid">
         <section>
@@ -66,15 +62,7 @@ export function WardrobeStats({ wardrobe, onOpen }: Props) {
               <span key={c.name} style={{ flexGrow: c.n, background: c.hex }} tabIndex={0} data-tip={`${c.name}: ${c.n} (${Math.round((c.n / n) * 100)}%)`} />
             ))}
           </div>
-          <ul className="color-legend">
-            {s.colorList.map((c) => (
-              <li key={c.name}>
-                <i style={{ background: c.hex }} />
-                {c.name}
-                <span>{c.n}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="muted tiny">Mostly {s.colorList.slice(0, 3).map((c) => c.name.toLowerCase()).join(', ')}.</p>
         </section>
 
         <section>

@@ -26,13 +26,14 @@ export function OutfitBoard({ items, onPiece, active, locked, owned, wide }: Pro
       {items.map((i) => {
         const b = boxes[i.category];
         if (!b) return null;
+        const Piece = onPiece ? 'button' : 'div';
         return (
-          <button
+          <Piece
             key={i.id}
             className={`look-piece ${active === i.category ? 'on' : ''}`}
             style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, zIndex: b.z }}
-            onClick={() => onPiece?.(i)}
-            aria-label={i.name}
+            onClick={onPiece && (() => onPiece(i))}
+            aria-label={onPiece ? i.name : undefined}
             aria-pressed={active ? active === i.category : undefined}
             title={i.name}
           >
@@ -43,7 +44,7 @@ export function OutfitBoard({ items, onPiece, active, locked, owned, wide }: Pro
               </span>
             )}
             {owned && !owned.has(i.id) && <span className="tag-buy">{i.price ? price(i) : 'Shop'}</span>}
-          </button>
+          </Piece>
         );
       })}
     </div>

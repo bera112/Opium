@@ -344,7 +344,7 @@ export default function App() {
     setTab('shop');
   };
   const createActions: Shortcut[] = [
-    { label: 'From a screenshot', icon: 'search', run: () => setModal({ kind: 'lens' }) },
+    ...(caps.finds ? [{ label: 'From a screenshot', icon: 'search' as const, run: () => setModal({ kind: 'lens' }) }] : []),
     { label: 'Without a photo', icon: 'edit', run: () => setModal({ kind: 'form', mode: 'wardrobe' }) },
     { label: 'Something from a store', icon: 'heart', run: () => setModal({ kind: 'form', mode: 'find' }) },
     { label: 'Plan the week', icon: 'calendar', run: () => goOutfits('planner') },
@@ -436,7 +436,10 @@ export default function App() {
         <NavBar
           tabs={TABS}
           tab={tab}
-          onTab={(t) => setTab(t)}
+          onTab={(t) => {
+            setToast((cur) => (cur?.undo ? cur : null));
+            setTab(t);
+          }}
           badge={{ shop: liveNew }}
           small={small}
           onSearch={() => setSearchOpen(true)}
@@ -583,6 +586,7 @@ export default function App() {
             view={shopView}
             setView={setShopView}
             liveNew={liveNew}
+            hasLive={caps.finds || state.finds.length > 0}
             rank={shopRank}
             live={
               <LiveFinds
@@ -621,7 +625,10 @@ export default function App() {
             onOpen={open}
             onTryOn={tryOn}
             view={outfitsView}
-            setView={setOutfitsView}
+            setView={(v) => {
+              setToast((cur) => (cur?.undo ? cur : null));
+              setOutfitsView(v);
+            }}
             savedCount={state.outfits.length}
             saved={
               <SavedLooks
@@ -879,7 +886,7 @@ export default function App() {
         </Modal>
       )}
 
-      {welcome && (
+      {welcome && !launching && (
         <Modal onClose={() => (setWelcome(false), dispatch({ type: 'prefs', prefs: { welcomed: true } }))}>
           <Welcome
             onDone={(start) => {

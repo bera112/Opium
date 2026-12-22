@@ -138,8 +138,6 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
       )}
 
 
-      {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}
-
       <div className="toolbar" id="closet-tools">
         <div className="chips scroll-chips" role="group" aria-label="Show">
           <button className={`chip ${filter === 'all' ? 'on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
@@ -219,6 +217,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
           )}
         </div>
       )}
+      {showStats && <WardrobeStats wardrobe={wardrobe} onOpen={onOpen} />}
       {(filtering || filter !== 'all' || color !== 'all') && (
         <p className="muted tiny result-count" role="status">
           {shown.length ? `Showing ${plural(shown.length, 'piece')}` : 'Nothing matches. Reset the filters to see everything.'}

@@ -4,7 +4,8 @@ import { findPlace, weatherAvailable, type Place } from '../lib/weather';
 import type { State } from '../lib/store';
 import { IS_ARTIFACT } from '../lib/platform';
 import { IS_NATIVE } from '../lib/native';
-import { GarmentSvg } from './GarmentArt';
+import { STARTER_WARDROBE } from '../lib/data';
+import { OutfitBoard } from './OutfitBoard';
 import { CURRENCIES, localCurrency } from '../lib/money';
 
 const currencyName = (c: string) => {
@@ -59,66 +60,25 @@ export function ConsentDialog({ onChoose }: { onChoose: (ok: boolean) => void })
 
 /* ---------------- Welcome ---------------- */
 
-const SLIDES = [
-  {
-    title: 'Your own AI stylist',
-    text: 'Ask Hanger anything about your clothes: what to wear today, what goes with your new jeans, what to pack for Lisbon. It answers with real outfits from your closet.',
-    art: ['shirt', 'jeans', 'sneakers'] as const,
-    colors: ['#a9c4e0', '#2f4060', '#f2f2ee'],
-  },
-  {
-    title: 'It knows your closet',
-    text: 'Snap each piece once and Hanger cuts it out and learns it. Send a photo of anything and it tells you how to wear it, or tries it on you.',
-    art: ['coat', 'knit', 'boots'] as const,
-    colors: ['#b98a55', '#9a9a9a', '#6b4426'],
-  },
-  {
-    title: 'It shops like you',
-    text: 'Hanger learns your taste from what you wear, save and skip, then finds pieces that add the most new outfits to what you already own.',
-    art: ['jacket', 'trousers', 'bag'] as const,
-    colors: ['#b4532a', '#cdb894', '#a8743f'],
-  },
-];
+const FIRST_LOOK = ['own-denim-jacket', 'own-white-tee', 'own-chinos', 'own-white-sneakers', 'own-beanie'].flatMap((id) => STARTER_WARDROBE.find((i) => i.id === id) ?? []);
 
+/** One screen: what it does, and the two ways in. */
 export function Welcome({ onDone }: { onDone: (start: 'own' | 'sample') => void }) {
-  const [n, setN] = useState(0);
-  const s = SLIDES[n];
-  const last = n === SLIDES.length - 1;
   return (
     <div className="welcome">
-      <div className="welcome-art" aria-hidden>
-        {s.art.map((shape, i) => (
-          <span key={shape + n} style={{ animationDelay: `${i * 70}ms` }}>
-            <GarmentSvg shape={shape} color={s.colors[i]} />
-          </span>
-        ))}
+      <div aria-hidden>
+        <OutfitBoard items={FIRST_LOOK} />
       </div>
-      <h2>{s.title}</h2>
-      <p>{s.text}</p>
-      <div className="dots" role="tablist" aria-label="Introduction">
-        {SLIDES.map((_, i) => (
-          <button key={i} className={i === n ? 'on' : ''} aria-label={`Step ${i + 1}`} aria-selected={i === n} role="tab" onClick={() => setN(i)} />
-        ))}
+      <h2>Never wonder what to wear</h2>
+      <p>Add the clothes you own. Hanger puts the outfits together.</p>
+      <div className="welcome-actions">
+        <button className="btn primary" onClick={() => onDone('own')}>
+          Add my clothes
+        </button>
+        <button className="btn ghost" onClick={() => onDone('sample')}>
+          Try it with sample clothes
+        </button>
       </div>
-      {last ? (
-        <div className="welcome-actions">
-          <button className="btn primary" onClick={() => onDone('own')}>
-            Add my clothes
-          </button>
-          <button className="btn ghost" onClick={() => onDone('sample')}>
-            Explore with a sample closet
-          </button>
-        </div>
-      ) : (
-        <div className="welcome-actions">
-          <button className="btn primary" onClick={() => setN(n + 1)}>
-            Next
-          </button>
-          <button className="link muted-link" onClick={() => onDone('sample')}>
-            Skip
-          </button>
-        </div>
-      )}
     </div>
   );
 }

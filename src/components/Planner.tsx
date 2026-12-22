@@ -198,7 +198,7 @@ export function Planner(p: Props) {
                 </div>
               );
             })}
-            {!p.outfits.length && <p className="muted tiny">Looks you save in Mix &amp; match or Ideas also show up here.</p>}
+            {!p.outfits.length && <p className="muted tiny">Outfits you save also show up here.</p>}
             <button className="btn ghost small" onClick={() => setChoosing(false)}>
               Cancel
             </button>

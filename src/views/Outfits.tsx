@@ -61,13 +61,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
 
   return (
     <div>
-      <PageHead title="Outfits">
-        {view === 'ideas' && (
-          <button className="btn primary" onClick={() => setSeed((s) => s + 1)}>
-            <Icon name="shuffle" size={16} /> Shuffle
-          </button>
-        )}
-      </PageHead>
+      <PageHead title="Outfits" />
 
       <div className="seg shop-seg" role="tablist">
         {(
@@ -85,11 +79,14 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
       </div>
       <div key={view} className="view-fade">
       {view === 'ideas' && canDress && (
-        <p className="view-hint">
+        <div className="ideas-head">
           <button className="inline-link" onClick={() => setView('mix')}>
-            Build your own
+            <Icon name="arrowLeft" size={16} /> Make your own
           </button>
-        </p>
+          <button className="btn primary small" onClick={() => setSeed((s) => s + 1)}>
+            <Icon name="shuffle" size={15} /> Shuffle
+          </button>
+        </div>
       )}
       {(view === 'planner' || view === 'pack') && (
         <div className="sub-switch" role="group" aria-label="Plan">

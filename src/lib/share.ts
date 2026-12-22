@@ -1,3 +1,4 @@
+import { hexToHsl } from './colors';
 import type { Item } from '../types';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { garmentLayer } from './layers';
@@ -115,16 +116,19 @@ export interface BoardPiece {
 }
 
 /** The Style it board exactly as arranged: same board colour, same positions, 1080×1350. */
-export async function renderBoard(pieces: BoardPiece[], bg: string): Promise<string> {
+export async function renderBoard(pieces: BoardPiece[], bg: readonly [string, string]): Promise<string> {
   const W = 1080;
   const H = 1350;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d')!;
-  g.fillStyle = bg;
+  const wash = g.createLinearGradient(0, 0, W, H);
+  wash.addColorStop(0, bg[0]);
+  wash.addColorStop(1, bg[1]);
+  g.fillStyle = wash;
   g.fillRect(0, 0, W, H);
-  const dark = parseInt(bg.slice(1, 3), 16) < 128;
+  const dark = hexToHsl(bg[0]).l < 0.5;
   for (const p of [...pieces].sort((a, b) => a.z - b.z)) {
     const { canvas } = await garmentLayer(p.item);
     const bw = (p.w / 100) * W;

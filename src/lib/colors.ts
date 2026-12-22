@@ -57,7 +57,7 @@ export function hexToHsl(hex: string): HSL {
   return { h, s, l };
 }
 
-function hslToHex({ h, s, l }: HSL): string {
+export function hslToHex({ h, s, l }: HSL): string {
   const k = (n: number) => (n + h / 30) % 12;
   const a = s * Math.min(l, 1 - l);
   const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
@@ -106,8 +106,10 @@ export function harmony(a: string, b: string): { score: number; kind: HarmonyKin
 export function colorName(hex: string): string {
   const [r, g, b] = hexToRgb(hex);
   // Near-grey colors get a grey name, never a pastel one (a cool grey isn't lavender).
-  const { s: sat } = hexToHsl(hex);
-  const names = sat < 0.12 ? PALETTE.filter((p) => ['White', 'Grey', 'Charcoal', 'Black'].includes(p.name)) : PALETTE;
+  const { s: sat, l } = hexToHsl(hex);
+  const grey = (p: { name: string }) => ['White', 'Grey', 'Charcoal', 'Black'].includes(p.name);
+  // A dark but clearly colored piece (deep burgundy, dark brown) isn't black.
+  const names = sat < 0.12 ? PALETTE.filter(grey) : sat > 0.35 && l > 0.09 && l < 0.5 ? PALETTE.filter((p) => !grey(p)) : PALETTE;
   let best = names[0];
   let bestD = Infinity;
   for (const p of names) {

@@ -20,7 +20,10 @@ export async function processPhoto(file: File, max = 480, opts: { cutout?: boole
     if (opts.cutout) {
       // Clothing photos: remove a plain background so the piece sits cleanly on its tile.
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const cut = cutOut(canvas);
+      // Already cut out (a saved sticker or transparent PNG): keep it as it is.
+      const corner = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data[3] < 16;
+      const clear = corner(0, 0) && corner(canvas.width - 1, 0) && corner(0, canvas.height - 1) && corner(canvas.width - 1, canvas.height - 1);
+      const cut = clear ? canvas : cutOut(canvas);
       if (cut) {
         const color = dominantColor(cut.getContext('2d')!, cut.width, cut.height, true);
         return { dataUrl: cut.toDataURL('image/png'), color, cutout: true };

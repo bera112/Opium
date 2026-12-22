@@ -9,12 +9,19 @@ import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
 import { tint } from '../lib/tint';
+import { OutfitBoard } from '../components/OutfitBoard';
 import { Icon } from '../components/Icon';
 import { Orb } from '../components/Orb';
 import { setAiBusy } from '../lib/aiBusy';
 import { gsap, useGSAP, reducedMotion } from '../lib/motion';
 import { ChatDrawer } from '../components/ChatDrawer';
 import { chatTitle, type ChatThread } from '../lib/store';
+
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+/** The "plan this" action belonging to one outfit card, so its button can sit on the card. */
+const planFor = (t: AssistantTurn, ids: string[]) => t.actions?.find((a) => a.type === 'plan' && same(a.itemIds, ids));
+/** Everything else goes under the answer. */
+const loose = (t: AssistantTurn) => (t.actions ?? []).filter((a) => a.type !== 'plan' || !t.outfits?.some((o) => same(a.itemIds, o.itemIds)));
 
 interface Props {
   ctx: AssistantContext;
@@ -137,7 +144,7 @@ export function Ask(p: Props) {
     nudges ? 'What should I buy next?' : 'What am I not wearing?',
     ...(favourite ? [`New ways to wear my ${favourite.name.toLowerCase()}`] : []),
     'Pack for a weekend away',
-  ].slice(0, 3);
+  ].slice(0, ctx.wardrobe.length < 3 ? 0 : 3);
 
   async function send(q: string) {
     const question = q.trim() || (photo ? 'Find this, or something like it, and tell me how I’d wear it with my clothes.' : '');
@@ -308,24 +315,35 @@ export function Ask(p: Props) {
               {t.outfits?.map((o, k) => {
                 const items = resolve(o.itemIds);
                 const s = scoreOutfit(items);
+                const plan = planFor(t, o.itemIds);
                 return (
                   <div key={k} className="chat-outfit" style={tint(items)}>
-                    <div className="chat-pieces">
-                      {items.map((i) => (
-                        <button key={i.id} onClick={() => p.onOpen(i)} title={i.name}>
-                          <ItemArt item={i} className="mini" />
-                        </button>
-                      ))}
-                    </div>
+                    {k === 0 && !plan ? (
+                      <OutfitBoard items={items} wide onPiece={p.onOpen} />
+                    ) : (
+                      <div className="chat-pieces">
+                        {items.map((i) => (
+                          <button key={i.id} onClick={() => p.onOpen(i)} title={i.name}>
+                            <ItemArt item={i} className="mini" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="chat-outfit-meta">
                       <b>{o.title}</b>
                       <span className="actions">
                         <button className="btn ghost small" onClick={() => p.onTryOn(items)} aria-label={`Style it: ${o.title}`}>
                           Style it
                         </button>
-                        <button className="btn ghost small" aria-label={`Save: ${o.title}`} onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>
-                          Save
-                        </button>
+                        {plan ? (
+                          <button className="btn primary small" aria-label={`Plan: ${o.title}`} onClick={() => act(plan, n)}>
+                            Plan
+                          </button>
+                        ) : (
+                          <button className="btn ghost small" aria-label={`Save: ${o.title}`} onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>
+                            Save
+                          </button>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -378,9 +396,18 @@ export function Ask(p: Props) {
                 </div>
               )}
               {running === `${n}:search` && <p className="muted tiny">Searching stores…</p>}
-              {!!t.actions?.length && (
+              {n === turns.length - 1 && !busy && !t.outfits?.length && !!t.followUps?.length && (
                 <div className="ask-actions">
-                  {t.actions.map((a, k) => (
+                  {t.followUps.slice(0, 2).map((f) => (
+                    <button key={f} className="pill" onClick={() => send(f)}>
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!!loose(t).length && (
+                <div className="ask-actions">
+                  {loose(t).map((a, k) => (
                     <button key={k} className="pill" disabled={running === `${n}:${a.label}`} onClick={() => act(a, n)}>
                       {running === `${n}:${a.label}` ? 'Working…' : a.label}
                     </button>

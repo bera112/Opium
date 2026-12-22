@@ -3,7 +3,7 @@ import { SHAPES } from '../types';
 import { colorName } from './colors';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
-import { currentSeason, dayKey, generateOutfits, matchStats, type ScoredOutfit } from './outfits';
+import { currentSeason, dayKey, generateOutfits, matchStats, type GenerateOptions, type ScoredOutfit } from './outfits';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { learnTaste, recommend, wants, type RecPick } from './recommend';
 
@@ -255,7 +255,9 @@ const OCCASIONS: [RegExp, Style][] = [
 /** When the closet has nothing for an occasion, the next closest thing to try. */
 const NEXT_BEST: Record<Style, Style[]> = { formal: ['smart'], smart: ['casual'], sporty: ['casual'], street: ['casual'], casual: [] };
 const DRESSY: Record<Style, number> = { formal: 3, smart: 2, casual: 0, street: 0, sporty: -1 };
-const dressiness = (o: ScoredOutfit) => o.items.reduce((s, i) => s + Math.max(...i.styles.map((x) => DRESSY[x]), 0), 0) / o.items.length;
+/** How dressed up one piece is. Something you'd also wear casually (jeans) counts for less. */
+const dressy = (i: Item) => Math.max(...i.styles.map((x) => DRESSY[x]), 0) - (i.styles.some((x) => DRESSY[x] <= 0) ? 1 : 0);
+const dressiness = (o: ScoredOutfit) => o.items.reduce((s, i) => s + dressy(i), 0) / o.items.length;
 
 const weekdayIn = (q: string): string | undefined => {
   const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -326,7 +328,12 @@ function looksFor(pool: Item[], occasion: Style | undefined, seed: number): { lo
   if (first.length) return { looks: first };
   for (const next of NEXT_BEST[occasion]) {
     const looks = tryOcc(next);
-    if (looks.length) return { looks, relaxed: next };
+    if (!looks.length) continue;
+    if (occasion !== 'formal') return { looks, relaxed: next };
+    // A wedding with no formalwear: the dressiest outfits lead, so jeans aren't the first answer.
+    const wide = generateOutfits(pool, { occasion: next, season, limit: 40, seed });
+    const best = [...(wide.length ? wide : looks)].sort((a, b) => dressiness(b) - dressiness(a) || b.score - a.score);
+    return { looks: best.slice(0, 3), relaxed: next };
   }
   // Anything at all, dressiest first for a dressy occasion.
   const any = generateOutfits(pool, { season, limit: 12, seed });
@@ -334,6 +341,29 @@ function looksFor(pool: Item[], occasion: Style | undefined, seed: number): { lo
   const want = DRESSY[occasion];
   const sorted = [...pool2].sort((a, b) => Math.abs(dressiness(a) - want) - Math.abs(dressiness(b) - want) || b.score - a.score);
   return { looks: sorted.slice(0, 3), relaxed: 'any' };
+}
+
+/** Different outfits for the coming days, reusing the same pieces as little as the closet allows. */
+function weekOf(pool: Item[], occasion: Style | undefined, seed: number, days: number): ScoredOutfit[] {
+  const season = currentSeason();
+  const from = (o: GenerateOptions) => generateOutfits(pool, { limit: 80, seed, diverse: false, ...o });
+  let left = from({ occasion: occasion ?? 'any', season });
+  if (left.length < days) left = [...left, ...from({ season }), ...from({})];
+  const key = (o: ScoredOutfit) => o.items.map((i) => i.id).sort().join('|');
+  const seen = new Set<string>();
+  left = left.filter((o) => !seen.has(key(o)) && seen.add(key(o)));
+  const used = new Map<string, number>();
+  const week: ScoredOutfit[] = [];
+  // Tops and bottoms are what people notice; shoes and coats can come back.
+  const weight = (i: Item) => (i.category === 'top' || i.category === 'dress' ? 30 : i.category === 'bottom' ? 20 : 6);
+  while (week.length < days && left.length) {
+    const cost = (o: ScoredOutfit) => o.items.reduce((n, i) => n + (used.get(i.id) ?? 0) * weight(i), 0) - o.score;
+    const next = left.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+    week.push(next);
+    next.items.forEach((i) => used.set(i.id, (used.get(i.id) ?? 0) + 1));
+    left = left.filter((o) => o !== next);
+  }
+  return week;
 }
 
 /** Least-worn pieces first: never worn, then longest since worn. */
@@ -373,6 +403,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       ],
     };
   }
+
+  if (/^(hi+|hiya|hey+|hello|yo|good (morning|afternoon|evening))( there| hanger)?[\s!.?]*$/.test(q))
+    return { ...base, content: 'Hi! What are you getting dressed for?', followUps: ['What should I wear today?', 'Plan my week'] };
+  if (/^(thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/.test(q)) return { ...base, content: 'Anytime.' };
 
   // Wanting to buy less, or asking what isn't getting worn: always answer from the closet.
   if (/buy less|stop buying|shop less|spend less|not wearing|not worn|don.?t wear|haven.?t worn|never wear|forgot|neglect|least worn|unworn|declutter|sitting in my|what i (already )?(own|have)/.test(q)) {
@@ -471,9 +505,8 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
 
   if (/week|plan/.test(q) && !/wear.*today/.test(q)) {
     const occ = OCCASIONS.find(([re]) => re.test(q))?.[1];
-    const { looks } = looksFor(pool, occ, seed);
-    const more = looks.length < 3 ? generateOutfits(pool, { season: currentSeason(), limit: 5, seed }) : looks;
-    const days = more.map((_, n) => {
+    const week = weekOf(pool, occ, seed, 5);
+    const days = week.map((_, n) => {
       const d = new Date();
       d.setDate(d.getDate() + n + 1);
       return dayKey(d);
@@ -481,14 +514,39 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     const wd = (k: string, style: 'long' | 'short') => new Date(`${k}T12:00`).toLocaleDateString('en-US', { weekday: style });
     return {
       ...base,
-      content: `The next ${Math.min(3, more.length)} days, with no repeats. Tap Plan to put one in your calendar.`,
-      outfits: more.slice(0, 3).map((o, n) => ({ title: wd(days[n], 'long'), itemIds: o.items.map((i) => i.id) })),
-      actions: more.slice(0, 3).map((o, n) => ({ type: 'plan' as const, label: `Plan ${wd(days[n], 'short')}`, day: days[n], itemIds: o.items.map((i) => i.id) })),
+      content:
+        week.length > 1
+          ? `A different outfit for each of the next ${week.length} days. Tap Plan to put one in your calendar.`
+          : 'You have enough for one outfit so far. Add a few more pieces and I can fill the week.',
+      outfits: week.map((o, n) => ({ title: wd(days[n], 'long'), itemIds: o.items.map((i) => i.id) })),
+      actions: week.map((o, n) => ({ type: 'plan' as const, label: `Plan ${wd(days[n], 'short')}`, day: days[n], itemIds: o.items.map((i) => i.id) })),
     };
   }
 
+  // "New ways to wear my white cotton tee": every outfit has to include it.
+  const named = [...pool].sort((a, b) => b.name.length - a.name.length).find((i) => q.includes(i.name.toLowerCase()));
+  if (named) {
+    const now = generateOutfits(pool, { lock: [named], season: currentSeason(), limit: 3, seed });
+    const looks = now.length ? now : generateOutfits(pool, { lock: [named], limit: 3, seed });
+    if (looks.length) {
+      const ids = looks.map((o) => o.items.map((i) => i.id));
+      return {
+        ...base,
+        content: `${looks.length === 1 ? 'One way' : `${['', '', 'Two', 'Three'][looks.length]} ways`} to wear your ${named.name.toLowerCase()}. ${describe(looks[0])}`,
+        outfits: ids.map((itemIds, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds })),
+        actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids[0] }],
+      };
+    }
+  }
+
   const occasion = OCCASIONS.find(([re]) => re.test(q))?.[1];
-  const wearish = occasion || /wear|outfit|dress|look|today|tonight|tomorrow|style me|fit\b|put together|go with/.test(q);
+  const wearish = occasion || /wear|outfit|dress|look|today|tonight|tomorrow|style me|fit\b|put together|goe?s? with|pair with/.test(q);
+  if (!wearish)
+    return {
+      ...base,
+      content: 'I can’t answer that one without the AI connection. I can still pick outfits, plan your week or pack for a trip.',
+      followUps: ['What should I wear today?', 'Plan my week'],
+    };
   const { looks, relaxed } = looksFor(pool, occasion, seed);
   const day = weekdayIn(q);
   const first = looks[0]?.items.map((i) => i.id) ?? [];
@@ -500,13 +558,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       : '';
   return {
     ...base,
-    content: wearish
-      ? `${note}${looks[0] ? describe(looks[0]) : ''}`
-      : `I can’t answer that one without the AI connection, so here’s an outfit for today. ${looks[0] ? describe(looks[0]) : ''}`,
+    content: `${note}${looks[0] ? describe(looks[0]) : ''}`,
     outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
     actions: first.length
       ? [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: first } : { type: 'wear', label: 'Wearing the first today', itemIds: first }]
       : [{ type: 'go', label: 'Add clothes', to: 'closet' }],
-    followUps: wearish ? undefined : ['Plan my week', 'What should I buy next?', 'Pack for a weekend away'],
   };
 }

@@ -25,9 +25,9 @@ export function SavedLooks({ outfits, owned, resolve, onOpen, onTryOn, onWear, o
     return (
       <div className="empty-state small">
         <h2>No saved looks yet</h2>
-        <p>When you find an outfit you like in Mix &amp; match or Ideas, tap Save. It appears here, ready to name, wear or plan.</p>
+        <p>Tap Save on any outfit you like and it appears here.</p>
         <button className="btn primary" onClick={onGoMix}>
-          Go to Mix &amp; match
+          Make an outfit
         </button>
       </div>
     );
