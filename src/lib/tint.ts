@@ -13,8 +13,9 @@ export function tint(items: Item[]): CSSProperties {
   return { '--c1': cs[0] ?? '#888888', '--c2': cs[1] ?? cs[0] ?? '#888888' } as CSSProperties;
 }
 
-/** The board's color: one plain tint of the outfit's most colorful piece, the same on screen and in the saved image. */
+/** The board's color: the same paper the panels use, tinted by the outfit's most colorful piece, on screen and in the saved image. */
 export function washOf(items: Item[], light: boolean): string {
   const c = hexToHsl((tint(items) as Record<string, string>)['--c1']);
-  return hslToHex({ h: c.h, s: Math.min(c.s, light ? 0.3 : 0.2), l: light ? 0.9 : 0.17 });
+  if (c.s < 0.1) return light ? '#f7efe2' : '#d8cebd';
+  return hslToHex({ h: c.h, s: Math.min(c.s, light ? 0.6 : 0.68), l: light ? 0.94 : 0.82 });
 }

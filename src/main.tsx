@@ -4,6 +4,7 @@ import App from './App';
 import './styles.css';
 import './stage.css';
 import './scene.css';
+import './rooms.css';
 import { settle } from './lib/move';
 import { followTextSize, interceptExternalLinks } from './lib/native';
 

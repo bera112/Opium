@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Orb } from './components/Orb';
 import { Launch } from './components/Launch';
 import { useAiBusy } from './lib/aiBusy';
@@ -120,15 +120,24 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement;
     const theme = state.theme ?? 'dark';
-    // In the artifact the viewer sets the theme unless the person picked one here.
-    if (theme !== 'system') root.setAttribute('data-theme', theme);
-    else if (!IS_ARTIFACT) root.removeAttribute('data-theme');
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const sync = () => syncStatusBar(theme === 'dark' || (theme === 'system' && mq.matches));
+    const sync = () => {
+      const dark = theme === 'dark' || (theme === 'system' && mq.matches);
+      // In the artifact the viewer sets the theme unless the person picked one here.
+      if (theme !== 'system' || !IS_ARTIFACT) root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      syncStatusBar(dark);
+    };
     sync();
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, [state.theme]);
+  // Each tab is a room with its own wall color (rooms.css); the browser's bar matches it.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-room', tab);
+    const t = window.setTimeout(() => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor), 500);
+    return () => window.clearTimeout(t);
+  }, [tab, state.theme]);
   useEffect(() => {
     void hideSplash();
     // First launch: introduce the app. People who already added their own clothes skip it.
