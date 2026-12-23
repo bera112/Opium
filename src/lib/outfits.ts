@@ -1,4 +1,4 @@
-import type { Category, Item, Season, Style } from '../types';
+import type { Category, Item, Season, Shape, Style } from '../types';
 import { STYLES } from '../types';
 import { colorName, harmony, hexToHsl, isNeutral, type HarmonyKind } from './colors';
 
@@ -18,6 +18,8 @@ export interface GenerateOptions {
   limit?: number;
   seed?: number;
   includeAccessories?: boolean;
+  /** Also allow pieces tagged for the season before or after (a shirt under a winter coat); they score lower. */
+  nearSeason?: boolean;
   /** Drop near-duplicate outfits so results feel varied. Default true. */
   diverse?: boolean;
 }
@@ -52,6 +54,19 @@ const KIND_LABEL: Partial<Record<HarmonyKind, string>> = {
 
 const FORMALITY: Record<Style, number> = { sporty: -1, street: -0.3, casual: 0, smart: 1, formal: 2 };
 
+/** How much each kind of piece keeps you warm. Rough, but enough to tell a coat day from a tee day. */
+const WARMTH: Partial<Record<Shape, number>> = {
+  tee: 1, shirt: 1, blouse: 1, cardigan: 2, hoodie: 2.5, knit: 3,
+  blazer: 1.5, jacket: 2, coat: 4,
+  shorts: -1, skirt: -0.5, dress: 1, jumpsuit: 1.5,
+  boots: 0.5, sandals: -1, scarf: 0.75, beanie: 0.5,
+};
+export const warmth = (items: Item[]) => items.reduce((n, i) => n + (WARMTH[i.shape] ?? 0), 0);
+/** The least that feels right outside. */
+const WARM_ENOUGH: Partial<Record<Season, number>> = { winter: 5, fall: 3 };
+
+const NEXT_TO: Record<Season, Season[]> = { winter: ['fall', 'spring'], spring: ['winter', 'summer'], summer: ['spring', 'fall'], fall: ['summer', 'winter'] };
+
 const isOnly = (i: Item, s: Style, others: Style[]) => i.styles.includes(s) && !others.some((o) => i.styles.includes(o));
 
 export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: Style | 'any'): { score: number; reasons: string[] } {
@@ -75,10 +90,16 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
 
   // 2. How many "loud" colors are competing.
   const chroma = items.filter((i) => !isNeutral(i.color));
+  // A statement is a piece of clothing. A red beanie on a grey outfit is a nice touch, not
+  // a reason to put that beanie on every outfit.
+  const statement = chroma.filter((i) => i.category !== 'accessory');
   let bold: number;
   if (chroma.length === 0) {
     bold = 0.75;
     reasons.push('Neutral palette');
+  } else if (!statement.length && chroma.length === 1) {
+    bold = 0.7;
+    reasons.push(`A touch of ${colorName(chroma[0].color).toLowerCase()}`);
   } else if (chroma.length === 1) {
     bold = 1;
     reasons.push(`${colorName(chroma[0].color)} as the statement`);
@@ -126,6 +147,8 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   if (season === 'summer' && hasOuter) penalty += 0.12;
   if (season === 'winter' && !hasOuter) penalty += 0.08;
   if ((season === 'fall' || season === 'winter') && hasOuter) reasons.push('Layered for the cold');
+  const enough = season && season !== 'any' ? WARM_ENOUGH[season] : undefined;
+  if (enough) penalty += Math.min(0.1, 0.04 * Math.max(0, enough - warmth(items)));
   if (!items.some((i) => i.category === 'shoes')) penalty += 0.1;
   // Pieces made for another season (shorts in December, a wool coat in July).
   if (season && season !== 'any') {
@@ -159,11 +182,11 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
 }
 
 export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
-  const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true } = opts;
+  const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false } = opts;
   const lockIds = new Set(lock.map((i) => i.id));
   const fits = (i: Item) =>
     lockIds.has(i.id) ||
-    ((season === 'any' || i.seasons.length === 0 || i.seasons.includes(season)) &&
+    ((season === 'any' || i.seasons.length === 0 || i.seasons.includes(season) || (nearSeason && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
       (occasion === 'any' || i.styles.includes(occasion)));
 
   const seen = new Set<string>();
@@ -295,9 +318,11 @@ export function todaysOutfit(
 ): ScoredOutfit | undefined {
   const seed = Number(day.replace(/-/g, '')) + offset * 7919;
   const season = weather?.season ?? currentSeason();
-  let pool = generateOutfits(wardrobe, { season, seed, limit: avoid ? 16 : 10 });
-  if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 10 });
+  let pool = generateOutfits(wardrobe, { season, seed, limit: 30 });
+  if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 30 });
   const now = Date.now();
+  // Every day favours a few different pieces, so the best-scoring jeans don't win all week.
+  const mood = (i: Item) => mulberry32([...i.id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, seed))();
   const rank = (o: ScoredOutfit) => {
     const worn = o.items.reduce((s, i) => s + (i.worn ?? 0), 0) / o.items.length;
     const recent = o.items.filter((i) => i.lastWorn && now - i.lastWorn < 3 * DAY).length;
@@ -308,7 +333,8 @@ export function todaysOutfit(
     if (weather && !weather.needsLayer && weather.season === 'summer' && layered) w -= 0.1;
     if (weather?.wet && o.items.some((i) => i.shape === 'shorts' || i.shape === 'dressShoes')) w -= 0.05;
     const repeat = avoid ? o.items.filter((i) => avoid.has(i.id) && i.category !== 'shoes' && i.category !== 'outerwear').length : 0;
-    return o.score - 0.03 * worn - 0.08 * recent - 0.12 * repeat + w;
+    const turn = o.items.reduce((s, i) => s + mood(i) * (i.category === 'accessory' ? 0.04 : 0.07), 0) - o.items.length * 0.03;
+    return o.score + turn - 0.03 * worn - 0.08 * recent - 0.12 * repeat + w;
   };
   return pool.sort((a, b) => rank(b) - rank(a))[0];
 }

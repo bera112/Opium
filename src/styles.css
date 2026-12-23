@@ -1497,3 +1497,10 @@ html:has(.backdrop) .logo-mark { opacity: 0; }
 .item-grid:has(> .bare) { row-gap: 14px; }
 .item-grid:has(> .bare) { gap: 10px; }
 .ask.is-empty .ask-home { padding-bottom: 18px; }
+
+/* Small color dots: same look, bigger touch area. */
+.swatch:not(.custom), .cswatch { position: relative; }
+.swatch:not(.custom)::after { content: ''; position: absolute; inset: -5px -4px; border-radius: 50%; }
+.cswatch::after { content: ''; position: absolute; inset: -10px -5px; }
+/* Your question stops just under the header when its answer arrives. */
+.ask .bubble.me { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }

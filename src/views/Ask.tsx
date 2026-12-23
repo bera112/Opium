@@ -132,8 +132,14 @@ export function Ask(p: Props) {
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
+  const wasBusy = useRef(false);
   useEffect(() => {
-    if (turns.length || busy) void end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const answered = wasBusy.current && !busy;
+    wasBusy.current = busy;
+    const mine = answered ? end.current?.parentElement?.querySelectorAll('.bubble.me') : undefined;
+    // A new answer is read from its start: bring your question to the top, not the last outfit.
+    if (mine?.length) mine[mine.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else if (turns.length || busy) void end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     else window.scrollTo({ top: 0 });
   }, [turns.length, busy]);
 
@@ -158,6 +164,8 @@ export function Ask(p: Props) {
     setPhoto(undefined);
     if (shot) lastPhoto.current = shot.full;
     setBusy(true);
+    // On a phone, put the keyboard away so it doesn't cover the answer.
+    if (window.matchMedia?.('(pointer: coarse)').matches) input.current?.blur();
     setError(undefined);
     streamed.current = false;
     const started = Date.now();
@@ -166,9 +174,9 @@ export function Ask(p: Props) {
       if (p.ai) {
         stop.current = new AbortController();
         answer = await askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);
-      } else answer = localAnswer(question, ctx, shot?.full);
+      } else answer = localAnswer(question, ctx, shot?.full, turns);
     } catch (e) {
-      if (e instanceof NotConfigured) answer = localAnswer(question, ctx, shot?.full);
+      if (e instanceof NotConfigured) answer = localAnswer(question, ctx, shot?.full, turns);
       else {
         setError((e as Error).message);
         p.setTurns(turns);
@@ -330,7 +338,7 @@ export function Ask(p: Props) {
                     ) : (
                       <div className="chat-pieces">
                         {items.map((i) => (
-                          <button key={i.id} onClick={() => p.onOpen(i)} title={i.name}>
+                          <button key={i.id} onClick={() => p.onOpen(i)} aria-label={i.name} title={i.name}>
                             <ItemArt item={i} className="mini" />
                           </button>
                         ))}
@@ -403,7 +411,7 @@ export function Ask(p: Props) {
                 </div>
               )}
               {running === `${n}:search` && <p className="muted tiny">Searching stores…</p>}
-              {n === turns.length - 1 && !busy && !t.outfits?.length && !!t.followUps?.length && (
+              {n === turns.length - 1 && !busy && !!t.followUps?.length && (
                 <div className="ask-actions">
                   {t.followUps.slice(0, 2).map((f) => (
                     <button key={f} className="pill" onClick={() => send(f)}>

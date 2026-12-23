@@ -140,3 +140,8 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .item-grid.shop .item-card:has(.stands) .name { margin-top: 20px; }
 .art-glow > .shelf { position: absolute; bottom: -8px; left: 50%; width: 100vw; max-width: var(--phone); translate: -50% 0; }
 .detail-head .art.big.stands { margin-top: 40px; margin-bottom: 8px; }
+
+/* Your own messages: the lighter wall color, not a mix with lime. */
+.ask .bubble.me { background: var(--panel); }
+/* Shop names get a second line instead of being cut off. */
+.shop-card .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; padding-right: 30px; }
