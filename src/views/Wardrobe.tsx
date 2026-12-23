@@ -7,6 +7,7 @@ import { plural } from '../lib/outfits';
 import { FilePick } from '../components/FilePick';
 import { SEASONS, type Season } from '../types';
 import { ItemArt } from '../components/GarmentArt';
+import { onRails } from '../components/Rails';
 import { Icon } from '../components/Icon';
 import { OrbStage } from '../components/OrbStage';
 import { Words, usePages, type Word } from '../components/Words';
@@ -215,9 +216,9 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
       )}
 
       <div className={`item-grid stage ${from}`} ref={grid}>
-        {shown.map((i) => (
+        {onRails(shown, 3, (i) => (
           <button key={i.id} data-flip-id={i.id} className="item-card bare" aria-label={i.name} title={i.name} onClick={() => onOpen(i)}>
-            <ItemArt item={i} />
+            <ItemArt item={i} hung />
             {i.away && <span className="flag away">In the laundry</span>}
           </button>
         ))}

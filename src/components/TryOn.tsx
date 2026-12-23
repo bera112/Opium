@@ -8,7 +8,6 @@ import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { renderBoard, saveImage } from '../lib/share';
 import { IS_ARTIFACT } from '../lib/platform';
-import { washOf } from '../lib/tint';
 import { boardLayout, SPOTLIGHT } from '../lib/board';
 import { SpotRings } from './OutfitBoard';
 import { ItemArt } from './GarmentArt';
@@ -23,7 +22,7 @@ import { FilePick } from './FilePick';
 const SLOTS: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
 const SHORT: Record<Category, string> = { outerwear: 'Layer', top: 'Top', dress: 'Dress', bottom: 'Bottom', shoes: 'Shoes', accessory: 'Extra' };
 const BOARDS = [
-  { id: 'outfit', label: 'Outfit colors', bg: null },
+  { id: 'outfit', label: 'Teal', bg: null },
   { id: 'black', label: 'Black', bg: '#0c0c0c' },
   { id: 'white', label: 'White', bg: '#ffffff' },
 ] as const;
@@ -166,7 +165,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     }
   }
 
-  const wash = washOf(items, document.documentElement.dataset.theme === 'light');
+  const wash = document.documentElement.dataset.theme === 'light' ? '#ddefeb' : '#3b7770';
   const washFor = (b: (typeof BOARDS)[number]) => b.bg ?? wash;
   const bg = BOARDS.find((b) => b.id === board)!;
   const exportImage = async () => {

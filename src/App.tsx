@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Orb } from './components/Orb';
 import { Launch } from './components/Launch';
 import { useAiBusy } from './lib/aiBusy';
@@ -10,7 +10,7 @@ import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
 import type { Category, Item, Style } from './types';
 import { CATALOG } from './lib/data';
-import { enterRoom, matchBrowserBar } from './lib/room';
+import { matchBrowserBar } from './lib/wall';
 import { waiting } from './lib/move';
 import { EMPTY, STARTER, uid, useStore } from './lib/store';
 import { Modal } from './components/Modal';
@@ -133,8 +133,7 @@ export default function App() {
     return () => mq.removeEventListener('change', sync);
   }, [state.theme]);
   // Each tab is a room with its own wall color (rooms.css); the browser's bar matches it.
-  useLayoutEffect(() => enterRoom(tab), [tab]);
-  useEffect(matchBrowserBar, [tab, state.theme]);
+  useEffect(matchBrowserBar, [state.theme]);
   useEffect(() => {
     void hideSplash();
     // First launch: introduce the app. People who already added their own clothes skip it.

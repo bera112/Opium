@@ -62,7 +62,8 @@ export function ItemDetail(p: Props) {
             <i />
             <i />
           </span>
-          <ItemArt item={item} className="big" />
+          <i className="rod" aria-hidden="true" />
+          <ItemArt item={item} className="big" hung />
         </div>
         <div>
           <h2>{item.name}</h2>

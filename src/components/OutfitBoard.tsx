@@ -1,10 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Category, Item } from '../types';
-import { boardLayout, SPOTLIGHT, wideLayout } from '../lib/board';
+import { hungLayout, railsFor, SPOTLIGHT } from '../lib/board';
 import { useSwipe } from '../lib/gestures';
 import { price } from '../lib/money';
 import { BLOOM, gsap, reducedMotion, whenLaunched } from '../lib/motion';
-import { tint } from '../lib/tint';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
 import { Orb } from './Orb';
@@ -42,9 +41,13 @@ export const SpotRings = () => (
   </span>
 );
 
-/** One outfit laid flat as a whole look, in a pool of its own colors. */
+/** One outfit hanging on its rails as a whole look. */
 export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, active, locked, owned, wide, stage, cheer }: Props) {
-  const boxes = (wide ? wideLayout : boardLayout)(new Set(items.map((i) => i.category)));
+  const cats = new Set(items.map((i) => i.category));
+  const boxes = hungLayout(cats);
+  const rails = railsFor(cats);
+  // Shoes under a dress, and an extra under its layer, stand free.
+  const hangs = (c: Category) => active === c || rails.includes(boxes[c]?.y ?? -1);
   const root = useRef<HTMLElement>(null);
   const held = useRef<HTMLElement | null>(null);
   const swipes = !!(onSwap || onNext);
@@ -67,9 +70,10 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
     },
   });
 
+  const rods = rails.map((y) => <i key={y} className="rod" style={{ top: `${y}%` }} aria-hidden="true" />);
   const body = items.map((i) => {
     // The piece you picked comes to the middle and is the main thing.
-    const b = active === i.category ? SPOTLIGHT : boxes[i.category];
+    const b = active === i.category ? { ...SPOTLIGHT, y: rails[0] } : boxes[i.category];
     if (!b) return null;
     const Piece = onPiece ? 'button' : 'div';
     return (
@@ -84,7 +88,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
         title={i.name}
       >
         {active === i.category && <SpotRings />}
-        <ItemArt item={i} className="look-art" />
+        <ItemArt item={i} className="look-art" hung={hangs(i.category)} />
         {locked?.(i.category) && (
           <span className="look-lock">
             <Icon name="lock" size={12} />
@@ -97,7 +101,8 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
   const cls = `look ${wide ? 'wide' : ''} ${stage ? 'staged' : ''} ${active ? 'picking' : ''}`;
   if (onLook)
     return (
-      <button ref={root as React.RefObject<HTMLButtonElement>} type="button" className={cls} style={tint(items)} onClick={onLook} aria-label={`Open outfit: ${items.map((i) => i.name).join(', ')}`}>
+      <button ref={root as React.RefObject<HTMLButtonElement>} type="button" className={cls} onClick={onLook} aria-label={`Open outfit: ${items.map((i) => i.name).join(', ')}`}>
+        {rods}
         {body}
       </button>
     );
@@ -105,10 +110,11 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
     <div
       ref={root as React.RefObject<HTMLDivElement>}
       className={cls}
-      style={tint(items)}
+     
       onClick={active && onRest ? (e) => !(e.target as Element).closest('.look-piece.on') && !(e.target as Element).closest('button') && onRest() : undefined}
       {...(swipes ? { 'data-noswipe': '', onTouchStart: (e: React.TouchEvent) => (held.current = (e.target as Element).closest<HTMLElement>('.look-piece')) } : {})}
     >
+      {rods}
       {body}
       {stage && (
         <div className="look-fx" aria-hidden="true">

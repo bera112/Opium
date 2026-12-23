@@ -1,0 +1,109 @@
+/* =====================================================================
+   One wardrobe: the whole app is deep teal, wall to wall, and the
+   clothes hang from chrome rails. Every color is mixed from one hue.
+   ===================================================================== */
+@font-face { font-family: 'Unbounded'; font-weight: 200 900; font-display: swap; src: url('@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Unbounded'; font-weight: 200 900; font-display: swap; src: url('@fontsource-variable/unbounded/files/unbounded-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0; }
+
+:root { --h: 184; --wall-l: 0.43; --wall-c: 0.062; --day-c: 0.035; --display: 'Unbounded', var(--sans); --serif: var(--display); }
+
+/* ---------- Night: deep teal, cream ink ---------- */
+:root[data-theme='dark'] {
+  --bg: oklch(var(--wall-l) var(--wall-c) var(--h));
+  --surface: oklch(calc(var(--wall-l) - 0.07) calc(var(--wall-c) * 0.85) var(--h));
+  --tile: oklch(calc(var(--wall-l) - 0.07) calc(var(--wall-c) * 0.85) var(--h));
+  --tile-2: oklch(calc(var(--wall-l) - 0.12) calc(var(--wall-c) * 0.75) var(--h));
+  --surface-hover: var(--tile-2); --accent-soft: var(--tile-2); --hero: var(--surface);
+  --ink: #fffaf0; --ink-2: #f6eee0; --ink-hover: #ffffff; --accent: #fffaf0;
+  --on-ink: oklch(0.26 0.07 var(--h)); --on-accent: var(--on-ink);
+  --muted: oklch(0.88 0.035 var(--h));
+  --line: rgba(255, 250, 240, 0.2); --line-strong: rgba(255, 250, 240, 0.4);
+  --glass: oklch(calc(var(--wall-l) - 0.1) var(--wall-c) var(--h) / 0.94);
+  --piece: rgba(255, 250, 240, 0.12); --piece-hover: rgba(255, 250, 240, 0.2);
+  --good: #b9f0c5; --good-soft: var(--tile-2); --warn: #ffdf8e; --warn-soft: var(--tile-2); --danger: #ffc2b8;
+  --brand: #c9f75a; --brand-ink: #142000; --love: #ffb3d1; --ring: rgba(255, 250, 240, 0.7);
+  --bar-glass: oklch(calc(var(--wall-l) - 0.13) calc(var(--wall-c) * 0.8) var(--h) / 0.78); --bar-pill: rgba(255, 250, 240, 0.18); --bar-edge: rgba(255, 250, 240, 0.2);
+  --panel: #3b7770; --edge: rgba(255, 250, 240, 0.42); --chrome: linear-gradient(#f4f8f7, #b4c3c1 55%, #7f9391); --hook: #d5dfdd;
+  --glass-ctl: oklch(calc(var(--wall-l) - 0.1) calc(var(--wall-c) * 0.85) var(--h) / 0.94); --thumb: rgba(255, 250, 240, 0.2); --tile-line: var(--line);
+  --tile-l: 0.53; --tile-c: 0;
+}
+/* ---------- Day: the same teal in full sun ---------- */
+:root[data-theme='light'] {
+  --bg: oklch(0.89 var(--day-c) var(--h));
+  --surface: oklch(0.955 calc(var(--day-c) * 0.4) var(--h));
+  --tile: oklch(0.945 calc(var(--day-c) * 0.5) var(--h));
+  --tile-2: oklch(0.84 var(--day-c) var(--h));
+  --surface-hover: #ffffff; --accent-soft: var(--tile-2);
+  --ink: oklch(0.26 0.07 var(--h)); --ink-2: oklch(0.32 0.07 var(--h)); --ink-hover: oklch(0.2 0.06 var(--h)); --accent: var(--ink);
+  --on-ink: #fffaf0; --on-accent: #fffaf0;
+  --muted: oklch(0.42 0.06 var(--h));
+  --line: oklch(0.26 0.07 var(--h) / 0.16); --line-strong: oklch(0.26 0.07 var(--h) / 0.34);
+  --glass: oklch(0.955 calc(var(--day-c) * 0.4) var(--h) / 0.95);
+  --brand: oklch(0.42 0.13 var(--h)); --brand-ink: #fffaf0; --love: #c02660; --ring: oklch(0.42 0.13 var(--h) / 0.6);
+  --bar-glass: oklch(0.97 calc(var(--day-c) * 0.25) var(--h) / 0.8); --bar-pill: oklch(0.42 0.13 var(--h) / 0.14);
+  --panel: #ddefeb; --chrome: linear-gradient(#ffffff, #a9bab8 55%, #6d8280); --hook: #7f9391; --tile-line: var(--line); --tile-l: 0.95; --tile-c: 0;
+}
+
+/* ---------- Type: the display face for names and titles, never for reading ---------- */
+h1, h2, .logo, .word { font-family: var(--display); letter-spacing: -0.035em; }
+
+.words { gap: 16px; }
+.word { font-size: 1.1875rem; padding-top: 9px; color: color-mix(in srgb, var(--ink) 74%, var(--bg)); }
+.word.on { color: var(--ink); }
+.logo { font-size: 1.1875rem; }
+.page-head h1, .settings h2 { font-size: 1.75rem; }
+h3 { font-weight: 600; }
+.settings h3 { letter-spacing: 0; }
+
+.pack-item input { accent-color: var(--brand); }
+
+/* ---------- Clothes hang straight on the wall; a whole look gets one lighter panel ---------- */
+.art::before { content: none !important; }
+.art.mini { background: var(--panel); }
+.look::before { background: var(--panel); }
+
+/* ---------- Rails and hooks ---------- */
+.rod { display: block; height: 6px; border-radius: 3px; background: var(--chrome); box-shadow: 0 5px 8px rgba(6, 26, 24, 0.28); pointer-events: none; }
+.art.hung { --drop: 20px; }
+.sway { position: absolute; inset: 0; transform-origin: 50% 3px; }
+.art.hung .sway > img, .art.hung .sway > svg:not(.hook) { position: absolute; inset: var(--drop) 0 auto; width: 100%; height: calc(100% - var(--drop)); padding: 0 3%; object-fit: contain; object-position: 50% 0; }
+.art.hung.photo { overflow: visible; }
+.art.hung.photo .sway > img { object-fit: cover; padding: 0; border-radius: 14px; }
+.look .art.look-art.hung img { padding: 0 2%; }
+.art .hook { position: absolute; left: 50%; top: -4px; width: calc((var(--drop) + 7px) * 0.882); height: calc(var(--drop) + 7px); translate: -50% 0; fill: none; stroke: var(--hook); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: none !important; }
+.art .hook:not(.clips) { z-index: -1; }
+
+/* Rows of clothes: one rail across the screen for each row. */
+.item-grid.stage:has(.rod) { row-gap: 0; padding-top: 8px; }
+.item-grid > .rod { grid-column: 1 / -1; margin: 0 calc(var(--pad) * -1); border-radius: 0; }
+.item-grid.stage > .item-card { margin: -6px 0 24px; }
+.item-grid.shop.stage > .item-card { margin-bottom: 34px; }
+.item-grid.shop .art.hung { --drop: 24px; }
+.item-grid .sway { animation: swing 1.5s ease-out backwards; }
+.item-grid .item-card:nth-of-type(3n + 1) .sway { animation-duration: 1.8s; }
+@keyframes swing { 0% { transform: rotate(5deg); } 25% { transform: rotate(-3.4deg); } 50% { transform: rotate(2deg); } 75% { transform: rotate(-0.9deg); } 100% { transform: none; } }
+
+/* A look: two rails inside its panel. */
+.look > .rod { position: absolute; left: 0; right: 0; border-radius: 0; transition: opacity 0.3s; }
+.look.picking > .rod ~ .rod { opacity: 0; }
+.look .art.hung { --drop: 17px; }
+.look-row .look .art.hung, .outfit-grid .look .art.hung { --drop: 14px; }
+.staged .look-piece img, .staged .look-piece .art > svg, .staged .look-piece .art img.arrives { animation: none; }
+.staged .look-piece .sway { animation: sway 4.6s ease-in-out infinite alternate; }
+.staged .look-piece:nth-of-type(2n) .sway { animation-duration: 5.6s; animation-delay: -2s; }
+.staged .look-piece:nth-of-type(3n) .sway { animation-duration: 6.4s; animation-delay: -4s; }
+@keyframes sway { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
+html:has(.backdrop) main .staged .sway, html.hidden-tab .staged .sway { animation-play-state: paused; }
+
+/* One piece, on a rail across the screen. */
+.art-glow > .rod { position: absolute; top: 14px; left: 50%; width: 100vw; max-width: var(--phone); translate: -50% 0; border-radius: 0; }
+.art.big.hung { --drop: 34px; }
+.art.big .sway { animation: swing 1.8s 0.15s ease-out backwards; }
+
+@media (prefers-reduced-motion: reduce) { .sway { animation: none !important; } }
+.detail-head .art.big { margin-top: 56px; }
+.art-glow > .rod { top: 56px; }
+.pack-item input { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 2px solid var(--line-strong); border-radius: 7px; background: transparent; }
+.pack-item input:checked { border-color: var(--brand); background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23142000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 14px no-repeat; }
+:root[data-theme='light'] .pack-item input:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fffaf0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E"); }
+.item-card.bare .flag { top: auto; bottom: 0; left: 50%; translate: -50% 0; white-space: nowrap; }

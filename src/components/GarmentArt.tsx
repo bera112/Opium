@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Item, Shape } from '../types';
 import { relayed } from '../lib/ai';
 import { outlineFor, shade } from '../lib/colors';
@@ -131,12 +131,18 @@ const SHAPE_PATHS: Record<Shape, Paths> = {
   },
 };
 
-export function GarmentSvg({ shape, color, size = '100%' }: { shape: Shape; color: string; size?: string | number }) {
+export function GarmentSvg({ shape, color, size = '100%', tight }: { shape: Shape; color: string; size?: string | number; tight?: boolean }) {
+  const svg = useRef<SVGSVGElement>(null);
+  // Hanging pieces start at their own top edge, not at the drawing's empty margin.
+  useLayoutEffect(() => {
+    const b = tight && svg.current?.getBBox();
+    if (b && b.width) svg.current!.setAttribute('viewBox', `${b.x - 1} ${b.y - 1} ${b.width + 2} ${b.height + 2}`);
+  }, [shape, tight]);
   const p = SHAPE_PATHS[shape];
   const line = outlineFor(color);
   const accent = shade(color, -0.12);
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-hidden="true">
+    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight ? 'xMidYMin meet' : undefined} width={size} height={size} role="img" aria-hidden="true">
       <path d={p.body} fill={color} stroke={line} strokeWidth={1.6} strokeLinejoin="round" />
       {p.accent && <path d={p.accent} fill={accent} stroke={line} strokeWidth={1.2} strokeLinejoin="round" />}
       {p.details?.map((d, i) => (
@@ -146,7 +152,18 @@ export function GarmentSvg({ shape, color, size = '100%' }: { shape: Shape; colo
   );
 }
 
-export function ItemArt({ item, className = '' }: { item: Item; className?: string }) {
+/** The hook over the rail; trousers and skirts get a bar with two clips. */
+function Hook({ clips }: { clips: boolean }) {
+  return (
+    <svg className={`hook ${clips ? 'clips' : ''}`} viewBox="0 0 30 34" aria-hidden="true">
+      <path d="M15 34V21c0-3.5 6-4 6-10a6 6 0 0 0-12 0" />
+      {clips && <path d="M3 26h24M5 26v6M25 26v6" />}
+    </svg>
+  );
+}
+
+/** One piece. `hung` puts it on a hook, top edge first, for places that draw a rail behind it. */
+export function ItemArt({ item, className = '', hung }: { item: Item; className?: string; hung?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   // Store photos show with their background removed; until that's ready only the glow shows.
   const cut = useStoreCut(item.image, box);
@@ -158,12 +175,21 @@ export function ItemArt({ item, className = '' }: { item: Item; className?: stri
   const sources = item.image && !(cut === undefined && relayed(item.image) && inCatalog(item.image)) ? [item.image, relayed(item.image)].filter((s, i, a): s is string => !!s && a.indexOf(s) === i) : [];
   const src = cut ?? sources[attempt];
   const bare = cut !== undefined || (!!src && /^(data:image\/(png|webp)|cutouts\/)/.test(src));
+  const piece =
+    cut === null ? null : src ? (
+      <img key={src} src={src} alt={item.name} className={waited.current ? 'arrives' : undefined} loading={cut ? undefined : 'lazy'} draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
+    ) : (
+      <GarmentSvg shape={item.shape} color={item.color} tight={hung} />
+    );
   return (
-    <div ref={box} className={`art ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
-      {cut === null ? null : src ? (
-        <img key={src} src={src} alt={item.name} className={waited.current ? 'arrives' : undefined} loading={cut ? undefined : 'lazy'} draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
+    <div ref={box} className={`art ${hung ? 'hung' : ''} ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
+      {hung ? (
+        <span className="sway">
+          {piece}
+          <Hook clips={item.category === 'bottom'} />
+        </span>
       ) : (
-        <GarmentSvg shape={item.shape} color={item.color} />
+        piece
       )}
     </div>
   );

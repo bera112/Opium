@@ -4,6 +4,7 @@ import type { FindsSettings, Item } from '../types';
 import { price } from '../lib/money';
 import { notificationsAllowed, notificationsSupported, requestNotifications } from '../lib/notify';
 import { ItemArt } from './GarmentArt';
+import { onRails } from './Rails';
 import { Icon } from './Icon';
 import { OrbStage } from './OrbStage';
 import { More } from './More';
@@ -156,10 +157,10 @@ export function LiveFinds(p: Props) {
         </div>
       ) : (
         <div className="item-grid shop stage">
-          {p.finds.map((f) => (
+          {onRails(p.finds, 2, (f) => (
             <article key={f.id} className="item-card shop-card">
               <button className="card-hit" onClick={() => p.onOpen(f)} aria-label={[f.name, f.price != null ? price(f) : undefined, f.store].filter(Boolean).join(', ')} />
-              <ItemArt item={f} />
+              <ItemArt item={f} hung />
               <p className="name">
                 {(f.foundAt ?? 0) > newSince.current && <i className="new-dot" />}
                 {f.name}

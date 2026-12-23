@@ -75,7 +75,7 @@ html:has(.welcome) .logo-mark { opacity: 1; }
 
 /* Phones before iOS 16.4 can't tune a color on the fly: plain panels. */
 @supports not (color: oklch(from red l c h)) {
-  .look::before, .art::before { background: var(--tile); }
+  .look::before { background: var(--tile); }
 }
 .toast { bottom: calc(94px + env(safe-area-inset-bottom)); }
 

@@ -6,6 +6,7 @@ import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
 import { matchStats, type MatchStats } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
+import { onRails } from '../components/Rails';
 import { More, type MoreItem } from '../components/More';
 import { Icon } from '../components/Icon';
 import { Words, usePages, type Word } from '../components/Words';
@@ -135,7 +136,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
 
       {shown.length === 0 && <p className="empty">Nothing here yet.</p>}
       <div className="item-grid shop stage" ref={grid}>
-        {shown.map((i) => {
+        {onRails(shown, 2, (i) => {
           return (
             <div key={i.id} data-flip-id={i.id} className="item-card shop-card">
               <button className="card-hit" onClick={() => onOpen(i)} aria-label={`Open ${i.name}`} />
@@ -148,7 +149,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               >
                 <Icon name="heart" size={17} filled={wished.has(i.id)} />
               </button>
-              <ItemArt item={i} />
+              <ItemArt item={i} hung />
               <span className="name">{i.name}</span>
               <span className="sub">
                 {i.price != null ? (i.store ? price(i) : `~${price(i)}`) : i.store}

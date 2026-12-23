@@ -8,7 +8,6 @@ import { price } from '../lib/money';
 import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
-import { tint } from '../lib/tint';
 import { OutfitBoard } from '../components/OutfitBoard';
 import { Icon } from '../components/Icon';
 import { OrbStage } from '../components/OrbStage';
@@ -325,7 +324,7 @@ export function Ask(p: Props) {
                 const s = scoreOutfit(items);
                 const plan = planFor(t, o.itemIds);
                 return (
-                  <div key={k} className="chat-outfit" style={tint(items)}>
+                  <div key={k} className="chat-outfit">
                     {k === 0 && !plan ? (
                       <OutfitBoard items={items} onPiece={p.onOpen} />
                     ) : (
