@@ -57,6 +57,18 @@ for (const [season, day] of [['winter', '2026-12-23T10:00'], ['summer', '2026-07
       else expect(b.content).toMatch(/as warm as this gets/);
     });
 
+    it('does not claim dressier when it is not, or offer it again', () => {
+      const [, , c, d] = talk('What should I wear today?', 'Something warmer', 'Something dressier', 'Something dressier');
+      expect(c.followUps).not.toContain('Something dressier');
+      if (/^Dressier/.test(d.content)) expect(d.looks[0]).not.toEqual(c.looks[0]);
+      expect(talk('What should I wear to a wedding?', 'Something warmer')[1].followUps).not.toContain('Something dressier');
+    });
+
+    if (season === 'summer')
+      it('keeps wool out of July unless asked for warmth', () => {
+        for (const a of talk('What should I wear to a wedding?', 'something else', 'something dressier')) for (const l of a.looks) expect(has(l, 'coat') || has(l, 'knit')).toBe(false);
+      });
+
     it('changes a whole week too', () => {
       const [, b] = talk('Plan my week', 'no jeans');
       expect(b.looks).toHaveLength(5);
@@ -93,6 +105,18 @@ describe('understanding what to leave out', () => {
     expect(words('I have no idea')).toEqual([]);
     expect(wishIn('too casual', STARTER_WARDROBE).dress).toBe(1);
     expect(wishIn('less formal', STARTER_WARDROBE).dress).toBe(-1);
+  });
+  it('does not rule out a piece you are unsure about', () => {
+    const [a] = talk('I’m not sure which shoes to wear');
+    expect(a.looks[0].some((i) => i.category === 'shoes')).toBe(true);
+    const [b] = talk('No idea what top goes with my chinos');
+    expect(b.looks.length).toBeGreaterThan(0);
+    expect(b.looks.every((l) => l.some((i) => i.id === 'own-chinos') && l.some((i) => i.category === 'top'))).toBe(true);
+  });
+  it('hears "not too formal" as relaxed, not as formal', () => {
+    const [a] = talk('What should I wear to work, not too formal');
+    expect(a.content).not.toMatch(/full formal outfit/);
+    expect(talk('What should I wear today?', 'less formal')[1].content).toMatch(/^More relaxed/);
   });
   it('does not answer shopping or small talk as a change', () => {
     const [, b, c] = talk('What should I wear today?', 'thanks', 'What should I buy next?');

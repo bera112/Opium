@@ -257,7 +257,7 @@ const NEXT_BEST: Record<Style, Style[]> = { formal: ['smart'], smart: ['casual']
 const DRESSY: Record<Style, number> = { formal: 3, smart: 2, casual: 0, street: 0, sporty: -1 };
 /** How dressed up one piece is. Something you'd also wear casually (jeans) counts for less. */
 const dressy = (i: Item) => Math.max(...i.styles.map((x) => DRESSY[x]), 0) - (i.styles.some((x) => DRESSY[x] <= 0) ? 1 : 0);
-const dressiness = (o: ScoredOutfit) => o.items.reduce((s, i) => s + dressy(i), 0) / o.items.length;
+const dressiness = (o: { items: Item[] }) => o.items.reduce((s, i) => s + dressy(i), 0) / o.items.length;
 
 const weekdayIn = (q: string): string | undefined => {
   const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -363,6 +363,15 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       const better = found.filter((o) => w.warm * (warmth(o.items) - w.than!) > 0);
       if (better.length) found = better;
     }
+    if (w.dressThan !== undefined) {
+      const better = found.filter((o) => w.dress * (dressiness(o) - w.dressThan!) > 0.01);
+      if (better.length) found = better;
+    }
+    if (season === 'summer' && w.warm <= 0) {
+      // A shirt can cross seasons; wool in July can't.
+      const light = found.filter((o) => !o.items.some((i) => !lock.includes(i) && (i.shape === 'coat' || i.shape === 'knit') && !i.seasons.includes('summer') && i.seasons.length));
+      if (light.length) found = light;
+    }
     if (!found.length) continue;
     const ranked = found.map((o, n) => {
       let r = o.score + 0.06 * (1 - n / found.length);
@@ -389,6 +398,8 @@ interface Wish {
   warm: number;
   /** The warmth to beat: what's left of the outfit they found too cold or too hot. */
   than?: number;
+  /** The same for how dressed up it is. */
+  dressThan?: number;
   /** 1 dressier, -1 more relaxed. */
   dress: number;
   /** Something else than what was shown. */
@@ -458,6 +469,8 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   const q = question.toLowerCase().replace(/’/g, "'");
   const without: Wish['without'] = [];
   const rest = q.replace(LEAVE_OUT, (all, phrase: string) => {
+    // "Not sure which shoes" and "no idea what top" ask about a piece; they don't rule it out.
+    if (/^(sure|idea|clue|certain)\b|\b(what|which|how|if|whether)\b/.test(phrase)) return all;
     const found = phrase.split(/\s+(?:or|and)\s+/).map((x) => meant(x, closet)).filter((x): x is Wish['without'][number] => !!x);
     without.push(...found);
     return found.length ? ' ' : all;
@@ -476,6 +489,12 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   const w: Wish = { without, warm: cold ? 1 : hot ? -1 : 0, dress: up ? 1 : down ? -1 : 0, other, swap, keep: kept ? [kept] : [] };
   return { ...w, rest, any: !!(without.length || w.warm || w.dress || other || swap || kept) };
 }
+
+/** The occasion asked about. "Work, but not too formal" is about work: how dressy it should be is a separate wish. */
+const occasionIn = (q: string) => {
+  const plain = q.toLowerCase().replace(/\b(?:too|less|more|very|so|that|not) (?:formal|smart|dressy|fancy|casual)\b/g, ' ');
+  return OCCASIONS.find(([re]) => re.test(plain))?.[1];
+};
 
 const SMALL_TALK = /^(ok(ay)?|cool|nice|great|love it|perfect|yes|yeah|thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/;
 
@@ -526,7 +545,11 @@ function changed(w: Wish): string {
   return text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}. ` : '';
 }
 
-const tweaks = (w: Wish = NO_WISH) => [w.warm ? 'Something dressier' : currentSeason() === 'summer' ? 'Something lighter' : 'Something warmer', 'Something else'];
+/** Two changes worth offering next: never one that was already made. */
+const tweaks = (w: Wish = NO_WISH, occasion?: Style) => [
+  ...(!w.warm ? [currentSeason() === 'summer' ? 'Something lighter' : 'Something warmer'] : !w.dress && occasion !== 'formal' ? ['Something dressier'] : []),
+  'Something else',
+];
 
 /** Different outfits for the coming days, reusing the same pieces as little as the closet allows. */
 function weekOf(pool: Item[], occasion: Style | undefined, seed: number, days: number, w: Wish = NO_WISH): ScoredOutfit[] {
@@ -604,7 +627,7 @@ function change(t: NonNullable<ReturnType<typeof thread>>, all: Item[], base: As
   if (!canDress(pool)) return nothing(`${changed({ ...NO_WISH, without: w.without })}That doesn’t leave enough for an outfit. Add another piece, or change something else.`);
   // What they just asked for first; the older changes still count, they just aren't repeated.
   const lead = changed(t.now);
-  const asked = OCCASIONS.find(([re]) => re.test(t.now.rest))?.[1] ?? OCCASIONS.find(([re]) => re.test(q))?.[1];
+  const asked = occasionIn(t.now.rest) ?? occasionIn(q);
   if (isWeek(q) && !w.swap) return weekAnswer(pool, asked, seed, base, lead, w);
 
   const occasion = w.dress < 0 ? (asked === 'formal' ? 'smart' : 'casual') : asked;
@@ -619,19 +642,22 @@ function change(t: NonNullable<ReturnType<typeof thread>>, all: Item[], base: As
     lock = [...same, ...lock.filter((i) => !same.some((x) => x.category === i.category))];
   }
   const than = t.now.warm ? warmth(before.filter((i) => pool.includes(i))) : undefined;
-  const { looks } = looksFor(from, occasion, seed, { ...w, than }, lock, t.shown);
+  const { looks } = looksFor(from, occasion, seed, { ...w, than, dressThan: t.now.dress ? dressiness({ items: before.filter((i) => pool.includes(i)) }) : undefined }, lock, t.shown);
   if (!looks.length) return nothing('I can’t make that work with what you own. Try changing something else.');
   const day = weekdayIn(q);
   const ids = looks.map((o) => o.items.map((i) => i.id));
   // Asked for warmer, but there is nothing warmer to give: say so.
   const short = t.now.warm > 0 && warmth(looks[0].items) <= warmth(before);
-  const start = short ? `${changed({ ...t.now, warm: 0 })}That’s about as warm as this gets. ` : lead;
+  const plain = t.now.dress > 0 && dressiness(looks[0]) <= dressiness({ items: before }) + 0.01;
+  const start = short || plain
+    ? `${changed({ ...t.now, warm: short ? 0 : t.now.warm, dress: plain ? 0 : t.now.dress })}${short ? 'That’s about as warm as this gets. ' : ''}${plain ? 'That’s the dressiest you have for this. ' : ''}`
+    : lead;
   return {
     ...base,
     content: `${start}${describe(looks[0])}`,
     outfits: ids.map((itemIds, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds })),
     actions: [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: ids[0] } : { type: 'wear', label: 'Wearing the first today', itemIds: ids[0] }],
-    followUps: tweaks(w),
+    followUps: tweaks(w, asked),
   };
 }
 
@@ -759,12 +785,12 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     };
   }
 
-  if (isWeek(q)) return weekAnswer(pool, OCCASIONS.find(([re]) => re.test(q))?.[1], seed, base);
+  if (isWeek(q)) return weekAnswer(pool, occasionIn(q), seed, base);
 
   // "New ways to wear my white cotton tee": every outfit has to include it.
   const named = first.keep.find((i) => pool.includes(i));
   if (named) {
-    const { looks } = looksFor(pool, OCCASIONS.find(([re]) => re.test(first.rest))?.[1], seed, first, [named]);
+    const { looks } = looksFor(pool, occasionIn(first.rest), seed, first, [named]);
     if (looks.length) {
       const ids = looks.map((o) => o.items.map((i) => i.id));
       return {
@@ -777,7 +803,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     }
   }
 
-  const occasion = OCCASIONS.find(([re]) => re.test(first.rest))?.[1];
+  const occasion = occasionIn(first.rest);
   const wearish = occasion || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|tomorrow|style me|fit\b|put together|goe?s? with|pair with/.test(q);
   if (!wearish)
     return {
@@ -801,6 +827,6 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     actions: pick.length
       ? [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: pick } : { type: 'wear', label: 'Wearing the first today', itemIds: pick }]
       : [{ type: 'go', label: 'Add clothes', to: 'closet' }],
-    followUps: pick.length ? tweaks(first) : undefined,
+    followUps: pick.length ? tweaks(first, occasion) : undefined,
   };
 }
