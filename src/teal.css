@@ -112,7 +112,15 @@ html:has(.backdrop) main .staged .sway, html.hidden-tab .staged .sway { animatio
 /* ---------- The back of the wardrobe: painted boards (scripts/grain.py). One still layer; pages scroll over it ---------- */
 :root { --grain: url('./assets/grain.webp') center top / 430px 1000px; background: var(--bg); }
 body { background: transparent; }
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--grain); pointer-events: none; }
+/* The wood belongs to the app's own box, not to the page: a page that shows Hanger inside it
+   (claude.ai) may paint the body, and would paint over it. */
+#root { position: relative; isolation: isolate; min-height: 100dvh; }
+#root::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--grain), var(--bg); pointer-events: none; }
+/* The darker panels are the same boards, stained deeper. */
+.navbar .tabs, .navbar.small .tabs, .navbar.growing .tabs { background: var(--grain), var(--bar-glass); }
+.ask-composer { background: var(--grain), var(--glass-ctl); }
+.grow-menu { background: var(--grain), var(--tile-2); }
+.hold-menu, .more-menu, .drawer, .search-sheet { background: var(--grain), var(--surface); }
 header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg); }
 .look::before { background: var(--grain), var(--panel); }
 .board-outfit { isolation: isolate; overflow: hidden; }
@@ -145,3 +153,45 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .ask .bubble.me { background: var(--panel); }
 /* Shop names get a second line instead of being cut off. */
 .shop-card .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; padding-right: 30px; }
+
+/* ---------- iPhone fit ---------- */
+/* --dock: from the bottom edge to the top of the tab bar, home bar included. */
+:root { --top: env(safe-area-inset-top, 0px); --low: env(safe-area-inset-bottom, 0px); --dock: calc(max(12px, var(--low) - 8px) + 66px); }
+.app { padding-bottom: calc(var(--dock) + 72px); }
+.app:has(.ask) { padding-bottom: calc(var(--dock) + 14px); }
+.ask { min-height: calc(100dvh - 68px - max(14px, var(--top)) - var(--dock)); }
+.ask-composer { bottom: calc(var(--dock) + 12px); }
+.grow-menu, .hold-menu { bottom: calc(var(--dock) + 14px); }
+.ask.is-empty .today .look { height: clamp(170px, calc(100dvh - 238px - max(14px, var(--top)) - var(--dock)), 520px); }
+.mix:not(.open) .look { height: clamp(200px, calc(100dvh - 214px - max(10px, var(--top)) - var(--dock)), 580px); }
+.day-look .look { height: clamp(180px, calc(100dvh - 276px - max(10px, var(--top)) - var(--dock)), 480px); }
+/* The welcome is exactly one screen, with both buttons above the home bar. */
+.welcome { min-height: 0; padding-top: 48px; }
+.welcome .look { height: clamp(170px, calc(100dvh - 350px - max(20px, var(--top)) - var(--low)), 520px); }
+/* Titles sit level with the close button. */
+.board-head, .settings > h2, .item-form > h2 { min-height: 44px; display: flex; align-items: center; margin-top: calc(max(12px, var(--top)) - max(20px, var(--top))); }
+.board-head h2 { font-size: 1.75rem; }
+/* Board colors live beside the title, clear of the clothes. */
+.board-head .board-bgs { position: static; margin-left: auto; gap: 10px; padding: 0; }
+.board-head .board-bgs .bg-dot { width: 20px; height: 20px; }
+/* No word left alone on the last line. */
+.empty-state h2, .detail h2, .welcome p, .empty-state p { text-wrap: balance; }
+/* A finger leaves no hover behind. */
+@media (hover: none) { .modal-close:hover, .icon-btn:hover, .gear:hover { background: none; } }
+/* Changing a piece needs more room below, so the board gives some up and Shuffle stays in reach. */
+.board { transition: height 0.4s var(--ease); }
+.board-screen .board { aspect-ratio: auto; height: min(calc((min(100vw, var(--phone)) - 2 * var(--pad)) * 1.25), calc(100dvh - 268px - max(12px, var(--top)) - var(--low))); }
+.board-screen:has(.fit-piece.on) .board { height: clamp(220px, calc(100dvh - 392px - max(12px, var(--top)) - var(--low)), calc((min(100vw, var(--phone)) - 2 * var(--pad)) * 1.25)); }
+@media (prefers-reduced-motion: reduce) { .board { transition: none; } }
+/* In daylight the seams are the darkest thing around: soften them where words sit on top. */
+:root[data-theme='light'] { --soft: linear-gradient(rgba(255, 255, 255, 0.62) 0 0); }
+:root[data-theme='light'] :is(.navbar .tabs, .navbar.small .tabs, .navbar.growing .tabs) { background: var(--soft), var(--grain), var(--bar-glass); }
+:root[data-theme='light'] .ask-composer { background: var(--soft), var(--grain), var(--glass-ctl); }
+:root[data-theme='light'] .grow-menu { background: var(--soft), var(--grain), var(--tile-2); }
+:root[data-theme='light'] :is(.hold-menu, .more-menu, .drawer, .search-sheet) { background: var(--soft), var(--grain), var(--surface); }
+/* A trip day: five pieces fit side by side. */
+.pack-day { gap: 8px; }
+.pack-day .day-n { flex: 0 0 62px; min-width: 0; }
+.pack-day .day-pieces { display: grid; grid-template-columns: repeat(5, minmax(0, 44px)); gap: 6px; overflow: visible; flex: 1; min-width: 0; }
+.pack-day .day-pieces button { width: 100%; min-width: 0; }
+.pack-day .day-pieces .art.mini { width: 100%; height: auto; aspect-ratio: 1; }

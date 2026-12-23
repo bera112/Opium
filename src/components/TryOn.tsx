@@ -198,6 +198,11 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     <div className="board-screen">
       <div className="board-head">
         <h2>Outfit</h2>
+        <div className="board-bgs" role="radiogroup" aria-label="Board colour">
+          {BOARDS.map((b) => (
+            <button key={b.id} role="radio" aria-checked={board === b.id} aria-label={`${b.label} board`} className={`bg-dot ${board === b.id ? 'on' : ''}`} style={{ background: washFor(b) }} onClick={() => setBoard(b.id)} />
+          ))}
+        </div>
         {cost ? <p className="muted">{cost} to buy</p> : null}
       </div>
 
@@ -235,11 +240,6 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
             </button>
           );
         })}
-        <div className="board-bgs" role="radiogroup" aria-label="Board colour">
-          {BOARDS.map((b) => (
-            <button key={b.id} role="radio" aria-checked={board === b.id} aria-label={`${b.label} board`} className={`bg-dot ${board === b.id ? 'on' : ''}`} style={{ background: washFor(b) }} onClick={() => setBoard(b.id)} />
-          ))}
-        </div>
       </div>
 
       <div className="fit-pieces" role="tablist" aria-label="Pieces">
