@@ -56,6 +56,11 @@ export async function readBackup(file: File): Promise<State> {
   } catch {
     throw new Error('That file isn’t a Hanger backup.');
   }
+  return parseBackup(data);
+}
+
+/** Checks a saved wardrobe and fills in anything missing. */
+export function parseBackup(data: { app?: string; state?: State }): State {
   const s = data?.state;
   if ((data?.app !== 'hanger' && data?.app !== 'opium') || !s || !Array.isArray(s.wardrobe)) throw new Error('That file isn’t a Hanger backup.');
   const ok = (i: unknown) => !!i && typeof i === 'object' && typeof (i as { id?: unknown }).id === 'string' && typeof (i as { shape?: unknown }).shape === 'string';

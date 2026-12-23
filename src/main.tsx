@@ -4,16 +4,21 @@ import App from './App';
 import './styles.css';
 import './stage.css';
 import './scene.css';
+import { settle } from './lib/move';
 import { followTextSize, interceptExternalLinks } from './lib/native';
 
 interceptExternalLinks();
 void followTextSize();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The old web address sends people (and their closet) to the new one before the app starts.
+void settle().then((leaving) => {
+  if (leaving) return;
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});
 
 // The keyboard must never cover the field you're typing in. On touch screens, while a
 // field has focus: hide the floating tab bar, and once the keyboard is up, scroll the

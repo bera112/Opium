@@ -146,3 +146,6 @@ html:has(.welcome) .app > header.top { background: transparent; }
 .welcome { padding-top: 48px; }
 .welcome .look { height: clamp(190px, calc(100dvh - 396px), 520px); }
 .welcome h2 { margin-top: 24px; }
+
+/* The old web address, when a closet is too big to travel in a link. */
+.moved { min-height: 100dvh; max-width: 340px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center; }

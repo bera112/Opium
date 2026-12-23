@@ -10,6 +10,7 @@ import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
 import type { Category, Item, Style } from './types';
 import { CATALOG } from './lib/data';
+import { waiting } from './lib/move';
 import { EMPTY, STARTER, uid, useStore } from './lib/store';
 import { Modal } from './components/Modal';
 import { ItemForm } from './components/ItemForm';
@@ -138,6 +139,24 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Came from the old web address with a closet, but there's one here too: offer the old one.
+  useEffect(() => {
+    if (!waiting) return;
+    const { state: old, taken } = waiting;
+    const before = state;
+    setToast({
+      msg: `Use the closet from the old address (${old.wardrobe.length} pieces)?`,
+      action: {
+        label: 'Use it',
+        run: () => {
+          taken();
+          dispatch({ type: 'replace', state: old });
+          setToast({ msg: 'Closet moved', undo: () => (dispatch({ type: 'replace', state: before }), setToast(null)) });
+        },
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     getCapabilities().then(setCaps);
   }, []);

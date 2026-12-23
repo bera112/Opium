@@ -7,7 +7,7 @@
 #   ASC_KEY_P8_BASE64   The downloaded AuthKey_XXXX.p8, base64-encoded:  base64 -i AuthKey_XXXX.p8 | pbcopy
 #   APPLE_TEAM_ID       Your 10-character Team ID (developer.apple.com → Membership)
 # Repository variables (optional):
-#   VITE_API_BASE       e.g. https://hanger.vercel.app (leave empty to ship without AI features)
+#   VITE_API_BASE       e.g. https://hanger-stylist.vercel.app (leave empty to ship without AI features)
 #   VITE_APP_KEY        must match APP_KEY on the server, if you set one
 name: iOS → TestFlight
 

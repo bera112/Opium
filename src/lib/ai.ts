@@ -7,7 +7,7 @@ import { ConsentDeclined, requireAiConsent } from './consent';
 /**
  * Base URL of the backend (the /api functions). Empty = same origin (web / dev server).
  * The iOS app is served from capacitor://localhost, so build it with VITE_API_BASE set
- * to your deployed backend, e.g. https://hanger.vercel.app
+ * to your deployed backend, e.g. https://hanger-stylist.vercel.app
  */
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
 

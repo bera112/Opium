@@ -17,5 +17,51 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/privacy.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "hanger-scent-sampled.vercel.app"
+        }
+      ],
+      "destination": "https://hanger-stylist.vercel.app/privacy.html",
+      "permanent": false
+    },
+    {
+      "source": "/support.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "hanger-scent-sampled.vercel.app"
+        }
+      ],
+      "destination": "https://hanger-stylist.vercel.app/support.html",
+      "permanent": false
+    },
+    {
+      "source": "/privacy.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "hanger-ashen.vercel.app"
+        }
+      ],
+      "destination": "https://hanger-stylist.vercel.app/privacy.html",
+      "permanent": false
+    },
+    {
+      "source": "/support.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "hanger-ashen.vercel.app"
+        }
+      ],
+      "destination": "https://hanger-stylist.vercel.app/support.html",
+      "permanent": false
+    }
   ]
 }
