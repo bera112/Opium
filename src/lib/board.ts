@@ -1,4 +1,4 @@
-import type { Category } from '../types';
+import type { Category, Item } from '../types';
 
 export type Box = { x: number; y: number; w: number; h: number; z: number };
 
@@ -27,30 +27,44 @@ export function boardLayout(cats: Set<Category>): Partial<Record<Category, Box>>
   };
 }
 
-/** Rail heights on a hanging look, in percent. A dress needs the full drop, so it gets one rail. */
-export const railsFor = (cats: Set<Category>) => (cats.has('dress') || !cats.has('bottom') ? [5] : [5, 52]);
+/** Shoes, hats and belts sit on a shelf. Everything else, bags and scarves too, hangs from the rail. */
+export const sits = (i: Pick<Item, 'category' | 'shape'>) => i.category === 'shoes' || ['cap', 'beanie', 'belt'].includes(i.shape);
 
-/** The same look hanging from rails: layers and tops above, trousers, extras and shoes below. */
-export function hungLayout(cats: Set<Category>): Partial<Record<Category, Box>> {
-  if (cats.has('dress')) {
-    const layer = cats.has('outerwear');
-    return {
-      dress: { x: 4, y: 5, w: 44, h: 90, z: 2 },
-      outerwear: { x: 49, y: 5, w: 47, h: 45, z: 1 },
-      accessory: layer ? { x: 58, y: 48, w: 30, h: 22, z: 3 } : { x: 58, y: 5, w: 32, h: 34, z: 3 },
-      shoes: { x: 54, y: 72, w: 38, h: 22, z: 3 },
-    };
-  }
-  const three = cats.has('shoes') && cats.has('accessory') && cats.has('outerwear');
-  return {
-    outerwear: { x: 3, y: 5, w: 47, h: 44, z: 1 },
-    ...(cats.has('outerwear')
-      ? { top: { x: 51, y: 5, w: 46, h: 40, z: 2 }, accessory: { x: 37, y: 52, w: 28, h: 30, z: 3 } }
-      : { top: cats.has('accessory') ? { x: 4, y: 5, w: 55, h: 44, z: 2 } : { x: 18, y: 5, w: 64, h: 44, z: 2 }, accessory: { x: 62, y: 5, w: 33, h: 34, z: 3 } }),
-    bottom: { x: three ? 1 : 7, y: 52, w: three ? 37 : 42, h: 46, z: 2 },
-    shoes: three ? { x: 67, y: 52, w: 30, h: 34, z: 3 } : { x: 53, y: 52, w: 40, h: 34, z: 3 },
+export interface Wardrobe {
+  boxes: Partial<Record<Category, Box>>;
+  /** Rails: height, and how far they run from the left, in percent. */
+  rails: { y: number; w: number }[];
+  /** Shelves on the right: the height of their top edge. */
+  shelves: number[];
+}
+
+/** A look put away in a wardrobe: tops on the upper rail, trousers on the lower one, shoes and hats on shelves beside them. */
+export function wardrobeLayout(items: Item[]): Wardrobe {
+  const of = (c: Category) => items.find((i) => i.category === c);
+  const layer = !!of('outerwear');
+  const dress = !!of('dress');
+  const extra = of('accessory');
+  const extraSits = !!extra && sits(extra);
+  const boxes: Wardrobe['boxes'] = {
+    outerwear: dress ? { x: 49, y: 5, w: 47, h: 43, z: 1 } : { x: 3, y: 5, w: 47, h: 44, z: 1 },
+    top: layer ? { x: 51, y: 5, w: 46, h: 40, z: 2 } : { x: 18, y: 5, w: 64, h: 44, z: 2 },
+    dress: { x: 3, y: 5, w: 45, h: 90, z: 2 },
+    bottom: { x: 4, y: 52, w: 42, h: 46, z: 2 },
+    accessory: extraSits ? { x: 56, y: 53, w: 34, h: 19, z: 3 } : { x: 56, y: 52, w: 34, h: 25, z: 3 },
+    shoes: extra ? { x: 53, y: 78, w: 40, h: 16, z: 3 } : { x: 52, y: 62, w: 42, h: 25, z: 3 },
   };
+  // A dress takes the whole drop on the left, so its lower rail would cut across it.
+  const hangsLow = !!extra && !extraSits;
+  const rails = [{ y: 5, w: 100 }];
+  if (hangsLow && !dress) rails.push({ y: 52, w: 100 });
+  else if (of('bottom')) rails.push({ y: 52, w: 47 });
+  if (hangsLow && dress) boxes.accessory = layer ? { x: 56, y: 50, w: 34, h: 25, z: 3 } : { x: 56, y: 5, w: 34, h: 36, z: 3 };
+  const foot = (b: Box) => b.y + b.h;
+  const shelves = [...(extraSits ? [foot(boxes.accessory!)] : []), ...(of('shoes') ? [foot(boxes.shoes!)] : [])];
+  return { boxes, rails, shelves };
 }
 
 /** Where a picked piece goes: the middle of the board, nearly filling it. */
 export const SPOTLIGHT: Box = { x: 7, y: 3, w: 86, h: 94, z: 9 };
+/** The same for something on a shelf: it stands on it. */
+export const SPOTLIGHT_SHELF: Box = { x: 12, y: 10, w: 76, h: 72, z: 9 };

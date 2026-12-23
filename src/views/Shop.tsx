@@ -5,8 +5,7 @@ import type { Category, Item, Shape } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
 import { matchStats, type MatchStats } from '../lib/outfits';
-import { ItemArt } from '../components/GarmentArt';
-import { onRails } from '../components/Rails';
+import { onRails, StoredArt } from '../components/Rails';
 import { More, type MoreItem } from '../components/More';
 import { Icon } from '../components/Icon';
 import { Words, usePages, type Word } from '../components/Words';
@@ -149,7 +148,7 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
               >
                 <Icon name="heart" size={17} filled={wished.has(i.id)} />
               </button>
-              <ItemArt item={i} hung />
+              <StoredArt item={i} />
               <span className="name">{i.name}</span>
               <span className="sub">
                 {i.price != null ? (i.store ? price(i) : `~${price(i)}`) : i.store}

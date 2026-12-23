@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Category, Item } from '../types';
-import { hungLayout, railsFor, SPOTLIGHT } from '../lib/board';
+import { SPOTLIGHT, SPOTLIGHT_SHELF, sits, wardrobeLayout } from '../lib/board';
 import { useSwipe } from '../lib/gestures';
 import { price } from '../lib/money';
 import { BLOOM, gsap, reducedMotion, whenLaunched } from '../lib/motion';
@@ -43,11 +43,9 @@ export const SpotRings = () => (
 
 /** One outfit hanging on its rails as a whole look. */
 export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, active, locked, owned, wide, stage, cheer }: Props) {
-  const cats = new Set(items.map((i) => i.category));
-  const boxes = hungLayout(cats);
-  const rails = railsFor(cats);
-  // Shoes under a dress, and an extra under its layer, stand free.
-  const hangs = (c: Category) => active === c || rails.includes(boxes[c]?.y ?? -1);
+  const { boxes, rails, shelves } = wardrobeLayout(items);
+  const main = active && items.find((i) => i.category === active);
+  const mainSits = !!main && sits(main);
   const root = useRef<HTMLElement>(null);
   const held = useRef<HTMLElement | null>(null);
   const swipes = !!(onSwap || onNext);
@@ -70,10 +68,21 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
     },
   });
 
-  const rods = rails.map((y) => <i key={y} className="rod" style={{ top: `${y}%` }} aria-hidden="true" />);
+  // While one piece has the stage, only what holds it up stays.
+  const rods = (
+    <>
+      {rails.map((r, n) => (
+        <i key={r.y} className={`rod ${main && (n || mainSits) ? 'away' : ''}`} style={{ top: `${r.y}%`, width: `${r.w}%` }} aria-hidden="true" />
+      ))}
+      {shelves.map((y, n) => (
+        <i key={`s${n}`} className={`shelf ${main ? 'away' : ''}`} style={{ top: `${y}%`, left: '49%' }} aria-hidden="true" />
+      ))}
+      {mainSits && <i className="shelf" style={{ top: `${SPOTLIGHT_SHELF.y + SPOTLIGHT_SHELF.h}%`, left: 0 }} aria-hidden="true" />}
+    </>
+  );
   const body = items.map((i) => {
     // The piece you picked comes to the middle and is the main thing.
-    const b = active === i.category ? { ...SPOTLIGHT, y: rails[0] } : boxes[i.category];
+    const b = active === i.category ? (sits(i) ? SPOTLIGHT_SHELF : { ...SPOTLIGHT, y: rails[0].y }) : boxes[i.category];
     if (!b) return null;
     const Piece = onPiece ? 'button' : 'div';
     return (
@@ -88,7 +97,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
         title={i.name}
       >
         {active === i.category && <SpotRings />}
-        <ItemArt item={i} className="look-art" hung={hangs(i.category)} />
+        <ItemArt item={i} className="look-art" stored={sits(i) ? 'shelf' : active !== i.category && boxes[i.category]!.y === 50 ? undefined : 'rail'} />
         {locked?.(i.category) && (
           <span className="look-lock">
             <Icon name="lock" size={12} />

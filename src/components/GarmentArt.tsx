@@ -131,9 +131,11 @@ const SHAPE_PATHS: Record<Shape, Paths> = {
   },
 };
 
+const SHOES = new Set<Shape>(['sneakers', 'boots', 'dressShoes', 'heels', 'flats', 'sandals']);
+
 export function GarmentSvg({ shape, color, size = '100%', tight }: { shape: Shape; color: string; size?: string | number; tight?: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
-  // Hanging pieces start at their own top edge, not at the drawing's empty margin.
+  // Hanging and standing pieces end at their own edge, not at the drawing's empty margin.
   useLayoutEffect(() => {
     const b = tight && svg.current?.getBBox();
     if (b && b.width) svg.current!.setAttribute('viewBox', `${b.x - 1} ${b.y - 1} ${b.width + 2} ${b.height + 2}`);
@@ -142,7 +144,7 @@ export function GarmentSvg({ shape, color, size = '100%', tight }: { shape: Shap
   const line = outlineFor(color);
   const accent = shade(color, -0.12);
   return (
-    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight ? 'xMidYMin meet' : undefined} width={size} height={size} role="img" aria-hidden="true">
+    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight ? (shape === 'cap' || shape === 'beanie' || shape === 'belt' || SHOES.has(shape) ? 'xMidYMax meet' : 'xMidYMin meet') : undefined} width={size} height={size} role="img" aria-hidden="true">
       <path d={p.body} fill={color} stroke={line} strokeWidth={1.6} strokeLinejoin="round" />
       {p.accent && <path d={p.accent} fill={accent} stroke={line} strokeWidth={1.2} strokeLinejoin="round" />}
       {p.details?.map((d, i) => (
@@ -156,14 +158,15 @@ export function GarmentSvg({ shape, color, size = '100%', tight }: { shape: Shap
 function Hook({ clips }: { clips: boolean }) {
   return (
     <svg className={`hook ${clips ? 'clips' : ''}`} viewBox="0 0 30 34" aria-hidden="true">
-      <path d="M15 34V21c0-3.5 6-4 6-10a6 6 0 0 0-12 0" />
-      {clips && <path d="M3 26h24M5 26v6M25 26v6" />}
+      <path d={`M15 ${clips ? 25 : 34}V21c0-3.5 6-4 6-10a6 6 0 0 0-12 0`} />
+      {clips && <path d="M0 25h30" />}
+      {clips && <path className="clip" d="M3 24v10M27 24v10" />}
     </svg>
   );
 }
 
-/** One piece. `hung` puts it on a hook, top edge first, for places that draw a rail behind it. */
-export function ItemArt({ item, className = '', hung }: { item: Item; className?: string; hung?: boolean }) {
+/** One piece. `stored` hangs it from a rail or stands it on a shelf, for places that draw one. */
+export function ItemArt({ item, className = '', stored }: { item: Item; className?: string; stored?: 'rail' | 'shelf' }) {
   const box = useRef<HTMLDivElement>(null);
   // Store photos show with their background removed; until that's ready only the glow shows.
   const cut = useStoreCut(item.image, box);
@@ -179,14 +182,14 @@ export function ItemArt({ item, className = '', hung }: { item: Item; className?
     cut === null ? null : src ? (
       <img key={src} src={src} alt={item.name} className={waited.current ? 'arrives' : undefined} loading={cut ? undefined : 'lazy'} draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
     ) : (
-      <GarmentSvg shape={item.shape} color={item.color} tight={hung} />
+      <GarmentSvg shape={item.shape} color={item.color} tight={!!stored} />
     );
   return (
-    <div ref={box} className={`art ${hung ? 'hung' : ''} ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
-      {hung ? (
+    <div ref={box} className={`art ${stored === 'rail' ? 'hung' : stored ? 'stands' : ''} ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
+      {stored ? (
         <span className="sway">
           {piece}
-          <Hook clips={item.category === 'bottom'} />
+          {stored === 'rail' && <Hook clips={item.category === 'bottom'} />}
         </span>
       ) : (
         piece

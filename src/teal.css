@@ -85,7 +85,8 @@ h3 { font-weight: 600; }
 
 /* A look: two rails inside its panel. */
 .look > .rod { position: absolute; left: 0; right: 0; border-radius: 0; transition: opacity 0.3s; }
-.look.picking > .rod ~ .rod { opacity: 0; }
+.look > .rod { right: auto; }
+.look > .away { opacity: 0 !important; }
 .look .art.hung { --drop: 17px; }
 .look-row .look .art.hung, .outfit-grid .look .art.hung { --drop: 14px; }
 .staged .look-piece img, .staged .look-piece .art > svg, .staged .look-piece .art img.arrives { animation: none; }
@@ -107,3 +108,35 @@ html:has(.backdrop) main .staged .sway, html.hidden-tab .staged .sway { animatio
 .pack-item input:checked { border-color: var(--brand); background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23142000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 14px no-repeat; }
 :root[data-theme='light'] .pack-item input:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fffaf0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E"); }
 .item-card.bare .flag { top: auto; bottom: 0; left: 50%; translate: -50% 0; white-space: nowrap; }
+
+/* ---------- The back of the wardrobe: painted boards (scripts/grain.py). One still layer; pages scroll over it ---------- */
+:root { --grain: url('./assets/grain.webp') center top / 430px 1000px; background: var(--bg); }
+body { background: transparent; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--grain); pointer-events: none; }
+header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg); }
+.look::before { background: var(--grain), var(--panel); }
+.board-outfit { isolation: isolate; overflow: hidden; }
+.board-outfit::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grain); pointer-events: none; }
+
+.hook .clip { stroke-width: 4.6; }
+
+/* ---------- Shelves, for shoes, hats and belts ---------- */
+.shelf { display: block; height: 11px; pointer-events: none; background: linear-gradient(var(--shelf-top) 0 3px, var(--shelf-front) 3px); box-shadow: 0 7px 10px rgba(6, 26, 24, 0.32); }
+:root[data-theme='dark'] { --shelf-top: #6fa8a0; --shelf-front: #3f7f77; }
+:root[data-theme='light'] { --shelf-top: #ffffff; --shelf-front: #a9cdc7; }
+.art.stands { overflow: visible; background: none; }
+.art.stands .sway { animation: none !important; }
+.art.stands .sway > img, .art.stands .sway > svg { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 4%; object-fit: contain; object-position: 50% 100%; }
+.art.stands img, .art.stands svg { filter: drop-shadow(0 0 0.6px var(--edge, transparent)) drop-shadow(0 3px 4px rgba(6, 26, 24, 0.4)) !important; }
+.look .art.look-art.stands img { padding: 0; }
+.look > .shelf { position: absolute; right: 0; transition: opacity 0.3s; }
+.look > .shelf[style*='49%'] { border-radius: 4px 0 0 4px; }
+/* In a grid the shelf comes first in the row; its board drops down by one picture's height. */
+.item-grid > .shelf { grid-column: 1 / -1; margin: 0 calc(var(--pad) * -1); height: 0; box-shadow: none; background: none; }
+.item-grid.stage > .shelf ~ .item-card:has(.stands) { margin-top: 0; }
+.item-grid > .shelf::after { content: ''; display: block; height: 11px; margin-top: calc((100% - 2 * var(--pad) - 24px) / 3); background: linear-gradient(var(--shelf-top) 0 3px, var(--shelf-front) 3px); box-shadow: 0 7px 10px rgba(6, 26, 24, 0.32); }
+.item-grid.shop > .shelf::after { margin-top: calc((100% - 2 * var(--pad) - 18px) / 2); }
+.item-grid.stage > .item-card:has(.stands) { margin-bottom: 40px; }
+.item-grid.shop .item-card:has(.stands) .name { margin-top: 20px; }
+.art-glow > .shelf { position: absolute; bottom: -8px; left: 50%; width: 100vw; max-width: var(--phone); translate: -50% 0; }
+.detail-head .art.big.stands { margin-top: 40px; margin-bottom: 8px; }

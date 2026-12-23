@@ -1,7 +1,8 @@
 import { hexToHsl } from './colors';
 import type { Item } from '../types';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
-import { garmentLayer } from './layers';
+import { garmentLayer, loadImage } from './layers';
+import grain from '../assets/grain.webp';
 import { sortBySlot, scoreLabel } from './outfits';
 import { IS_NATIVE, shareFile } from './native';
 
@@ -116,7 +117,7 @@ export interface BoardPiece {
 }
 
 /** The Style it board exactly as arranged: same board colour, same positions, 1080×1350. */
-export async function renderBoard(pieces: BoardPiece[], bg: string): Promise<string> {
+export async function renderBoard(pieces: BoardPiece[], bg: string, wood = false): Promise<string> {
   const W = 1080;
   const H = 1350;
   const c = document.createElement('canvas');
@@ -125,6 +126,10 @@ export async function renderBoard(pieces: BoardPiece[], bg: string): Promise<str
   const g = c.getContext('2d')!;
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
+  if (wood) {
+    const boards = await loadImage(grain).catch(() => null);
+    if (boards) g.drawImage(boards, 0, 0, W, W * (boards.height / boards.width));
+  }
   const dark = hexToHsl(bg).l < 0.5;
   for (const p of [...pieces].sort((a, b) => a.z - b.z)) {
     const { canvas } = await garmentLayer(p.item);

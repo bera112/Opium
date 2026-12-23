@@ -2,7 +2,8 @@ import { price } from '../lib/money';
 import { useMemo, useState } from 'react';
 import type { Item } from '../types';
 import { currentSeason, generateOutfits, matchStats, plural, similarOwned } from '../lib/outfits';
-import { ItemArt } from './GarmentArt';
+import { sits } from '../lib/board';
+import { StoredArt } from './Rails';
 import { OutfitCard } from './OutfitCard';
 import { Icon } from './Icon';
 import { More } from './More';
@@ -62,8 +63,8 @@ export function ItemDetail(p: Props) {
             <i />
             <i />
           </span>
-          <i className="rod" aria-hidden="true" />
-          <ItemArt item={item} className="big" hung />
+          <i className={sits(item) ? 'shelf' : 'rod'} aria-hidden="true" />
+          <StoredArt item={item} className="big" />
         </div>
         <div>
           <h2>{item.name}</h2>
