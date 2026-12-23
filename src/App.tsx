@@ -10,6 +10,7 @@ import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
 import type { Category, Item, Style } from './types';
 import { CATALOG } from './lib/data';
+import { enterRoom, matchBrowserBar } from './lib/room';
 import { waiting } from './lib/move';
 import { EMPTY, STARTER, uid, useStore } from './lib/store';
 import { Modal } from './components/Modal';
@@ -132,12 +133,8 @@ export default function App() {
     return () => mq.removeEventListener('change', sync);
   }, [state.theme]);
   // Each tab is a room with its own wall color (rooms.css); the browser's bar matches it.
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.setAttribute('data-room', tab);
-    const t = window.setTimeout(() => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor), 500);
-    return () => window.clearTimeout(t);
-  }, [tab, state.theme]);
+  useLayoutEffect(() => enterRoom(tab), [tab]);
+  useEffect(matchBrowserBar, [tab, state.theme]);
   useEffect(() => {
     void hideSplash();
     // First launch: introduce the app. People who already added their own clothes skip it.

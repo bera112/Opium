@@ -6,10 +6,7 @@
 @font-face { font-family: 'Unbounded'; font-weight: 200 900; font-display: swap; src: url('@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
 @font-face { font-family: 'Unbounded'; font-weight: 200 900; font-display: swap; src: url('@fontsource-variable/unbounded/files/unbounded-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0; }
 
-/* Registered, so the walls fade from one room's color to the next. */
-@property --bg { syntax: '<color>'; inherits: true; initial-value: #0f4d2e; }
-
-:root { --h: 155; --wall-l: 0.38; --wall-c: 0.085; --day-c: 0.085; --display: 'Unbounded', var(--sans); --serif: var(--display); transition: --bg 0.45s ease; }
+:root { --h: 155; --wall-l: 0.38; --wall-c: 0.085; --day-c: 0.085; --display: 'Unbounded', var(--sans); --serif: var(--display); }
 :root[data-room='wardrobe'] { --h: 264; --wall-l: 0.42; --wall-c: 0.19; --day-c: 0.06; }
 :root[data-room='outfits'], :root[data-room='stylist'] { --h: 25; --wall-l: 0.46; --wall-c: 0.16; --day-c: 0.065; }
 :root[data-room='shop'] { --h: 335; --wall-l: 0.4; --wall-c: 0.13; --day-c: 0.07; }
@@ -67,4 +64,7 @@ h3 { font-weight: 600; }
 .art::before { background: color-mix(in oklab, oklch(from var(--item, #808080) var(--panel-l) min(calc(c * var(--panel-c)), var(--panel-max)) h) 72%, var(--paper)); }
 @supports not (color: oklch(from red l c h)) { .look::before, .art::before { background: var(--paper); } }
 .pack-item input { accent-color: var(--brand); }
-@media (prefers-reduced-motion: reduce) { :root { transition: none; } }
+
+/* The next room's color spreading behind the page (lib/room.ts). */
+.paint { position: fixed; z-index: -1; border-radius: 50%; background: var(--bg); pointer-events: none; will-change: transform; }
+.painting body, .painting header.top, .painting header.top.on-ask, .painting .words-bar { background: transparent; }
