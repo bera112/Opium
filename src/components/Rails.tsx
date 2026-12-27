@@ -27,7 +27,7 @@ export function onRails<T extends Item>(list: T[], perRow: number, each: (one: T
     const shelf = sits(row[0]);
     return (
       <Fragment key={row[0].id}>
-        <i className={shelf ? 'shelf' : 'rod'} aria-hidden="true" />
+        <i className={`${shelf ? 'shelf' : 'rod'}${row.length === 1 ? ' lone' : ''}`} aria-hidden="true" />
         {row.map((i) => each(i as T))}
         {n === last && row.length === perRow && <i className="rod" aria-hidden="true" />}
         {n === last && spare}

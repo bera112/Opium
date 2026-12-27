@@ -205,7 +205,7 @@ html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
 .item-grid.stage.bulk-grid[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .item-grid.bulk-grid[data-n='2'] > .shelf::after { margin-top: calc((100% - 2 * var(--pad) - 12px) / 2); }
 .item-grid.bulk-grid[data-n='1'] > .shelf::after { margin-top: 230px; }
-:is(.bulk-grid[data-n='2'], .chat-rail) > :is(.rod, .shelf) + .item-card:is(:last-child, :has(+ :is(.rod, .shelf))) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 12px) / 2); }
+.bulk-grid[data-n='2'] > .lone + .item-card, .chat-rail > .lone + .item-card { grid-column: 1 / -1; justify-self: center; width: calc((100% - 12px) / 2); }
 .bulk-grid[data-n='1'] > :is(.rod, .shelf) { justify-self: center; width: min(100vw, var(--phone)); }
 .bulk-grid[data-n='1'] .bulk-name { font-size: 1.0625rem; margin-top: 14px; }
 .item-grid.bulk-grid > .item-card { margin-bottom: 18px; transition: opacity 0.3s; }
