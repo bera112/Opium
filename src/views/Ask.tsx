@@ -513,7 +513,7 @@ export function Ask(p: Props) {
         <div ref={end} className="ask-end" />
       </div>
 
-      {error && <p className={`error ask-error ${error === SPARE ? 'calm' : ''}`}>{error}</p>}
+      {error && <p role="status" className={`error ask-error ${error === SPARE ? 'calm' : ''}`} onClick={() => setError(undefined)}>{error}</p>}
 
       <form
         className="ask-composer"

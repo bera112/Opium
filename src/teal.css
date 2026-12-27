@@ -257,7 +257,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; 
 /* Clothes and words sink into the wood behind the tab bar instead of being cut off by the edge of the screen. */
 .app::after { content: ''; position: fixed; inset: 0; z-index: 9; pointer-events: none; background: var(--grain), var(--bg); -webkit-mask: linear-gradient(transparent, #000 72%) bottom / 100% calc(var(--dock) + 6px) no-repeat; mask: linear-gradient(transparent, #000 72%) bottom / 100% calc(var(--dock) + 6px) no-repeat; }
 /* Solid before the gap under the ask bar, so nothing shows in slivers there. */
-.app:has(.ask)::after { -webkit-mask-image: linear-gradient(transparent, #000 32px); mask-image: linear-gradient(transparent, #000 32px); -webkit-mask-size: 100% calc(var(--dock) + 44px); mask-size: 100% calc(var(--dock) + 44px); }
+.app:has(.ask)::after { -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); -webkit-mask-size: 100% calc(var(--dock) + 88px); mask-size: 100% calc(var(--dock) + 88px); }
 html.kb .app::after { display: none; }
 .item-grid.shop > .shelf ~ .item-card:has(.stands) { margin-top: -18px; }
 .item-grid.shop > .shelf::after { translate: 0 -18px; }
@@ -398,3 +398,7 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .style-read { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .style-read h2 { margin-bottom: 0; }
 .ask-error.calm { color: var(--muted); font-weight: 400; }
+
+/* What went wrong stays readable: it sits on its own board just above the ask bar, wherever the page is scrolled. */
+.ask .ask-error { position: sticky; bottom: calc(var(--dock) + 80px); z-index: 15; margin: 0 0 10px; padding: 11px 16px; border-radius: 18px; background: var(--grain), var(--surface); box-shadow: 0 8px 24px rgba(6, 26, 24, 0.35); }
+html.kb .ask .ask-error { bottom: calc(var(--covered, 0px) + 78px); }
