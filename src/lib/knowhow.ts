@@ -224,6 +224,7 @@ function pairing(q: string): string | undefined {
 
 /** Asked with "wear" in it, but about something no closet here holds: underwear, jewelry, hair. */
 const BESIDE: [RegExp, string][] = [
+  [/\b(?:can'?t|cannot|cant) afford (?:new |any |nice |good )*(?:clothes|anything|shoes|to shop)\b|\bi'?m (?:so )?broke\b(?!.*\b(?:need|want|buy|find)\b)|\bno money for (?:new )?clothes\b/, 'Then don’t buy any. Ask me for new ways to wear a piece you own, that costs nothing. If something is worn out, try a clothing swap, a thrift store or a community closet before anything new.'],
   [/\bpolyester\b|\bsynthetics?\b|\bviscose\b|\brayon\b|\bacrylic\b/, 'It depends where. In rainwear, sportswear and pleats, synthetics are the better choice. In tees, shirts and knits they trap heat, hold smells and pill, so look for mostly cotton, linen or wool there. A small share for stretch is fine.'],
   [/\bhow\b.*\b(?:sheer|see.?through|mesh|lace) (?:top|shirt|blouse|dress|skirt)\b|\b(?:sheer|see.?through|mesh|lace) (?:top|shirt|blouse|dress|skirt)\b.*\bhow\b/, 'Put one plain layer under it: a fitted tank or a simple bralette, in the same color as the sheer piece or close to your skin. Then keep everything else covered and matte, so it looks chosen.'],
   [/\bbody (?:type|shape)\b/, 'Skip the fruit names. Find where you’re narrowest and where you like to be looked at, let things touch you in the first place and put the color or detail in the second. That works on every body.'],

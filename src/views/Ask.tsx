@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item } from '../types';
 import { ConsentDeclined } from '../lib/consent';
+import { careFor } from '../lib/care';
 import { askAssistant, hanging, localAnswer, LOST, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
 import { NotConfigured } from '../lib/ai';
 import { scoreOutfit, sortBySlot, stillNeeds } from '../lib/outfits';
@@ -200,7 +201,9 @@ export function Ask(p: Props) {
     let answer: AssistantTurn;
     try {
       const hang = shot ? undefined : hanging(question, ctx, turns);
-      if (hang) answer = hang;
+      // Someone in trouble never waits for the AI.
+      if (careFor(question)) answer = localAnswer(question, ctx);
+      else if (hang) answer = hang;
       else if (p.ai) {
         stop.current = new AbortController();
         answer = await askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);

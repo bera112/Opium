@@ -4,6 +4,7 @@ import type { Item, SavedOutfit, Shape, Signal, Season, Style } from '../types';
 import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
+import { careFor } from './care';
 import { nextFact, colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
@@ -1057,6 +1058,7 @@ const MOODS: [RegExp, string][] = [
   [/\bblack tie\b/, 'Black tie means a tuxedo or a long dress; you can rent one. From your closet, this comes closest. '],
   [/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/, 'On your feet that long, shoes come first: something flat and cushioned. '],
   [/\bnothing to wear\b|\bhate (?:all )?(?:my|these) (?:clothes|closet|wardrobe|outfits)\b/, 'You have more than it feels like. '],
+  [/\b(?:nervous|anxious|stressed|scared|worried)\b/, 'Deep breath. It’s simple, and you know every piece in it. '],
   [/\bzoom\b|\bvideo call/, 'Only the top half shows, so that’s where it counts. '],
   [/\bmeet(?:ing)?\b.*\b(?:parents|family|mom|dad|in.?laws)\b/, 'Neat but not stiff, so they remember you and not the clothes. '],
   [/\b(?:on|for) (?:a|the|my) (?:plane|flight)\b|\bflying\b/, 'Soft pieces you can sit in, and a layer for when the cabin gets cold. '],
@@ -1596,6 +1598,8 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 }
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
+  const care = careFor(question);
+  if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   // A full closet without a dress or heels isn't shopping for them, unless they're named or on the wishlist.
   const asked = [...history.filter((t) => t.role === 'user').slice(-4).map((t) => t.content), question].join(' ');
   if (ctx.wardrobe.length >= 8 && !ctx.wardrobe.some((i) => ONE_FAMILY.has(i.shape)) && !ctx.wishlist.some((i) => ONE_FAMILY.has(i.shape)) && !/\b(?:dress(?:es)?|gowns?|jumpsuits?|skirts?|blouses?|heels?|pumps|stilettos|flats|ballet|wom[ae]n'?s?|girls?|girly|femin\w+|ladies|gifts?|presents?)\b/i.test(asked))
@@ -2135,7 +2139,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
 
   const occasion = occasionIn(scene.taste ? first.rest.replace(scene.taste.re, '') : first.rest) ?? scene.taste?.style;
   // Somewhere it has never heard of ("I'm going to a quilting bee"): still get them dressed, and say what it assumed.
-  const strange = !occasion && !scene.season && /^(?:so |hey |ok )*(?:i'?m |we'?re |i am |we are )?(?:going|off|headed|heading|invited)(?: out)? (?:to|for|on) (?:the|a|an|my|our|some) [a-z' -]{3,40}[.!?]*$/.test(q);
+  const strange = !occasion && !scene.season && /^(?:so |hey |ok )*(?:i'?m |we'?re |i am |we are )?(?:going|off|headed|heading|invited)(?: out)? (?:(?:to|for|on|see|watch|to see|to watch|to visit|visit) (?:the|a|an|my|our|some|his|her|their) |(?:to visit|to see|visit) (?=[a-z]))[a-z' -]{3,40}[.!?]*$/.test(q);
   const mood = scene.taste?.say ?? MOODS.find(([re]) => re.test(q))?.[1] ?? (strange ? 'I don’t know how dressed up that is, so this works most places. ' : undefined);
   const wearish = occasion || mood || scene.season || scene.rain || scene.wind || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|\bsunny\b|\bnice (?:day|out|outside|weather)\b|tomorrow|style me|fit\b|put together|goe?s? with|pair with|\bsurprise me|\b(you|u) (choose|pick|decide)|(pick|choose|decide) for me|\bwhatever\b|\b(idk|i don.?t know|no idea|not sure)\b|\bdealer.?s choice|^(anything|something|go|start|random)[\s!.]*$/.test(q);
   // A remark about the plan ("it's outside"), not a question: keep the outfits and ask what to change.
