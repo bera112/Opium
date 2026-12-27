@@ -691,6 +691,38 @@ function onTrip(question: string, history: AssistantTurn[]): string {
   return /\bthere\b/i.test(asks) ? asks.replace(/\bthere\b/i, `in ${place}`) : `${asks} in ${place}`;
 }
 
+/** "Make Monday casual" or "swap Friday" about the week just planned: that day changes and the others stay. */
+function oneDay(question: string, history: AssistantTurn[], pool: Item[], base: AssistantTurn, seed: number): AssistantTurn | undefined {
+  const week = [...history].reverse().find((t) => t.outfits?.length);
+  const plans = week?.actions?.filter((a) => a.type === 'plan') ?? [];
+  const q = question.toLowerCase();
+  const day = weekdayIn(q);
+  if (!week?.outfits || week.outfits.length < 3 || plans.length !== week.outfits.length) return undefined;
+  if (/^(?:ok |okay |yes |perfect |great |looks good )*(?:(?:save|plan|keep|do|schedule) (?:it|them|that|this|all|all of (?:them|it)|the (?:whole )?week)(?: all)?|looks good|perfect)[\s!.]*$/.test(q))
+    return { ...base, content: 'Tap “Plan all” and the whole week is set.', outfits: week.outfits, actions: plans };
+  if (!day || q.split(' ').length > 9) return undefined;
+  const at = plans.findIndex((a) => a.type === 'plan' && a.day === day);
+  if (at < 0) return undefined;
+  const w = wishIn(question, pool);
+  const other = /\b(?:swap|change|switch|redo|replace|different|another|don'?t like|not)\b/.test(q);
+  const occasion = w.dress < 0 ? 'casual' : occasionIn(q);
+  if (!w.any && !other && !occasion) return undefined;
+  const shown = week.outfits.map((o) => o.itemIds);
+  const { looks } = looksFor(pool.filter((i) => !w.without.some((x) => x.hit(i))), occasion, seed, { ...w, other: true }, w.keep, shown, sceneIn(question));
+  const name = new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' });
+  if (!looks.length) return { ...base, content: `I can’t make that work for ${name} with what you own. Try changing something else.` };
+  // It's as cold on Monday as it was a moment ago: a day that had a coat keeps one when it can.
+  const coat = (ids: string[]) => ids.some((id) => pool.find((i) => i.id === id)?.category === 'outerwear');
+  const look = (coat(shown[at]) && looks.find((o) => coat(o.items.map((i) => i.id)))) || looks[0];
+  const itemIds = look.items.map((i) => i.id);
+  return {
+    ...base,
+    content: `${name} is changed, the other days stay. ${describe(look, true)}`,
+    outfits: week.outfits.map((o, n) => (n === at ? { ...o, itemIds } : o)),
+    actions: plans.map((a, n) => (n === at ? { ...a, itemIds } : a)) as AssistantTurn['actions'],
+  };
+}
+
 /** "Do I need a jacket in Miami?" */
 function coatThere(q: string, pool: Item[], base: AssistantTurn): AssistantTurn | undefined {
   const ask = /\b(?:do|will|should) i (?:really )?(?:need|bring|pack|take) (?:a |an |my |any )?(?:\w+ )?(jackets?|coats?|sweaters?|hoodies?|layers?)\b/.exec(q)?.[1];
@@ -1137,6 +1169,16 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     return { ...base, content: 'Fair. Tell me what’s off, like “no boots” or “more relaxed”, and I’ll do better.', followUps: last?.length ? ['Something else'] : ['What should I wear today?'] };
   const shownNow = [...history].reverse().find((t) => t.outfits?.length)?.outfits;
   const choice = last?.length ? /^(?:actually |ok |okay |just |please |yes |yeah |and |can you |let'?s )*(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) (?:it|this|that)|(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) )?(?:number |option )?(?:the )?(first|1st|top|second|2nd|third|3rd|last|middle|one|two|three|[123])(?= ?(?:one\b|outfit|look|option|for\b|on\b|[\s!.]*$)))(?: ?(?:one|outfit|look|option))?(?: (?:for |on )?(?:next )?(today|tomorrow|tonight|(?:sun|mon|tues|wednes|thurs|fri|satur)day))?[\s!.]*$/.exec(q) : null;
+  // "The black one": the outfit with something black in it, dresses and coats first.
+  const shade = !choice && shownNow?.length ? /^(?:ok |okay |yes |i like |i love |maybe |i'?ll take |go with )*the ([a-z]+) (?:one|outfit|look|dress)[\s!.]*$/.exec(q)?.[1] : undefined;
+  const hue = shade ? colorsIn(shade)[0] : undefined;
+  const about = [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
+  const inHue = hue && !/\bwith (?:my|this|the|that)\b/i.test(about) ? meant(`${hue} one`, ctx.wardrobe)?.hit ?? ((i: Item) => i.name.toLowerCase().includes(hue)) : undefined;
+  if (inHue) {
+    const rank = (o: { itemIds: string[] }) => Math.max(0, ...o.itemIds.map((id) => ctx.lookup(id)).map((i) => (i && inHue(i) ? { dress: 4, top: 3, outerwear: 2, bottom: 2 }[i.category as string] ?? 1 : 0)));
+    const best = [...shownNow!].sort((a, b) => rank(b) - rank(a))[0];
+    if (rank(best) > 0) return { ...base, content: 'Good choice.', outfits: [{ title: 'Your pick', itemIds: best.itemIds }], actions: [{ type: 'wear', label: 'Wearing it today', itemIds: best.itemIds }, { type: 'save', label: 'Save it', itemIds: best.itemIds }] };
+  }
   const verb = choice?.[1] ?? choice?.[2];
   const nth = choice?.[3] ? ({ first: 0, '1st': 0, top: 0, one: 0, '1': 0, second: 1, '2nd': 1, middle: 1, two: 1, '2': 1, third: 2, '3rd': 2, three: 2, '3': 2 }[choice[3]] ?? 99) : 0;
   const chosen = choice && shownNow ? shownNow[Math.min(nth, shownNow.length - 1)].itemIds : undefined;
@@ -1484,6 +1526,8 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   // Only the recent talk matters, and a long one would be slow to go over.
   history = writtenOut(history.slice(-24), ctx.lookup);
   question = onTrip(question, history);
+  const edit = photo ? undefined : oneDay(question, history, ctx.wardrobe.filter((i) => !i.away), { role: 'assistant', content: '', source: 'device', at: Date.now() }, history.length);
+  if (edit) return edit;
   // "And a hat?" about the outfit just shown: put one in.
   const extra = history[history.length - 1]?.outfits?.length ? /^(?:and |maybe |plus |add |with )+(?:a |an |some )([a-z' -]+?)[\s?.!]*$/.exec(question.toLowerCase())?.[1] : undefined;
   const mine = extra ? meant(extra, ctx.wardrobe) : undefined;
@@ -1505,7 +1549,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   const two = photo || only ? undefined : listIn(question);
   // "Black boots and a navy coat": do they go?
   if (two?.names.length === 2 && !two.unknown.length && !namesIn(question) && two.names.some((n) => !ctx.wardrobe.some((i) => meant(n, ctx.wardrobe)?.hit(i)))) question = `do ${two.names.join(' and ')} go together`;
-  if (only && !history[history.length - 1]?.picks?.length) {
+  if (only && !history[history.length - 1]?.picks?.length && !(only.color && /\bwear\b.*\bto a wedding\b/i.test([...history].reverse().find((t) => t.role === 'user')?.content ?? ''))) {
     const shown = !!history[history.length - 1]?.outfits?.length;
     if (only.color) question = `something ${colorsIn(only.name)[0]}`;
     else if (!shown || !ctx.wardrobe.some((i) => meant(only.name, ctx.wardrobe)?.hit(i))) question = `what goes with ${only.name}`;
@@ -1649,7 +1693,11 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   if (nudges && /\b(gift|present) for\b|\bfor my (girlfriend|boyfriend|mom|mum|dad|sister|brother|wife|husband|friend)\b(?!['’]?s\b)/.test(q)) {
     const cap = budgetIn(q);
     const picks = ctx.shop.filter((i) => i.category === 'accessory' && i.shape !== 'belt' && (cap == null || (priceValue(i) != null && priceValue(i)! <= cap)));
-    const kinds = picks.filter((i, n) => picks.findIndex((x) => x.shape === i.shape) === n).slice(0, 3);
+    const sporty = /\b(golf|sports?|running|baseball|tennis|hik(?:ing|es)|gym|outdoors?|fishing)\b/.test(q);
+    const wants = colorsIn(q);
+    const rank = (i: Item) => (wants.some((c) => i.name.toLowerCase().includes(c)) ? -2 : 0) - (sporty && /cap|beanie/i.test(i.name) ? 1 : 0);
+    const said = new Set([...history].slice(-2).flatMap((t) => t.picks ?? []).map((p) => p.itemId));
+    const kinds = [...picks].sort((a, b) => rank(a) - rank(b)).filter((i, n, all) => all.findIndex((x) => x.shape === i.shape) === n).sort((a, b) => rank(a) - rank(b)).filter((i) => !/something else|show me more/.test(q) || !said.has(i.id)).slice(0, 3);
     return {
       ...base,
       content: kinds.length ? 'I only know your closet, not theirs, so these are safe: no size to guess.' : 'I only know your closet, not theirs. A scarf or a bag is safe, since there’s no size to guess.',

@@ -105,6 +105,12 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:what'?s|what is) my (?:fav(?:ou?rite)?) colou?r$/, 'what color do i own most'],
   [/^(?:(?:so |too |that'?s |this is |kinda |a bit |bit )*(?:boring|plain|bland|dull|basic)|(?:something|be|make it|a bit|more) (?:more )?(?:bold(?:er)?|louder|fun|crazy|wild|daring|spicy|exciting))$/, 'more colorful'],
   [/^(?:and |but |also )*i(?:'?ll| will| have to| need to|'?m going to|'?m gonna)? (?:have to |be )?(?:walk|stand)(?:ing)? (?:around )?(?:a lot|all (?:day|night)|for hours|the whole (?:day|time))[?.! ]*$/i, 'no heels'],
+  [/^(?:it'?s |they said |the dress code is |dress code |just )*(?:business|smart|office|work) casual[?.! ]*$/i, 'what should i wear to the office'],
+  [/^(?:and |but |ok )*with (boots|heels|sneakers|flats|loafers|sandals|tights)[?.! ]*$/i, 'with $1'],
+  [/^(?:thanks?|thank you|thx|ty)\b.{0,30}$/i, 'thanks'],
+  [/^(?:and |maybe |ok )*(?:something|make it|a bit)? ?(?:stretchy|comfy|loose|loose[- ]fitting|soft|cozy|cosy)[?.! ]*$/i, 'something comfortable'],
+  [/^(?:and |ok )*with (?:what|which) (shoes|bag|jacket|coat|belt)[?.! ]*$/i, 'which $1'],
+  [/^(?:is|isn'?t) (?:that|this|it) (?:too |a bit |kinda |kind of )*(?:boring|plain|basic|bland|dull)[?.! ]*$/i, 'more colorful'],
   [/^(?:and |but |just |something )*not (?:too |so )(?:try[- ]?hard|much|extra|over the top|fancy)[?.! ]*$/i, 'more relaxed'],
   [/^(?:and |but |ok )*(?:what|how) about (?:at night|in the evening|evenings?|for (?:the |an )?evening)[?.! ]*$/i, 'what about for a night out'],
   [/^.*\b(?:gained|put on)\b.*\b(?:weight|pounds|kilos|lbs?)\b.*$/, 'i gained weight'],
@@ -128,9 +134,17 @@ export function carry(question: string, before: string, had: Had): string | unde
   const days = had.trip && /^(?:(?:for|it'?s|just|only|actually|about|like|maybe|we'?re there) )*((?:\d+|a|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|nights?|weeks?)|(?:a |the )?(?:long )?weekend)$/.exec(q)?.[1];
   if (days) return `${prev.replace(/\b(?:next|this) week\b|\bfor (?:a|\d+|\w+) (?:days?|nights?|weeks?)\b|\b\d+[ -]days?\b/g, '').replace(/\s+/g, ' ').trim()}${/\b(?:trip|pack|travel)/.test(prev) ? '' : ' trip'} for ${days}`;
   // Packing goes on: "no heels", "with one nice dinner", "what should I pack".
+  if (had.trip && /^(?:and |but |oh |yes )*(?:it'?s |its |we'?re |this is )?(?:all |mostly |just )?(?:for )?(?:a )?(?:work|business|fun|family|school|a conference|conference|meetings?)(?: trip)?$/.test(q)) return `${prev}, ${/work|business|conference|meeting/.test(q) ? 'for work' : 'casual'}`;
   if (had.trip && /^(?:and |ok |so )*what (?:should|do|else should) i (?:pack|bring|take)$/.test(q)) return prev;
   if (had.trip && /^(?:and |but |ok )*(?:no|without|not) (?:[a-z]+ ?){1,3}$/.test(q)) return `${prev}, ${q.replace(/^(?:and |but |ok )+/, '')}`;
   if (had.trip && /^(?:and |but |also |plus |with |there'?s |we have |one |a |nice |fancy )*(?:dinner|wedding|party|beach|gym|meeting|hike|hiking|conference)s?$/.test(q)) return `${prev}${/\b(?:trip|pack|travel)/.test(prev) ? '' : ' trip'} with a ${/(\w+?)s?$/.exec(q)![1]}`;
+  // "What do I wear with this skirt", then "the black one".
+  const which = had.outfits && /^(?:the |my )([a-z]+) one$/.exec(q)?.[1];
+  const base = which && /\bwith (?:my|this|the|that)\b/.test(prev) ? kindOf(prev) : undefined;
+  if (which && base && SHADE.test(which)) return `what goes with my ${which} ${/chino|jean|slack|trouser|pant/.test(base[0]) ? 'trousers' : base[0]}`;
+  // "Can I wear white to a wedding", then "what about red".
+  const tint = /\b(?:can|could|should) i wear\b.*\bwedding\b|\bokay for a wedding\b/.test(prev) ? /^(?:and |or |ok |what about |how about |but )*([a-z]+)$/.exec(q)?.[1] : undefined;
+  if (tint && SHADE.test(tint)) return `can i wear ${tint} to a wedding`;
   // Dressing for a wedding, then "is the floral dress ok".
   const ok = had.outfits && /^(?:and |so |ok )*(?:is|are|would|does|do|will) (?:the |my |a )?([a-z' -]+?) (?:be |look |looks )?(?:ok(?:ay)?|fine|good|alright|work|too much|appropriate|nice)(?: (?:for|with) (?:that|it|this))?$/.exec(q)?.[1];
   if (ok && kindOf(ok)) return `can i wear my ${ok}, ${prev}`;
@@ -152,6 +166,11 @@ export function carry(question: string, before: string, had: Had): string | unde
     const cap = /^(?:and |ok |but |something |ones? |anything )*(under|below|less than|up to|max) [$£€₺¥₹₩]?(\d+)( dollars| bucks)?$/.exec(q);
     if (cap) return `${bare} under ${cap[2]}`;
   }
+  // A gift stays a gift: "he's into golf".
+  if (/\b(?:gift|present)\b/.test(prev) && /^(?:and |but |oh )*(?:he|she|they)(?:'?s|'?re| is| are| likes?| loves?| wears?| plays?| already| has| have)\b/.test(q)) return `${bare}, ${q}`;
+  // "An outfit with my hoodie", then "for school".
+  if (had.outfits && /\b(?:with|style|wear) my\b/.test(prev) && /^for (?:the |a |my )?[a-z]+(?: [a-z]+)?$/.test(q)) return `${prev} ${q}`;
+  if (had.outfits && /^(?:and |can you |ok )*(?:add|put on|throw in|include) (?:a |an |my |some )?[a-z]+$/.test(q)) return `with ${q.split(' ').pop()}`;
   const lead = /^(and|ok|what about|how about|what if|maybe|or|in|same for|also|now)\b/.test(q);
   const rest = q.replace(/^(?:(?:and|ok|what about|how about|what if|maybe|or|in|same for|also|now|for)\b ?)+/, '').trim();
   if (!rest || rest.split(' ').length > 5) return undefined;

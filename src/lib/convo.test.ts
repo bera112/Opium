@@ -43,3 +43,18 @@ it('lets go when asked to', () => {
   expect(talk('should i buy a leather jacket', 'ok maybe later')[1].content).toMatch(/No rush/);
   expect(talk('i spilled coffee on my tee', 'its silk')[1].content).toMatch(/silk/i);
 });
+
+it('changes one day of a planned week and leaves the rest', () => {
+  const [week, monday] = talk('plan my week', 'swap friday');
+  const before = week.outfits!.map((o) => o.itemIds.join());
+  const after = monday.outfits!.map((o) => o.itemIds.join());
+  const moved = after.filter((o, n) => o !== before[n]);
+  expect(week.outfits!.some((o) => o.title === 'Friday')).toBe(after.length === before.length && moved.length === 1);
+});
+
+it('knows which one is meant', () => {
+  const [, black] = talk('what goes with my white tee', 'is that boring');
+  expect(black.outfits?.length).toBeGreaterThan(0);
+  expect(talk('can i wear white to a wedding', 'what about red')[1].content).toMatch(/ask first/);
+  expect(talk('whats a good gift for my dad', 'hes into golf')[1].picks?.length).toBeGreaterThan(0);
+});
