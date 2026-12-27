@@ -14,7 +14,7 @@ import { CATALOG } from './lib/data';
 import { matchBrowserBar } from './lib/wall';
 import { waiting } from './lib/move';
 import { pieceFrom } from './lib/owned';
-import { EMPTY, STARTER, uid, useStore } from './lib/store';
+import { EMPTY, freshCloset, STARTER, uid, useStore } from './lib/store';
 import { Modal } from './components/Modal';
 import { ItemForm } from './components/ItemForm';
 import { ItemDetail } from './components/ItemDetail';
@@ -314,11 +314,6 @@ export default function App() {
     });
   };
   const today = useToday();
-  const tomorrow = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return dayKey(d);
-  })();
   const loggedToday = (state.wearLog?.find((e) => e.day === today)?.itemIds ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i);
   const close = useCallback(() => setModal(null), []);
   const open = (item: Item) => {
@@ -644,58 +639,25 @@ export default function App() {
           <Wardrobe
             wardrobe={state.wardrobe}
             onOpen={open}
-            onShopCategory={(c) => {
-              setShopCategory(c);
-              setTab('shop');
-            }}
             onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
-            onLoadStarter={() => dispatch({ type: 'replace', state: { ...STARTER, outfits: state.outfits } })}
+            onLoadStarter={() => dispatch({ type: 'replace', state: { ...freshCloset(state), wardrobe: STARTER.wardrobe, outfits: state.outfits, sampleNoticeHidden: undefined } })}
             onClear={() => {
               const before = state;
-              dispatch({ type: 'replace', state: { ...EMPTY, body: state.body, findsSettings: state.findsSettings } });
+              dispatch({ type: 'replace', state: freshCloset(state) });
               flash('Closet cleared', () => {
                 dispatch({ type: 'replace', state: before });
                 setToast(null);
               });
             }}
             cloud={cloud}
-            wornToday={state.wornToday}
             sampleNoticeHidden={state.sampleNoticeHidden}
-            onWear={wearToday}
-            loggedToday={loggedToday}
-            onUndoWear={
-              loggedToday.length
-                ? () => {
-                    dispatch({ type: 'wearItems', ids: [], day: today, outfit: true });
-                    flash('Today’s log removed');
-                  }
-                : undefined
-            }
-            plannedTomorrow={(state.plans?.[tomorrow] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i)}
-            onPlanTomorrow={() => {
-              setPlannerDay({ day: tomorrow, n: Date.now() });
-              setOutfitsView('planner');
-              setTab('outfits');
-            }}
-            shopNudges={state.shopNudges !== false}
-            onTryOn={tryOn}
             onHideSample={() => dispatch({ type: 'hideSampleNotice' })}
             onBulk={(files) => setModal({ kind: 'bulk', files })}
-            plannedToday={(state.plans?.[today] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
-            weatherPlace={state.weatherPlace}
-            onSetupWeather={() => setModal({ kind: 'settings' })}
             onSearch={() => setSearchOpen(true)}
             onEdge={onEdge}
             onAllBack={() => {
               dispatch({ type: 'setAway', ids: state.wardrobe.map((i) => i.id), away: false });
               flash('Everything is back in the closet');
-            }}
-            onBackup={async () => {
-              try {
-                if ((await exportBackup(state)) === 'saved') flash('Backup saved');
-              } catch (e) {
-                flash((e as Error).message);
-              }
             }}
           />
         )}
@@ -1088,7 +1050,7 @@ export default function App() {
               setTab(start === 'own' ? 'wardrobe' : 'ask');
               window.setTimeout(() => window.scrollTo({ top: 0 }), 50);
               if (start === 'own') {
-                if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image?.startsWith('data:'))) dispatch({ type: 'replace', state: { ...state, ...EMPTY, welcomed: true, theme: state.theme, aiConsent: state.aiConsent, aiConsentFor: state.aiConsentFor } });
+                if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image?.startsWith('data:'))) dispatch({ type: 'replace', state: freshCloset(state) });
               }
             }}
           />

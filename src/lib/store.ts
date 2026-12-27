@@ -155,6 +155,12 @@ const FINDS: FindsSettings = { enabled: true, every: 'day', notify: true, curren
 export const EMPTY: State = { wardrobe: [], wishlist: [], outfits: [], body: BODY, finds: [], findsSettings: FINDS, findsSeen: [] };
 export const STARTER: State = { ...EMPTY, wardrobe: STARTER_WARDROBE };
 
+/** An empty closet with your settings, wishlist and taste still in place: only the clothes and what was made of them go. */
+export function freshCloset(state: State): State {
+  const { wardrobe: _w, outfits: _o, plans: _p, wearLog: _l, wornToday: _t, chat: _c, chats: _cs, picks: _k, pack: _pk, style: _s, sampleNoticeHidden: _n, ...yours } = state;
+  return { ...EMPTY, ...yours, welcomed: true };
+}
+
 export function uid(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }

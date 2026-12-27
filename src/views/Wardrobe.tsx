@@ -12,37 +12,19 @@ import { Icon } from '../components/Icon';
 import { Words, usePages, type Word } from '../components/Words';
 import type { CloudStatus } from '../lib/cloud';
 import { WardrobeStats } from '../components/WardrobeStats';
-import type { Place } from '../lib/weather';
 import { STARTER_WARDROBE } from '../lib/data';
 
 interface Props {
   wardrobe: Item[];
   onManual: () => void;
   onOpen: (item: Item) => void;
-  onShopCategory: (c: Category) => void;
   onLoadStarter: () => void;
   onClear: () => void;
   cloud?: CloudStatus;
-  wornToday?: string;
   sampleNoticeHidden?: boolean;
-  onWear: (ids: string[]) => void;
-  onTryOn: (items: Item[]) => void;
   onHideSample: () => void;
   onBulk: (files: File[]) => void;
   onAllBack: () => void;
-  plannedToday?: Item[];
-  weatherPlace?: Place;
-  onSetupWeather: () => void;
-  onBackup: () => void;
-  onRestore?: (file: File) => void;
-  restorePending?: { count: number; confirm: () => void; cancel: () => void };
-  /** Off in "buy less" mode: gaps suggest adding what you own instead of shopping. */
-  shopNudges?: boolean;
-  /** What you logged today (shown instead of a new suggestion). */
-  loggedToday?: Item[];
-  plannedTomorrow?: Item[];
-  onPlanTomorrow: () => void;
-  onUndoWear?: () => void;
   onSearch: () => void;
   /** Swiped past the first or last word: go to the neighbouring tab. */
   onEdge: (dir: 'left' | 'right') => void;

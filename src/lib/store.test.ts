@@ -166,3 +166,15 @@ it('fills in a day that has passed without touching today', () => {
   expect(new Date(s.wardrobe.find((i) => i.id === 'own-jeans')!.lastWorn!).getFullYear()).toBe(2026);
   expect(new Date(s.wardrobe.find((i) => i.id === 'own-jeans')!.lastWorn!).getMonth()).toBe(0);
 });
+
+it('starting your own closet keeps your settings and wishlist', async () => {
+  const { freshCloset, EMPTY, STARTER } = await import('./store');
+  const place = { name: 'Boston', lat: 42, lon: -71 };
+  const full = { ...STARTER, wishlist: [STARTER.wardrobe[0]], theme: 'light', weatherPlace: place, currency: 'EUR', aiConsent: 'denied', welcomed: true, plans: { '2026-01-01': ['x'] }, chat: [{ role: 'user', content: 'hi' }] } as never;
+  const now = freshCloset(full);
+  expect(now).toMatchObject({ wardrobe: [], outfits: [], theme: 'light', weatherPlace: place, currency: 'EUR', aiConsent: 'denied', welcomed: true });
+  expect(now.wishlist).toHaveLength(1);
+  expect(now.plans).toBeUndefined();
+  expect(now.chat).toBeUndefined();
+  expect(freshCloset(EMPTY).wardrobe).toEqual([]);
+});
