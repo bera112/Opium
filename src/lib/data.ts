@@ -79,7 +79,7 @@ export const CATALOG: Item[] = [
   shop('denim-skirt', 'Denim A-line skirt', 'skirt', '#5878a0', ['casual', 'street'], MILD, 58),
   shop('black-midi-skirt', 'Black satin midi skirt', 'skirt', '#1b1b1b', ['smart', 'formal'], ALL, 79),
   shop('black-heels', 'Black pointed heels', 'heels', '#1b1b1b', ['smart', 'formal'], ALL, 120),
-  shop('nude-heels', 'Sand block heels', 'heels', '#d2b48c', ['smart', 'formal', 'casual'], MILD, 98),
+  shop('nude-heels', 'Sand heels', 'heels', '#d2b48c', ['smart', 'formal', 'casual'], MILD, 98),
   shop('ballet-flats', 'Black ballet flats', 'flats', '#1f1f1f', ['casual', 'smart'], ALL, 70),
   shop('tan-sandals', 'Tan leather sandals', 'sandals', '#a8743f', ['casual'], WARM, 65),
   shop('brown-belt', 'Brown leather belt', 'belt', '#6b4426', ['casual', 'smart'], ALL, 40),

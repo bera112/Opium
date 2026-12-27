@@ -248,3 +248,8 @@ it('hangs what they own, and not what a story happens to mention', () => {
   for (const q of ['i have a photo in a hat', 'i have the same shirt as him', 'i bought a dress but it doesnt fit', 'i have a black tie event', 'i have heels on right now', 'i have jeans in every size', 'i only have one coat']) expect(hanging(q, ctx), q).toBeUndefined();
   for (const q of ['i have a red party dress', 'i just got a navy coat', 'i have a sweater in green', 'i own a silk dress and gold sandals']) expect(hanging(q, ctx)?.content, q).toMatch(/^Got it|new pieces/);
 });
+
+it('never takes out a piece of another cloth', () => {
+  for (const q of ['delete my leather jacket', 'my canvas sneakers are in the wash', 'i sold my denim coat']) expect(localAnswer(q, ctx).actions ?? [], q).toEqual([]);
+  expect(localAnswer('delete my denim jacket', ctx).actions?.[0].type).toBe('remove');
+});

@@ -9,7 +9,7 @@ const score = (season: Season, ...names: string[]) => scoreOutfit(get(...names),
 
 describe('the small rules', () => {
   it('keeps heels away from hoodies and track pants', () => {
-    expect(score('spring', 'Mustard heavyweight hoodie', 'Black slim jeans', 'Sand block heels')).toBeLessThan(score('spring', 'Mustard heavyweight hoodie', 'Black slim jeans', 'Grey running sneakers'));
+    expect(score('spring', 'Mustard heavyweight hoodie', 'Black slim jeans', 'Sand heels')).toBeLessThan(score('spring', 'Mustard heavyweight hoodie', 'Black slim jeans', 'Grey running sneakers'));
   });
   it('doesn’t reach for a jean jacket with the same jeans', () => {
     const [best] = generateOutfits(STARTER_WARDROBE, { season: 'winter', limit: 1 });

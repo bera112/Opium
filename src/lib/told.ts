@@ -42,6 +42,8 @@ export function pastDay(q: string, now = new Date()): string | undefined {
   return dayKey(d);
 }
 
+const clothsIn = (t: string): string[] => t.match(/\b(?:leather|denim|wool|suede|linen|cashmere|silk|satin|velvet|corduroy|canvas|cotton|fleece|tweed|mohair|nylon)\b/g) ?? [];
+
 export function told(question: string, ctx: AssistantContext, history: AssistantTurn[] = []): AssistantTurn | undefined {
   const q = question.toLowerCase().replace(/’/g, "'").trim();
   if (ASKS.test(q) || q.split(' ').length > 16 || !ctx.wardrobe.length) return undefined;
@@ -61,7 +63,11 @@ export function told(question: string, ctx: AssistantContext, history: Assistant
   // Under an outfit, "remove the coat" and "I hate the boots" are about that outfit.
   const dressed = !!history[history.length - 1]?.outfits?.length;
   if (dressed && (kind === 'dislike' || /^(?:please |can you |could you )*(?:remove|delete|take out|get rid of)\b/.test(q))) return undefined;
-  const { items, which } = named(q, kind === 'back' ? ctx.wardrobe.filter((i) => i.away) : ctx.wardrobe);
+  // "My leather jacket" is never the denim one.
+  const made = clothsIn(q);
+  const could = (i: Item) => !made.length || !clothsIn(i.name.toLowerCase()).length || clothsIn(i.name.toLowerCase()).some((m) => made.includes(m));
+  const found = named(q, kind === 'back' ? ctx.wardrobe.filter((i) => i.away) : ctx.wardrobe);
+  const [items, which] = [found.items.filter(could), found.which.filter(could)];
   if (!items.length && which.length) {
     const say = { back: 'is clean again', gone: 'is gone', wash: 'is in the wash', shrunk: 'doesn’t fit', dislike: '' }[kind];
     return {
