@@ -25,7 +25,7 @@ const PURPOSE: [RegExp, Purpose][] = [
   [/\bstraw\b|\bsun ?hat\b|\bpanama hat\b/i, 'sun'],
   [/\bswim(?:ming)?\b|\bswim(?:wear|suit)\b|\bboard ?shorts\b|\btrunks\b|\brash ?guard\b|\bcover[- ]?up\b/i, 'swim'],
   [/\bski\b|\bsnowboard(?:ing)?\b|\bsnow ?(?:pants|suit|boots)\b/i, 'ski'],
-  [/\b(?:gym|running|basketball|training|compression|cycling|bike|biker|workout|athletic) (?:shorts|leggings|tights|tank|top)\b|\bsports bra\b/i, 'gym'],
+  [/\b(?:gym|running|basketball|training|compression|cycling|bike|biker|workout|athletic) (?:shorts|leggings|tights|tank|top)\b|\bsports bra\b|\bcleats\b/i, 'gym'],
 ];
 export const purposeOf = (i: { name: string }): Purpose | undefined => PURPOSE.find(([re]) => re.test(i.name))?.[1];
 
