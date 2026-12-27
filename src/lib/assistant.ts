@@ -3,7 +3,7 @@ import { SHAPES } from '../types';
 import { colorName } from './colors';
 import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
-import { meant, sceneIn, WORDS, type Meant, type Scene } from './words';
+import { colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
 import { countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
@@ -501,7 +501,7 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   const change = rest.match(/\b(?:different|other|another|new|change|swap|switch)(?: out)?(?: the| my)?\s+([a-z -]+)/);
   const slot = change && WORDS.find(([re]) => re.test(change[1]));
   const swap = slot ? closet.find(slot[2])?.category : undefined;
-  const other = !swap && /\b(something|anything|someone|what) else\b|\banother\b|\bdifferent\b|\bother (options?|ideas?|looks?|outfits?)\b|\bmore (options|ideas|looks|outfits)\b|\bnot (this|that|these|those|it)\b|don't like|\bnone of (them|those|these)\b|hate (it|them|those|these)|try again|^(?:so |ok |and )?(?:what|now what)(?: then| now)?[\s!.?]*$|^(again|next|more|nah|nope|no)[\s!.]*$/.test(rest);
+  const other = !swap && /\b(something|anything|someone|what) else\b|\banother\b|\bdifferent\b|\bother (options?|ideas?|looks?|outfits?)\b|\bmore (options|ideas|looks|outfits)\b|\bnot (this|that|these|those|it)\b|don't like|\bnone of (them|those|these)\b|hate (it|them|those|these|that|this)|try again|^(?:so |ok |and )?(?:what|now what)(?: then| now)?[\s!.?]*$|^(again|next|more|nah|nope|no)[\s!.]*$/.test(rest);
   const withIt = rest.match(/\b(?:with|wear|style|around|using|use|pair) (?:my|the|some|a )\s*([a-z' -]+)/) ?? rest.match(/\b(?:want to|wanna|like to|gonna|going to) wear ([a-z' -]+)/);
   const named = [...closet].sort((a, b) => b.name.length - a.name.length).find((i) => rest.includes(i.name.toLowerCase()) && !without.some((x) => x.hit(i)));
   // "With my black tee and olive shorts" names two pieces: at most one for each spot.
@@ -826,7 +826,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
   const q = question.toLowerCase().replace(/’/g, "'");
   const occasion = occasionIn(q);
   const scene = sceneIn(question);
-  const best = (i: Item, also?: Item) => looksFor(pool, occasion, seed, NO_WISH, also && also.category !== i.category ? [i, also] : [i], [], scene).looks[0];
+  const best = (i: Item, also?: Item, not?: Item) => looksFor(not ? pool.filter((x) => x.id !== not.id) : pool, occasion, seed, NO_WISH, also && also.category !== i.category ? [i, also] : [i], [], scene).looks[0];
   const ids = (o: ScoredOutfit) => o.items.map((i) => i.id);
   const the = (i: Item) => `the ${i.name.toLowerCase()}`;
   const suits = (i: Item) => !occasion || i.styles.includes(occasion) || (occasion === 'formal' && i.styles.includes('smart') && dressy(i) >= 2);
@@ -842,7 +842,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
     if (a && b && a.id !== b.id) {
       const tail = / with (?:my |the |a )?([a-z' -]+)/.exec(q)?.[1];
       const also = tail ? meant(tail, pool) : undefined;
-      const looks = [a, b].map((i) => ({ i, look: best(i, also && pool.find(also.hit)) }));
+      const looks = [a, b].map((i) => ({ i, look: best(i, also && pool.find(also.hit), i === a ? b : a) }));
       if (looks[0].look && looks[1].look) {
         const rank = (x: (typeof looks)[number]) => x.look.score + (suits(x.i) ? 0.5 : 0) + (occasion === 'smart' || occasion === 'formal' ? 0.2 * rankOf(x.i) : 0);
         const [win, lose] = rank(looks[0]) >= rank(looks[1]) ? looks : [looks[1], looks[0]];
@@ -970,6 +970,12 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const straight = chat(q, history, ctx, base) ?? closetAnswer(q, ctx, base) ?? choose(question, pool, base, seed);
   if (straight) return straight;
   const known = knowHow(question);
+  // "I'm short, what should I wear?" gets the advice and outfits that go with it.
+  if (known && /\bi'?m\b/.test(q) && /\bwear\b|\boutfit|\bdress\b/.test(q) && canDress(pool)) {
+    const { looks } = looksFor(pool, occasionIn(q), seed, first, [], [], sceneIn(q));
+    const ids = looks.map((o) => o.items.map((i) => i.id));
+    if (ids.length) return { ...base, content: known, outfits: ids.map((itemIds, n) => ({ title: n ? `Option ${n + 1}` : 'My pick', itemIds })), actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids[0] }], followUps: tweaks(first) };
+  }
   if (known) return { ...base, content: known, followUps: ['What should I wear today?'] };
 
   // Wanting to buy less, or asking what isn't getting worn: always answer from the closet.
@@ -1045,14 +1051,19 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       const rain = /\brain|waterproof/.test(q);
       const fits = (i: Item) => (rain && i.category === 'outerwear' ? /rain|trench|waterproof|parka|anorak|shell/i.test(i.name) : kind.hit(i) && !rain);
       // The recommender knows their taste, so its order wins.
-      const found = shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, ctx.shop.length)
-        .filter((p) => fits(p.item) && !owned.has(p.item.id) && (budget == null || (p.item.price != null && p.item.price <= budget)))
+      const pickBy = (ok: (i: Item) => boolean) => shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, ctx.shop.length)
+        .filter((p) => ok(p.item) && !owned.has(p.item.id) && (budget == null || (p.item.price != null && p.item.price <= budget)))
         .slice(0, 3)
         .map((p) => ({ i: p.item, n: p.outfits }));
+      let found = pickBy(fits);
+      // No black belt, but there is a brown one.
+      const tint = !found.length && !rain ? colorsIn(q)[0] : undefined;
+      const any = tint ? meant(q.replace(new RegExp(`\\b${tint}\\b`, 'g'), ''), []) : undefined;
+      if (any) found = pickBy(any.hit);
       const limit = budget != null ? ` under ${money0(budget)}` : '';
       return {
         ...base,
-        content: found.length ? `${found.length === 1 ? 'This' : 'These'} would work hardest with your clothes${limit}.` : `Nothing like that${limit} in Shop right now.`,
+        content: any && found.length ? `Not in ${tint} right now, but ${found.length === 1 ? 'this one works' : 'these work'} with your clothes.` : found.length ? `${found.length === 1 ? 'This' : 'These'} would work hardest with your clothes${limit}.` : `Nothing like that${limit} in Shop right now.`,
         picks: found.map(({ i, n }) => ({ itemId: i.id, reason: n ? `${countOutfits(n, 'new outfit')} with your clothes` : 'A new direction for your closet' })),
         actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: question }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
       };

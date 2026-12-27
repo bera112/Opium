@@ -119,7 +119,7 @@ export function NavBar<T extends string>(p: Props<T>) {
 
       {open?.kind === 'create' && (
         <div ref={menu} className="grow-menu" role="menu" aria-label="Add">
-          <FilePick className="grow-row primary" accept="image/*" multiple onFiles={(f) => (setOpen(null), p.onPhotos(f))}>
+          <FilePick role="menuitem" className="grow-row primary" accept="image/*" multiple onFiles={(f) => (setOpen(null), p.onPhotos(f))}>
             <span className="grow-icon">
               <Icon name="camera" size={20} />
             </span>

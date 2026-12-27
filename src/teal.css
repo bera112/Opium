@@ -322,3 +322,5 @@ html.kb .app::after { display: none; }
 /* A long message takes a second line instead of running off its bubble. */
 .toast { width: max-content; white-space: normal; border-radius: 24px; line-height: 1.3; }
 .toast .toast-undo { white-space: nowrap; flex: none; }
+/* A sheet scrolls up and down only. */
+.backdrop { overflow-x: hidden; }

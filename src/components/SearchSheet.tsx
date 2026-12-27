@@ -3,6 +3,7 @@ import type { Item } from '../types';
 import { Icon } from './Icon';
 import { ItemArt } from './GarmentArt';
 import { colorName } from '../lib/colors';
+import { searchItems } from '../lib/search';
 import { trapTab } from './Modal';
 
 interface Props {
@@ -12,17 +13,6 @@ interface Props {
   onPick: (item: Item) => void;
   onAsk: (q: string) => void;
   onClose: () => void;
-}
-
-const words = (i: Item) => `${i.name} ${i.brand ?? ''} ${i.store ?? ''} ${colorName(i.color)} ${i.category} ${i.shape} ${i.styles.join(' ')} ${i.seasons.join(' ')}`.toLowerCase();
-
-function match(list: Item[], q: string, n: number) {
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!terms.length) return [];
-  return list.filter((i) => {
-    const w = words(i);
-    return terms.every((t) => w.includes(t.replace(/s$/, '')));
-  }).slice(0, n);
 }
 
 /** Search everything from the bottom of the screen, where the thumb already is. */
@@ -50,9 +40,9 @@ export function SearchSheet({ closet, saved, shop, onPick, onAsk, onClose }: Pro
   const groups = useMemo(
     () =>
       [
-        { title: 'Your closet', items: match(closet, q, 12) },
-        { title: 'Saved', items: match(saved, q, 6) },
-        { title: 'In the shop', items: match(shop, q, 8) },
+        { title: 'Your closet', items: searchItems(closet, q, 12) },
+        { title: 'Saved', items: searchItems(saved, q, 6) },
+        { title: 'In the shop', items: searchItems(shop, q, 8) },
       ].filter((g) => g.items.length),
     [closet, saved, shop, q],
   );
