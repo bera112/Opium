@@ -232,3 +232,11 @@ it('starts the talk with one word, and buys the coat before the cap', () => {
   expect(talk('i need something for eid')[0].outfits?.length).toBeGreaterThan(0);
   expect(talk('in love')[0].outfits?.length ?? 0).toBe(0);
 });
+
+it('keeps up when they turn one thing down or go back', () => {
+  expect(talk('dinner', 'something else', 'the first one was better').slice(-1)[0].content).toMatch(/again/i);
+  expect(talk('dinner', 'less brown').slice(-1)[0].content).toMatch(/^No brown/);
+  expect(talk('dinner', 'too much').slice(-1)[0].content).toMatch(/^More relaxed/);
+  expect(talk('pack for 3 days', 'only one pair of shoes').slice(-1)[0].content).toMatch(/one pair of shoes/);
+  expect(talk('dinner', 'add a jacket').slice(-1)[0].outfits?.length).toBeGreaterThan(0);
+});

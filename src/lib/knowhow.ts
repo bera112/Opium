@@ -225,6 +225,8 @@ function pairing(q: string): string | undefined {
 
 /** Asked with "wear" in it, but about something no closet here holds: underwear, jewelry, hair. */
 const BESIDE: [RegExp, string][] = [
+  [/^(?:should|can|do|could) i (?:need to )?wear (?:a |my )?(?:wrist)?watch\b/, 'Yes, if you have one. A slim one on leather for dressy days, matched to your belt and shoes. A sport or smart watch suits everything casual. The one place to skip it is black tie.'],
+  [/^(?:wish me (?:good )?luck|fingers crossed)[!. ]*$/, 'Good luck. You’ve got this, and you’ll look good doing it.'],
   [/\b(?:how long|what length|how low|where) (?:should|does|do|is|must) .*\bties?\b(?!.*\b(?:buy|from|go with)\b)|\btie length\b/, 'The tip should just touch your belt buckle. Too short? Start again with the wide end hanging lower.'],
   [/\b(?:don'?t|do not|not sure|unsure|no idea|not) (?:know |about |sure )?(?:of |about |what )?(?:the |a )?dress code\b/, 'Go one step smarter than you think: dark trousers, a shirt or fine knit, and clean leather shoes. A jacket you can take off covers you both ways. Or text the host, everyone wonders.'],
   [/\b(?:waterproof(?:ing)?|weather ?proof|water ?proof)\b.*\b(?:boots?|shoes?|leather|suede|coat|jacket|sneakers)\b/, 'Clean them and let them dry fully. Smooth leather gets a thin coat of wax or balm, worked into the seams. Suede and canvas get a protector spray, two light coats, outdoors. Do it again every couple of months.'],

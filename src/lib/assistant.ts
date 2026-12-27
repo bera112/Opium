@@ -465,7 +465,7 @@ function mannered(all: Item[], scene: Scene, occasion: Style | undefined, lock: 
   };
   if (scene.active) {
     // A cold run or hike wants sleeves.
-    if (scene.frozen || scene.season === 'winter') drop((i) => i.category === 'top' && warmth([i]) < 1.5);
+    if (!scene.gym && (scene.frozen || (scene.season ?? currentSeason()) === 'winter')) drop((i) => i.category === 'top' && warmth([i]) < 1.5);
     for (const shoe of ['heels', 'sandals', 'dressShoes', 'flats']) drop((i) => i.shape === shoe);
     drop((i) => i.shape === 'blazer' || ['tie', 'jewelry', 'bag'].includes(i.shape) && !/backpack/i.test(i.name));
     drop((i) => i.category === 'dress' || i.shape === 'skirt' || FRAGILE.test(i.name));
@@ -2138,14 +2138,24 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     const what = `${days ? `${days}-day ` : ''}${place ? `trip to ${place}` : 'trip'}`;
     const season = sceneIn(question).season ?? currentSeason();
     const asked = { days: Math.min(days ?? 5, 14), occasions: occasions ?? (['casual'] as Style[]), season };
-    const plan = planTrip(pool, { ...asked, light: true });
-    const go = { type: 'go' as const, label: 'Open the packing list', to: 'pack' as const, pack: { ...asked, packed: [], skip: first.without.length ? ctx.wardrobe.filter((i) => first.without.some((x) => x.hit(i))).map((i) => i.id) : [] } };
+    let plan = planTrip(pool, { ...asked, light: true });
+    // "Only one pair of shoes": the pair that does the most days, and nothing else on the list for feet.
+    const onePair = /\b(?:one|1|single) pair\b/.test(q);
+    let others: string[] = [];
+    if (onePair && plan) {
+      const pairs = plan.pieces.filter((i) => i.category === 'shoes');
+      const days = (s: Item) => plan!.days.filter((d) => d.items.some((i) => i.id === s.id)).length;
+      const best = [...pairs].sort((a, b) => days(b) - days(a))[0];
+      others = ctx.wardrobe.filter((i) => i.category === 'shoes' && i.id !== best?.id).map((i) => i.id);
+      plan = planTrip(pool.filter((i) => !others.includes(i.id)), { ...asked, light: true }) ?? plan;
+    }
+    const go = { type: 'go' as const, label: 'Open the packing list', to: 'pack' as const, pack: { ...asked, packed: [], skip: ctx.wardrobe.filter((i) => first.without.some((x) => x.hit(i)) || others.includes(i.id)).map((i) => i.id) } };
     const without = first.without.length ? `, no ${list([...new Set(first.without.map((x) => x.word))])}` : '';
     const sky = { summer: 'warm weather', winter: 'the cold', spring: 'spring', fall: 'fall weather' }[season];
     if (!plan) return { ...base, content: `Your closet can’t cover a ${what} yet. Add ${stillNeeds(ctx.wardrobe) || 'a few more pieces'} and I’ll pack it for you.`, actions: [go] };
     return {
       ...base,
-      content: `${plan.pieces.length} pieces for ${days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'five days'}${place ? ` in ${place}` : ''}${occasions ? `, ${occasions.join(' and ')}` : ''}, picked for ${sky}${without}. Tick them off as you pack.`,
+      content: `${plan.pieces.length} pieces for ${days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'five days'}${place ? ` in ${place}` : ''}${occasions ? `, ${occasions.join(' and ')}` : ''}, picked for ${sky}${without}${onePair ? ', with one pair of shoes' : ''}. Tick them off as you pack.`,
       pieces: plan.pieces.map((i) => i.id),
       actions: [go],
       followUps: ['What should I wear on the plane?'],

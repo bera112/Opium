@@ -1,7 +1,7 @@
 import type { AssistantTurn } from './assistant';
 import type { Item } from '../types';
 import { priceValue } from './money';
-import { meant, placeOf } from './words';
+import { colorsIn, meant, placeOf } from './words';
 
 /** The one kind of thing a line is about, like "jacket", or nothing. */
 const shapeWord = (t: string) => {
@@ -69,6 +69,8 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
     const price = /^(?:under|below|max|less than|up to) \$?(\d+)(?: (?:dollars|bucks))?$/.exec(q)?.[1];
     const least = Math.min(...said.picks.map((p) => lookup(p.itemId)).map((i) => (i && priceValue(i)) || Infinity));
     if (kind && least < Infinity && /^(?:anything |something |a |any )?(?:cheaper|less expensive)(?: ones?| options?)?$|^too (?:expensive|much|pricey)$/.test(q)) return `find me a ${kind} under ${Math.floor(least) - 1}`;
+    const tint = /^(?:anything |something |any |show me )?(?:in )?([a-z]+(?: blue| green| red)?)(?: ones?)?$/.exec(q)?.[1];
+    if (tint && !kind && colorsIn(tint).length) return `find me something ${tint}`;
     if (price && kind) return `find me a ${kind} under ${price}`;
     if (not && kind && /^(?:leather|suede|wool|denim|black|white|brown|navy|grey|gray|red|green|blue|beige|pink)$/.test(not)) return `find me a ${kind}, not ${not}`;
   }
@@ -93,6 +95,24 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
       const bag = own.find((i) => i.shape === 'bag' && !i.away);
       if (ask && /bag|purse/.test(q) && bag) return `${ask.replace(/[?!.]+$/, '')} with my ${bag.name.toLowerCase()}`;
     }
+    // "Add a jacket" with an outfit on screen goes on the outfit, not in the closet.
+    const plus = /^(?:can (?:you|we) |please |maybe )*(?:add|put on|throw on|throw in|include) (?:a |an |my |the |some )?([a-z]+)(?: (?:to (?:it|that|this)|on top|over it))?$/.exec(q)?.[1];
+    const over = plus && /^(?:jacket|coat|layer)$/.test(plus) && !own.some((i) => !i.away && meant(plus, own)!.hit(i)) ? own.find((i) => !i.away && i.category === 'outerwear') : undefined;
+    if (over) return `with the ${over.name.toLowerCase()}`;
+    if (plus && shapeWord(plus)) return own.some((i) => meant(plus, own)!.hit(i)) ? `with the ${plus}` : `do i own ${plus}`;
+    const shine = /^(?:something )?(?:in|with) (gold|silver)$/.exec(q)?.[1];
+    const shiny = shine && own.find((i) => !i.away && i.name.toLowerCase().includes(shine));
+    if (shiny) return `with the ${shiny.name.toLowerCase()}`;
+    // Turning one thing down, without saying what to put in its place.
+    const lessOf = /^(?:a (?:bit|little) )?(?:less|not so much|too much) ([a-z]+)$/.exec(q)?.[1];
+    if (lessOf && !/^(?:formal|dressy|fancy|casual)$/.test(lessOf) && colorsIn(lessOf).length) return `no ${lessOf}`;
+    if (/^(?:a (?:bit|little) )?less$|^(?:tone it down|too much|that'?s too much|not that much)$/.test(q)) return 'more casual';
+    if (/^(?:i'?m |im |i am )?(?:gonna |going to )?(?:wearing|wear) (?:it|this|that)(?: (?:today|now|tonight))?$/.test(q)) return 'wear this';
+    const put = /^with (?:the |my |some )?([a-z]+)(?: instead)?$/.exec(q)?.[1];
+    if (put && shapeWord(put)) return own.some((i) => meant(put, own)!.hit(i)) ? `with the ${put}` : `do i own ${put}`;
+    // "What goes with my skirt", then "in the rain": still about the skirt.
+    const about = mine[mine.length - 1]?.toLowerCase().replace(/[?!.]+$/, '');
+    if (about && /\b(?:goes?|wear|pair|style)\b.*\bmy\b/.test(about) && /^(?:in|for) (?:the )?(?:rain|snow|cold|heat|winter|summer|spring|fall)$/.test(q)) return `${about} ${q}`;
     // Thin heels sink.
     if (/\b(?:on|in|across) (?:the )?(?:grass|gravel|sand|cobblestones?|lawn|garden|a field)\b/.test(q) && worn.some((i) => i.shape === 'heels') && own.some((i) => i.category === 'shoes' && i.shape !== 'heels')) return 'no heels';
     if (/^(?:what|which) (?:bag|purse|handbag)(?: (?:should|do|can|would) i (?:take|bring|carry|use|wear))?$/.test(q)) {
@@ -157,7 +177,7 @@ export function aboutLook(question: string, history: AssistantTurn[], lookup: (i
 /** "Go back to the first one": the earliest outfit since they last asked something new. */
 export function firstShown(question: string, history: AssistantTurn[]): AssistantTurn | undefined {
   const q = question.toLowerCase().replace(/[?!.]+$/, '');
-  if (!/^(?:ok |no |actually |wait |can (?:you|we) |let'?s )*(?:go(?:ing)? back(?: to (?:the )?(?:first|original|one before|previous|last)(?: one| outfit| look)?)?|back to (?:the )?(?:first|original|one before|previous|last)(?: one| outfit| look)?|(?:the )?(?:one before|previous one|original one|first one again)|undo(?: that)?|(?:i )?(?:liked|prefer(?:red)?) (?:the )?(?:first|original|previous|last|one before|old)(?: one)?(?: better| more)?)$/.test(q)) return undefined;
+  if (!/^(?:ok |no |actually |wait |can (?:you|we) |let'?s )*(?:go(?:ing)? back(?: to (?:the )?(?:first|original|one before|previous|last)(?: one| outfit| look)?)?|back to (?:the )?(?:first|original|one before|previous|last)(?: one| outfit| look)?|(?:the )?(?:one before|previous one|original one|first one again)|undo(?: that)?|(?:i )?(?:liked|prefer(?:red)?) (?:the )?(?:first|original|previous|last|one before|old)(?: one)?(?: better| more)?|(?:the )?(?:first|original|previous|last|old) (?:one|outfit|look) (?:was|is|looked) (?:better|nicer|best|good)|(?:it was|that was) better before)$/.test(q)) return undefined;
   const shown = history.filter((t) => t.role === 'assistant' && t.outfits?.length);
   if (shown.length < 2) return undefined;
   return /\b(?:first|original)\b/.test(q) ? shown.slice(-5)[0] : shown[shown.length - 2];
