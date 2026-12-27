@@ -7,6 +7,7 @@ import './stage.css';
 import './scene.css';
 import './teal.css';
 import { settle } from './lib/move';
+import { keepForOffline } from './lib/offline';
 import { openPhotos } from './lib/photobox';
 import { followTextSize, interceptExternalLinks } from './lib/native';
 
@@ -22,6 +23,7 @@ void settle().then(async (leaving) => {
       <App />
     </StrictMode>,
   );
+  keepForOffline();
 });
 
 // The keyboard must never cover the field you're typing in. On touch screens, while a

@@ -29,7 +29,7 @@ export function SavedLooks({ outfits: all, owned, resolve, onTryOn, onWear, onRe
       <div className="empty-state small">
         <OrbStage />
         <h2>No saved looks yet</h2>
-        <p>Tap Save on any outfit you like and it appears here.</p>
+        <p>Tap the heart on any outfit and it hangs here.</p>
         <button className="btn primary" onClick={onGoMix}>
           Make an outfit
         </button>

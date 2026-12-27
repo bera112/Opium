@@ -178,7 +178,9 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .board-screen:has(.fit-piece.on) .board { height: clamp(220px, calc(100dvh - 392px - max(12px, var(--top)) - var(--low)), calc((min(100vw, var(--phone)) - 2 * var(--pad)) * 1.25)); }
 @media (prefers-reduced-motion: reduce) { .board { transition: none; } }
 /* In daylight the seams are the darkest thing around: soften them where words sit on top. */
-:root[data-theme='light'] { --soft: linear-gradient(rgba(255, 255, 255, 0.62) 0 0); }
+:root[data-theme='light'] { --soft: linear-gradient(rgba(255, 255, 255, 0.62) 0 0);
+  --seam: rgba(196, 228, 221, 0.62);
+  --grain: linear-gradient(90deg, var(--seam) 0 2.5px, transparent 0 107px, var(--seam) 0 109.5px, transparent 0 214.5px, var(--seam) 0 217px, transparent 0 322px, var(--seam) 0 324.5px, transparent 0) center top / 430px 100%, url('./assets/grain.webp') center top / 430px 1000px; }
 :root[data-theme='light'] :is(.navbar .tabs, .navbar.small .tabs, .navbar.growing .tabs) { background: var(--soft), var(--grain), var(--bar-glass); }
 :root[data-theme='light'] .ask-composer { background: var(--soft), var(--grain), var(--glass-ctl); }
 :root[data-theme='light'] .grow-menu { background: var(--soft), var(--grain), var(--tile-2); }
@@ -315,3 +317,4 @@ html.kb .app::after { display: none; }
 .filters .closet-colors { gap: 6px 4px; padding: 0; margin: 0 -6px; }
 .filters .closet-colors > button { width: 40px; height: 40px; border: 8px solid transparent; background-clip: padding-box !important; }
 .link { min-height: 40px; }
+.cal-day .n { flex: none; }

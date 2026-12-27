@@ -732,7 +732,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     return { ...base, content: 'Fair. Tell me what’s off, like “no boots” or “more relaxed”, and I’ll do better.', followUps: last?.length ? ['Something else'] : ['What should I wear today?'] };
   if (last?.length && /^(actually |ok |just |please )*(keep|save|pick|choose|go with|i'?ll take|take|wear) (the )?(first|1st|top) ?(one|outfit|look)?[\s!.]*$/.test(q)) {
     const ids = last.map((i) => i.id);
-    return { ...base, content: 'Good choice. The bookmark on the outfit keeps it in Saved.', outfits: [{ title: 'Your pick', itemIds: ids }], actions: [{ type: 'wear', label: 'Wearing it today', itemIds: ids }] };
+    return { ...base, content: 'Good choice. Tap its heart to keep it in Saved.', outfits: [{ title: 'Your pick', itemIds: ids }], actions: [{ type: 'wear', label: 'Wearing it today', itemIds: ids }] };
   }
   if (/\b(what'?s|how'?s|what is|how is) the (weather|temperature)|will it (rain|snow)/.test(q))
     return { ...base, content: 'I can’t see the forecast in here. Tell me how it is, like “50 degrees and rainy”, and I’ll dress you for it.' };
