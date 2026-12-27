@@ -1,3 +1,4 @@
+import { tasteIn, type Taste } from './looks';
 import type { Item, Season } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { shapeIn } from './names';
@@ -25,6 +26,8 @@ export const WORDS: [RegExp, string, (i: Item) => boolean][] = [
   [/\bshorts\b/, 'shorts', (i) => i.shape === 'shorts'],
   [/\bskirts?\b/, 'skirt', (i) => i.shape === 'skirt'],
   [/\bchinos?\b/, 'chinos', (i) => /chino/i.test(i.name)],
+  [/\bleggings?\b/, 'leggings', (i) => /legging/i.test(i.name)],
+  [/\bjoggers?\b|\bsweat ?pants\b/, 'joggers', (i) => /jogger|sweat ?pant|track pant/i.test(i.name)],
   [/\btrousers?\b|\bslacks\b/, 'trousers', (i) => i.shape === 'trousers'],
   [/\bpants\b/, 'pants', (i) => i.shape === 'trousers' || i.shape === 'jeans'],
   [/\bbottoms?\b/, 'bottoms', (i) => i.category === 'bottom'],
@@ -126,6 +129,8 @@ export interface Scene {
   festive?: boolean;
   /** Pieces in the asked color; `word` is how to say it, `all` when it should be head to toe. */
   color?: { word: string; all: boolean; hit: (i: Item) => boolean };
+  /** A look asked for by name: "old money", "dark academia". */
+  taste?: Taste;
 }
 
 const fahrenheit = () => {
@@ -155,6 +160,8 @@ export function sceneIn(question: string): Scene {
     if (f < 68) scene.cool = true;
     if (f <= 34) scene.frozen = true;
   } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1];
+  const taste = tasteIn(q);
+  if (taste) scene.taste = taste;
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
   if (/\bfreezing\b(?! rain)|\bbelow zero\b|\bsub-?zero\b|\bfrostbite|\barctic\b|\b(?:ice|snow)[- ]?(?:skat|board)|\bski(?:ing)?\b|\bsledding\b/.test(q)) scene.frozen = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;

@@ -136,3 +136,15 @@ it('remembers what was ruled out when the weather comes up', async () => {
   expect(ask('what if it rains').outfits!.flatMap((o) => o.itemIds)).not.toContain('s0');
   expect(ask('i wore it').actions?.[0].type).toBe('wear');
 });
+
+it('knows the looks people ask for by name', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'grey hoodie, white tee, black trousers, blue jeans, white sneakers, black loafers, camel coat, cream sweater, black beanie'.split(', ').map((n, k) => pieceFrom(n, `s${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  const first = (q: string) => localAnswer(q, ctx).outfits![0].itemIds;
+  expect(first('old money')).toContain('s5');
+  expect(first('old money')).not.toContain('s0');
+  expect(first('streetwear')).toContain('s4');
+  expect(localAnswer('dark academia', ctx).content).toMatch(/^Dark academia/);
+});

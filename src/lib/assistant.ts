@@ -1,3 +1,4 @@
+import { tasteOf } from './looks';
 import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
@@ -10,7 +11,7 @@ import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, MOURNING, sceneIn, WORDS, type Meant, type Scene } from './words';
-import { DEFAULT_STYLES, offDuty, tooCasual, worn } from './styles';
+import { offDuty, tooCasual, worn, stylesFor } from './styles';
 import { gapsIn } from './gaps';
 import { carry, lastAsked, tidy, writtenOut } from './talk';
 import { NotConfigured, post } from './ai';
@@ -516,6 +517,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     if (!found.length) continue;
     const ranked = found.map((o, n) => {
       let r = o.score + 0.06 * (1 - n / found.length);
+      if (scene.taste) r += 0.5 * tasteOf(scene.taste, o.items);
       if (scene.color) r += (scene.color.all ? 2.5 : 0.9) * share(o, scene.color);
       if (scene.color && !scene.color.all && o.items.some(scene.color.hit)) r += 0.2;
       // A camel coat isn't for a funeral, whatever is under it.
@@ -846,6 +848,8 @@ const PRECIOUS = (i: Item) => (i.category !== 'shoes' && /leather/i.test(i.name)
 const MOODS: [RegExp, string][] = [
   [MESSY, 'It’ll get messy, so nothing you’d miss. '],
   [/\bmatch(?:ing)?\b.*\bwith my (?:girl|boy)friend|\bmatching (?:outfits?|with my (?:wife|husband|partner|mom|dad|sister|brother|friend|kid|son|daughter))|\bcouples? outfits?\b/, 'Share one color between you rather than the same clothes. '],
+  [/\bwhat should my (?:husband|wife|partner|boyfriend|girlfriend|date|son|daughter|mom|dad) wear\b/, 'Dress yourself first, then have them pick up one color of yours in a shirt, a tie or a scarf. '],
+  [/\bbloated\b|\bmy period\b|\bcramps\b/, 'Soft waist, nothing tight. '],
   [/\bconfident\b|\bconfidence\b/, 'Wear what you’d pick if nobody were looking. '],
   [/\bmy ex\b/, 'Wear what makes you stand up straight. '],
   [/\bhurry|\b(i'?m|running|am) late\b|\b\d+ minutes\b|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
@@ -1354,6 +1358,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const all = ctx.wardrobe.filter((i) => !i.away);
   const first = wishIn(question, ctx.wardrobe);
   let pool = first.without.length ? all.filter((i) => !first.without.some((x) => x.hit(i))) : all;
+  if (/\bbloated\b|\b(?:on )?my period\b|\bcramps\b/.test(q)) {
+    const loose = pool.filter((i) => i.shape !== 'jeans' && i.shape !== 'heels' && !/slim|skinny|tight|fitted|bodycon/i.test(i.name));
+    if (canDress(loose)) pool = loose;
+  }
   if (MESSY.test(q)) {
     // Leave the good things hanging, one kind at a time, as long as an outfit is left.
     const plain = pool.filter((i) => !PRECIOUS(i));
@@ -1697,7 +1705,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     // Not in Shop either: picture one, dress around it, and say so.
     const shape = shapeIn(kindOf.word) ?? (Object.keys(SHAPES) as Shape[]).find((x) => kindOf.hit({ id: '', name: kindOf.word, shape: x, category: SHAPES[x].category, color: tintOf(kindOf.word), styles: [], seasons: [], addedAt: 0 }));
     if (shape && !stand) {
-      const dream: Item = { id: 'dream', name: kindOf.word, shape, category: SHAPES[shape].category, color: tintOf(kindOf.word), styles: [...DEFAULT_STYLES[shape]], seasons: [], addedAt: 0 };
+      const dream: Item = { id: 'dream', name: kindOf.word, shape, category: SHAPES[shape].category, color: tintOf(kindOf.word), styles: stylesFor(shape, kindOf.word), seasons: [], addedAt: 0 };
       const around = looksFor([...pool, dream], occasionIn(first.rest) ?? (['dress', 'skirt', 'heels', 'blazer'].includes(shape) ? 'smart' : undefined), seed, first, [dream], [], scene).looks.slice(0, 1).map((o) => o.items.filter((i) => i !== dream));
       if (around[0]?.length)
         return { ...base, content: `You don’t own ${aOr(kindOf.word)} yet. With ${/s$/.test(kindOf.word) && !/dress$/.test(kindOf.word) ? 'them' : 'one'}, I’d wear your ${list(around[0].map((i) => i.name.toLowerCase()))}.`, outfits: around[0].length > 1 ? [{ title: `To go with ${aOr(kindOf.word)}`, itemIds: around[0].map((i) => i.id) }] : [], followUps: ['What should I wear today?'] };
@@ -1722,10 +1730,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     }
   }
 
-  const occasion = occasionIn(first.rest);
+  const occasion = occasionIn(scene.taste ? first.rest.replace(scene.taste.re, '') : first.rest) ?? scene.taste?.style;
   // Somewhere it has never heard of ("I'm going to a quilting bee"): still get them dressed, and say what it assumed.
   const strange = !occasion && !scene.season && /^(?:so |hey |ok )*(?:i'?m |we'?re |i am |we are )?(?:going|off|headed|heading|invited)(?: out)? (?:to|for|on) (?:the|a|an|my|our|some) [a-z' -]{3,40}[.!?]*$/.test(q);
-  const mood = MOODS.find(([re]) => re.test(q))?.[1] ?? (strange ? 'I don’t know how dressed up that is, so this works most places. ' : undefined);
+  const mood = scene.taste?.say ?? MOODS.find(([re]) => re.test(q))?.[1] ?? (strange ? 'I don’t know how dressed up that is, so this works most places. ' : undefined);
   const wearish = occasion || mood || scene.season || scene.rain || scene.wind || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|\bsunny\b|\bnice (?:day|out|outside|weather)\b|tomorrow|style me|fit\b|put together|goe?s? with|pair with|\bsurprise me|\b(you|u) (choose|pick|decide)|(pick|choose|decide) for me|\bwhatever\b|\b(idk|i don.?t know|no idea|not sure)\b|\bdealer.?s choice|^(anything|something|go|start|random)[\s!.]*$/.test(q);
   // A remark about the plan ("it's outside"), not a question: keep the outfits and ask what to change.
   if (!wearish && history[history.length - 1]?.outfits?.length && !/\?|^(what|why|how|who|when|where|is|are|can|do|does|should|could|would)\b/.test(q) && q.trim().split(/\s+/).length > 1)
