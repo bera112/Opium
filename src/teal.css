@@ -203,10 +203,14 @@ html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
 .item-grid.stage.bulk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .item-grid.stage.bulk-grid[data-n='1'] { grid-template-columns: minmax(0, 230px); justify-content: center; }
 .item-grid.stage.bulk-grid[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.item-grid.bulk-grid[data-n='2'] > .shelf::after { margin-top: calc((100% - 2 * var(--pad) - 12px) / 2); }
+.item-grid.bulk-grid[data-n='1'] > .shelf::after { margin-top: 230px; }
+.bulk-grid[data-n='2'] > :is(.rod, .shelf) + .item-card:is(:last-child, :has(+ :is(.rod, .shelf))) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 12px) / 2); }
 .bulk-grid[data-n='1'] > :is(.rod, .shelf) { justify-self: center; width: min(100vw, var(--phone)); }
 .bulk-grid[data-n='1'] .bulk-name { font-size: 1.0625rem; margin-top: 14px; }
 .item-grid.bulk-grid > .item-card { margin-bottom: 18px; transition: opacity 0.3s; }
 .bulk-name { display: block; margin-top: 8px; font-size: 0.8125rem; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; color: var(--ink); }
+.bulk-grid .item-card:has(.stands) .bulk-name { margin-top: 20px; }
 .bulk-grid:has(.on) > .item-card:not(.on) { opacity: 0.4; }
 .bulk-foot { position: sticky; bottom: 0; z-index: 3; margin: auto calc(var(--pad) * -1) 0; padding: 26px var(--pad) calc(14px + var(--low)); }
 .bulk-foot > .btn { width: 100%; height: 52px; font-size: 1.0625rem; }
