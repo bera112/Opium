@@ -1,3 +1,4 @@
+import { worn } from './styles';
 import type { Category, Item, Season, Shape, Style } from '../types';
 import { STYLES } from '../types';
 import { craft } from './craft';
@@ -64,7 +65,7 @@ const WARMTH: Partial<Record<Shape, number>> = {
   shorts: -1, skirt: -0.5, dress: 1, jumpsuit: 1.5,
   boots: 0.5, sandals: -1, scarf: 0.75, beanie: 0.5,
 };
-export const warmth = (items: Item[]) => items.reduce((n, i) => n + (WARMTH[i.shape] ?? 0), 0);
+export const warmth = (items: Item[]) => items.reduce((n, i) => n + (worn(i) ? 0 : (WARMTH[i.shape] ?? 0)), 0);
 /** The least that feels right outside. */
 const WARM_ENOUGH: Partial<Record<Season, number>> = { winter: 5, fall: 3 };
 
@@ -202,7 +203,7 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   const seasonal = items.filter((i) => i.seasons.length && i.seasons.length < 4);
   const shared = seasonal.reduce<Season[] | null>((acc, i) => (acc ? acc.filter((s) => i.seasons.includes(s)) : [...i.seasons]), null);
   const summery = items.some((i) => i.shape === 'shorts' || i.shape === 'sandals');
-  if ((shared && shared.length === 0) || (summery && items.some((i) => i.shape === 'coat' || i.shape === 'beanie' || i.shape === 'scarf' || i.shape === 'boots'))) {
+  if ((shared && shared.length === 0) || (summery && items.some((i) => !worn(i) && (i.shape === 'coat' || i.shape === 'beanie' || i.shape === 'scarf' || i.shape === 'boots')))) {
     penalty += 0.18;
     bad.push('Mixed seasons');
   }
@@ -235,6 +236,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   const lockIds = new Set(lock.map((i) => i.id));
   const fits = (i: Item) =>
     lockIds.has(i.id) ||
+    worn(i) ||
     ((season === 'any' || i.seasons.length === 0 || allYear(i) || i.seasons.includes(season) || (nearSeason && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
       (occasion === 'any' || suitsStyle(i, occasion)));
 
@@ -270,14 +272,19 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   };
   const outers = opt('outerwear', true);
   const shoes = opt('shoes', false);
-  const accs = includeAccessories || lockedBy('accessory') ? opt('accessory', true) : [null];
+  // Someone who wears a hijab or a turban wears one with every outfit.
+  const always = includeAccessories && !lockedBy('accessory') ? all.filter(worn) : [];
+  const accs = always.length ? always : includeAccessories || lockedBy('accessory') ? opt('accessory', true) : [null];
 
+  const chosen = lockedBy('accessory');
+  const beside = chosen && !worn(chosen) ? all.filter(worn) : [];
   const total = bases.length * outers.length * shoes.length * accs.length;
   const rand = mulberry32(seed);
   const results = new Map<string, ScoredOutfit>();
 
   const consider = (b: Item[], o: Item | null, s: Item | null, a: Item | null) => {
-    const items = sortBySlot([...b, o, s, a].filter((x): x is Item => !!x));
+    const with2 = beside.length ? beside[Math.floor(rand() * beside.length)] : null;
+    const items = sortBySlot([...b, o, s, a, with2].filter((x): x is Item => !!x));
     const key = outfitKey(items);
     if (results.has(key)) return;
     const { score, reasons } = scoreOutfit(items, season, occasion);

@@ -98,20 +98,58 @@ const oneRing: Drawing = { span: 170, parts: [{ d: ring(50, 62, 26, 5) }, { d: '
 const bracelet: Drawing = { span: 150, parts: [{ d: 'M50 34 A40 22 0 1 1 49.99 34 Z M50 39 A35 16 0 1 1 49.99 39 Z' }] };
 const bowTie: Drawing = { span: 130, parts: [{ d: 'M46 44 Q24 30 10 34 Q14 50 10 66 Q24 70 46 56 Z', both: true }, { d: 'M44 42 Q50 40 56 42 L56 58 Q50 60 44 58 Z', tone: 0.05 }], folds: ['M44 49 Q32 46 22 48', 'M56 49 Q68 46 78 48'] };
 
+const ROBE = 'M41 8 Q36 9 33.4 11 Q31 40 26 93 Q50 97 74 93 Q69 40 66.6 11 Q64 9 59 8 Q50 13.6 41 8 Z';
+const ROBE_SLEEVE = 'M36 9.4 Q29.4 11 27 19 Q22 36 17 53 Q22 57.4 28.6 57.6 Q32 44 34 34 Z';
+const ROBE_FOLDS = ['M41 24 Q39 60 35 92', 'M50 30 Q51 62 50 94', 'M59 24 Q61 60 65 92', 'M31 20 Q27 38 23 54', 'M69 20 Q73 38 77 54'];
+/** Abayas and kaftans: one line from the shoulder to the floor, with wide sleeves. */
+const robe: Drawing = { tall: 1.2, parts: [{ d: ROBE_SLEEVE, both: true }, { d: ROBE }, { d: 'M41 8 Q50 10.4 59 8 Q50 13.6 41 8 Z', tone: -0.2, flat: true }], folds: ROBE_FOLDS };
+/** Thobes: the same line, narrower at the wrist, with a collar and a short row of buttons. */
+const thobe: Drawing = {
+  tall: 1.2,
+  parts: [{ d: 'M36 9.4 Q29.6 11 27.4 19 Q23 38 18.6 57 Q22 59.6 26.4 59.4 Q31 46 34 34 Z', both: true }, { d: ROBE }, { d: 'M41.6 5.6 Q50 8 58.4 5.6 L59 9.6 Q50 13.6 41 9.6 Z', tone: -0.05, flat: true }],
+  seams: ['M47.8 12 L47.8 36 L52.2 36 L52.2 12'],
+  folds: ROBE_FOLDS,
+  buttons: [[50, 16], [50, 22.6], [50, 29.2]],
+};
+/** Head scarves and shawls: folded once over the hanger. */
+const veil: Drawing = {
+  parts: [{ d: 'M35 13 L65 13 Q67 50 69 90 Q60 92.6 50 91 Q40 92.6 31 90 Q33 50 35 13 Z', tone: -0.09 }, { d: 'M35 12 Q50 8.6 65 12 Q69.4 14 69.6 20 Q70 44 72 68 Q61 71 50 69 Q39 71 28 68 Q30 44 30.4 20 Q30.6 14 35 12 Z' }],
+  seams: ['M28.4 65.4 Q39 68.4 50 66.4 Q61 68.4 71.6 65.4', 'M31.2 87.4 Q40 90 50 88.4 Q60 90 68.8 87.4'],
+  folds: ['M37 16 Q35 40 34 66', 'M46 13 Q44 40 45 66', 'M55 13 Q57 40 55 66', 'M63 16 Q65 40 66 66'],
+};
+const kufi: Drawing = { span: 118, parts: [{ d: 'M19 74 Q17 52 25 44 Q50 35 75 44 Q83 52 81 74 Q50 81 19 74 Z' }, { d: 'M25 44 Q50 35 75 44 Q50 52 25 44 Z', tone: 0.06 }], seams: ['M19.4 67.6 Q50 74.6 80.6 67.6', 'M20 58 Q50 65 80 58'] };
+const turban: Drawing = {
+  span: 112,
+  parts: [{ d: 'M16 68 Q12 40 32 28 Q50 20 68 28 Q88 40 84 68 Q70 80 50 80 Q30 80 16 68 Z' }, { d: 'M16 68 Q30 52 62 27 Q74 30 80 40 Q58 66 28 76 Q20 73 16 68 Z', tone: 0.04 }, { d: 'M84 68 Q74 52 44 24 Q32 27 24 35 Q42 60 72 76 Q80 73 84 68 Z', tone: 0.09 }],
+  seams: ['M18 62 Q36 50 60 31', 'M82 62 Q66 50 40 28', 'M22 70 Q44 60 70 36', 'M78 70 Q58 58 32 32'],
+};
+const poncho: Drawing = { parts: [{ d: 'M42 14 Q30 20 12 70 Q11 75 14 77 Q34 82 50 90 Q66 82 86 77 Q89 75 88 70 Q70 20 58 14 Q50 20 42 14 Z' }, { d: 'M42 14 Q50 17 58 14 Q50 20 42 14 Z', tone: -0.2, flat: true }], seams: ['M13.4 72 Q34 77 50 85 Q66 77 86.6 72'], folds: ['M42 26 Q34 50 26 74', 'M50 26 Q50 56 50 84', 'M58 26 Q66 50 74 74'] };
+/** Waistcoats: a deep V, five buttons and two points at the bottom. */
+const waistcoat: Drawing = {
+  parts: [{ d: 'M37 14 Q50 18 63 14 L62 40 L38 40 Z', tone: -0.3, flat: true }, { d: 'M37 12 Q33.6 13 31.4 15 Q37 30 31 40 Q32 60 31 78 Q38 84 43.4 89 Q47 85 50.6 81 L50.6 46 Q41 32 37 12 Z', both: true }],
+  seams: ['M50 46 L50 80', 'M35 64 L43 65.6', 'M65 64 L57 65.6'],
+  folds: ['M37 44 Q39 60 38 78', 'M63 44 Q61 60 62 78'],
+  buttons: [[51.6, 50], [51.6, 56.6], [51.6, 63.2], [51.6, 69.8], [51.6, 76.4]],
+};
+const studs: Drawing = { span: 190, parts: [{ d: ring(30, 56, 11, 5.4), both: true }, { d: 'M30 48.6 A7.4 7.4 0 1 1 29.99 48.6 Z', both: true, tone: 0.18 }] };
+
 /** First match wins. */
 const KINDS: Partial<Record<Shape, [RegExp, Drawing][]>> = {
   tee: [[/\bcami|\btube|\bhalter|\bbustier/, cami], [/\btank\b|\bsleeveless\b|\bsports? bra|\bsinglet/, tank], [/\blong[- ]sleeve|\bthermal\b/, { ...D.knit, parts: without(D.knit, [5]) }]],
-  shirt: [[/\bpolo/, polo], [/\bshort[- ]sleeve|\bcamp\b|\bhawaiian\b|\bbowling\b|\bcuban\b|\bguayabera/, shortShirt]],
+  shirt: [[/\bkurta|\bkameez/, { ...D.shirt, tall: 1.18 }], [/\bpolo/, polo], [/\bshort[- ]sleeve|\bcamp\b|\bhawaiian\b|\bbowling\b|\bcuban\b|\bguayabera/, shortShirt]],
   blouse: [[/\bcami|\bcorset|\bbustier|\bhalter/, cami]],
   knit: [[/\b(?:turtle|roll|polo|mock)[- ]?neck/, turtleneck], [/\bvest\b/, knitVest], [/\bv[- ]?neck/, { ...D.knit, parts: [...without(D.knit, [3, 4]), ...vneck] }]],
-  jacket: [[/\bvest\b|\bgilet/, vest], [/^(?!.*\b(?:denim|jean|trucker)\b)/, zipped]],
+  scarf: [[/\bhijab|\bkhimar|\bniqab|\bhead ?scarf|\bdupatta|\bg?hutra|\bshemagh|\bkeffiyeh|\bshawl|\bpashmina/, veil]],
+  beanie: [[/\bkufi/, kufi], [/\bturban/, turban]],
+  coat: [[/\bponcho|\bcape\b/, poncho]],
+  jacket: [[/\bwaistcoat|\bsuit vest/, waistcoat], [/\bvest\b|\bgilet/, vest], [/^(?!.*\b(?:denim|jean|trucker)\b)/, zipped]],
   jeans: [[/\bskinny\b|\bslim\b|\bjeggings?\b/, skinny], [/\bwide\b|\bbaggy\b|\bflared?\b|\bbell\b|\bbootcut\b/, wideJeans]],
   trousers: [[/\blegging|\btights\b|\bskinny\b|\bcycling\b/, leggings], [/\bjogger|\bsweat|\btrack\b/, joggers], [/\bcargo/, cargo], [/\bwide\b|\bpalazzo|\bculotte|\bflared?\b|\bbaggy\b/, wide]],
-  skirt: [[/\bpencil\b/, pencil], [/\bpleat|\btennis\b/, pleated], [/\bmaxi\b|\bmidi\b|\blong\b|\bslip\b|\bsatin\b/, longSkirt]],
-  dress: [[/\babaya|\bkaftan|\bcaftan|\bthobe|\bthawb|\bjubba|\bsweater\b|\bknit\b|\blong[- ]sleeve|\bshirt ?dress/, sleeved], [/\bslip\b|\bsatin\b|\bsilk\b|\bbodycon\b/, slip], [/\bmaxi\b|\bmidi\b|\bgown|\blong\b|\bevening\b/, maxi]],
+  skirt: [[/\bpencil\b/, pencil], [/\bpleat|\btennis\b|\bkilt/, pleated], [/\bmaxi\b|\bmidi\b|\blong\b|\bslip\b|\bsatin\b/, longSkirt]],
+  dress: [[/\babaya|\bk?c?aftan|\bjilbab|\bagbada|\bboubou/, robe], [/\bthobe|\bthawb|\bjubba/, thobe], [/\bsweater\b|\bknit\b|\blong[- ]sleeve|\bshirt ?dress/, sleeved], [/\bslip\b|\bsatin\b|\bsilk\b|\bbodycon\b/, slip], [/\bmaxi\b|\bmidi\b|\bgown|\blong\b|\bevening\b/, maxi]],
   boots: [[/\bknee|\btall\b|\bover[- ]the[- ]knee|\briding\b|\bwelling|\brain ?boots?/, tall], [/\bchelsea|\bankle|\bugg/, chelsea]],
   bag: [[/\bbackpack|\brucksack/, backpack], [/\bclutch|\bpouch\b|\bwallet\b/, clutch]],
-  jewelry: [[/ear ?ring|\bhoop|\bstud/, hoops], [/bracelet|bangle|\bcuff|anklet/, bracelet], [/\brings?\b/, oneRing]],
+  jewelry: [[/\bcuff ?links?|\bstuds?\b/, studs], [/ear ?ring|\bhoop|\bstud/, hoops], [/bracelet|bangle|\bcuff|anklet/, bracelet], [/\brings?\b/, oneRing]],
   tie: [[/\bbow/, bowTie]],
   cap: [[/\bfedora|\bbucket\b|\bstraw\b|\bsun ?hat|\bpanama\b|\bcowboy\b|\bwide[- ]brim|^(?!.*\bcap\b).*\bhat\b/, brimmed]],
 };

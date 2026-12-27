@@ -10,7 +10,7 @@ import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, MOURNING, sceneIn, WORDS, type Meant, type Scene } from './words';
-import { DEFAULT_STYLES, offDuty, tooCasual } from './styles';
+import { DEFAULT_STYLES, offDuty, tooCasual, worn } from './styles';
 import { gapsIn } from './gaps';
 import { carry, lastAsked, tidy, writtenOut } from './talk';
 import { NotConfigured, post } from './ai';
@@ -385,8 +385,8 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
       if (c === 'outerwear' || c === 'accessory' || rest.some((i) => i.category === c)) pool = rest;
     }
   };
-  if (wrong) drop((i) => wrong.has(i.shape));
-  if (scene.indoors) drop((i) => i.shape === 'coat' || i.shape === 'jacket' || (i.category === 'accessory' && !['tie', 'watch', 'jewelry'].includes(i.shape)));
+  if (wrong) drop((i) => wrong.has(i.shape) && !worn(i));
+  if (scene.indoors) drop((i) => i.shape === 'coat' || i.shape === 'jacket' || (i.category === 'accessory' && !['tie', 'watch', 'jewelry'].includes(i.shape) && !worn(i)));
   if (scene.rain) {
     drop((i) => i.shape === 'sandals');
     drop((i) => i.shape === 'heels');
@@ -838,7 +838,7 @@ const MOODS: [RegExp, string][] = [
   [/\bphoto ?shoot|\b(?:family|graduation) (?:pictures|photos)\b|\bpicture day\b|\bheadshot/, 'Plain colors photograph best, so nothing busy. '],
   [/\bmosque\b|\bmasjid\b|\bjumm?u?'?ah\b/, 'Covered, loose and comfortable is best, with shoes that come off easily. '],
   [/\bbored (?:of|with) (?:my|all|everything)|\b(?:sick|tired|exhausted) of (?:my|wearing|the same)|\bsame (?:thing|outfit|clothes) (?:every|all)/, 'Here’s a mix you may not have tried. '],
-  [/\bmodest(?:ly)?\b|\bhijab|\bcover(?:s|ed|ing)? (?:up\b|my (?:arms|shoulders|legs|knees|skin))/, 'Covered and easy. '],
+  [/\bmodest(?:ly)?\b|\bhijabi?\b(?=.*\b(?:friendly|outfits?|looks?|style)\b)|\bi(?:'m| am) (?:a )?hijabi\b|\bi wear (?:a |the )?hijab|\bcover(?:s|ed|ing)? (?:up\b|my (?:arms|shoulders|legs|knees|skin))/, 'Covered and easy. '],
   [/\bpregnan|\bmaternity\b|\bpostpartum\b|\bnursing\b/, 'Soft waists and open layers are your friends right now. '],
   [/\bblack tie\b/, 'Black tie means a tuxedo or a long dress; you can rent one. From your closet, this comes closest. '],
   [/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/, 'On your feet that long, shoes come first: something flat and cushioned. '],

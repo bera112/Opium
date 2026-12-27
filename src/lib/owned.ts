@@ -2,7 +2,7 @@ import { SEASONS, SHAPES, type Item, type Season, type Shape } from '../types';
 import { colorIn, notClothes, shapeIn } from './names';
 import { colorName } from './colors';
 import { similarOwned } from './outfits';
-import { stylesFor } from './styles';
+import { stylesFor, worn } from './styles';
 
 /** Reading "I own a white tee, blue jeans and black boots" as pieces for the closet. */
 
@@ -40,9 +40,11 @@ export function namesIn(question: string): string[] | undefined {
     const name = hue + part;
     hue = '';
     // Every part has to be a piece, or this is some other story.
-    if (name.split(' ').length > 7 || !(shapeIn(name) || notClothes(name) || /(?:^| )(?:suit|tux(?:edo)?)$/.test(name))) return undefined;
+    if (name.split(' ').length > 7 || !(shapeIn(name) || notClothes(name) || /(?:^| )(?:suit|tux(?:edo)?|tracksuit|sweatsuit)$/.test(name))) return undefined;
     // A suit is two pieces here.
     if (/(?:^| )(?:suit|tux(?:edo)?)$/.test(name) && !/(?:jump|swim|track|sweat|bathing) ?suit$/.test(name)) names.push(`${name} jacket`, name.replace(/(?:suit|tux(?:edo)?)$/, 'suit trousers'));
+    else if (/(?:^| )(?:track|sweat) ?suit$/.test(name)) names.push(name.replace(/ ?suit$/, ' jacket').replace('sweat jacket', 'sweatshirt'), name.replace(/ ?suit$/, ' pants').replace('sweat pants', 'sweatpants'));
+    else if (/(?:shalwar|salwar) kameez$/.test(name)) names.push(name.replace(/(?:shalwar|salwar) kameez$/, 'kameez'), name.replace(/ kameez$/, ''));
     else names.push(name);
   }
   return names.length && !hue ? names : undefined;
@@ -68,7 +70,7 @@ export function pieceFrom(name: string, id: string, now = Date.now()): Item | un
   const shape = shapeIn(name);
   if (!shape) return undefined;
   const color = colorIn(name) ?? colorIn(USUAL[shape] ?? 'black')!;
-  const seasons: Season[] = COLD.includes(shape) ? ['fall', 'winter'] : WARM.includes(shape) ? ['spring', 'summer'] : [...SEASONS];
+  const seasons: Season[] = worn({ name }) ? [...SEASONS] : COLD.includes(shape) ? ['fall', 'winter'] : WARM.includes(shape) ? ['spring', 'summer'] : [...SEASONS];
   return { id, name: name.charAt(0).toUpperCase() + name.slice(1), shape, category: SHAPES[shape].category, color, styles: stylesFor(shape, name), seasons, addedAt: now };
 }
 

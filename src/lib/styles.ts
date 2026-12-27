@@ -11,6 +11,9 @@ export const DEFAULT_STYLES: Record<Shape, Style[]> = {
   tie: ['smart', 'formal'], sunglasses: ['casual', 'smart', 'street', 'sporty'], watch: ['casual', 'smart', 'formal'], jewelry: ['casual', 'smart', 'formal'], gloves: ['casual', 'smart'],
 };
 
+/** Worn every day, whatever the weather or the occasion: never a winter extra. */
+export const worn = (i: { name: string; category?: string }) => (!i.category || i.category === 'accessory') && /\bhijab|\bkhimar|\bniqab|\bhead ?scar|\bturban/i.test(i.name);
+
 const SPORTY = /\btrack ?(?:pants?|suit|top|jacket)|\bjoggers?\b|\bsweat ?pants?\b|\bleggings?\b|\bgym\b|\brunning\b|\brunners?\b|\btraining\b|\bathletic|\bsports?\b|\byoga\b|\bjersey (?:top|shorts)|\bbasketball\b|\bfootball\b|\bsoccer\b|\btennis\b|\bworkout\b|\bcycling\b|\bbike shorts\b|\bcompression\b/;
 /** By type: the first name that fits decides. */
 const BY_NAME: Partial<Record<Shape, [RegExp, Style[]][]>> = {
@@ -41,6 +44,7 @@ const BY_NAME: Partial<Record<Shape, [RegExp, Style[]][]>> = {
 /** What a piece is worn for, reading its name too: leggings are for moving, a dress shirt isn't. */
 export function stylesFor(shape: Shape, name = ''): Style[] {
   const n = name.toLowerCase();
+  if ((shape === 'scarf' || shape === 'beanie') && worn({ name })) return ['casual', 'smart', 'formal', 'street', 'sporty'];
   if (SPORTY.test(n) && !['dress', 'blazer', 'heels', 'dressShoes', 'coat'].includes(shape)) return ['sporty', 'casual'];
   return BY_NAME[shape]?.find(([re]) => re.test(n))?.[1] ?? DEFAULT_STYLES[shape];
 }

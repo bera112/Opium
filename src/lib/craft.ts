@@ -1,6 +1,7 @@
 import type { Item, Season } from '../types';
 import { colorName, hexToHsl } from './colors';
 import { loudPrint } from './prints';
+import { worn } from './styles';
 
 /**
  * The small rules a stylist follows without thinking: which shoes go with what, denim on denim,
@@ -81,7 +82,7 @@ export function craft(items: Item[], season?: Season | 'any'): { delta: number; 
     // Shoes in the color of something higher up tie it together.
     if (!good && f.color !== 'Black') {
       const twin = items.find((i) => i !== shoes && i !== bottom && facts(i).color === f.color);
-      if (twin) (delta += 0.02), (good = `Shoes echo the ${twin.category === 'accessory' && twin.shape !== 'bag' ? twin.shape : ON_TOP[twin.category]}`);
+      if (twin) (delta += 0.02), (good = `Shoes echo the ${twin.category === 'accessory' && twin.shape !== 'bag' ? (/\bhijab/i.test(twin.name) ? 'hijab' : twin.shape) : ON_TOP[twin.category]}`);
     }
   }
 
@@ -93,7 +94,7 @@ export function craft(items: Item[], season?: Season | 'any'): { delta: number; 
   // One soft layer under a jacket, not a sweater over a sweater's worth.
   if (outer && top && outer.shape === 'blazer' && top.shape === 'hoodie') delta -= 0.03;
   if (extra?.shape === 'belt' && (dress || top?.shape === 'hoodie')) delta -= 0.05;
-  if ((extra?.shape === 'beanie' || extra?.shape === 'cap') && ((bottom && facts(bottom).fine) || outer?.shape === 'blazer' || (dress && facts(dress).fine) || shoes?.shape === 'heels')) delta -= 0.07;
+  if (extra && !worn(extra) && (extra.shape === 'beanie' || extra?.shape === 'cap') && ((bottom && facts(bottom).fine) || outer?.shape === 'blazer' || (dress && facts(dress).fine) || shoes?.shape === 'heels')) delta -= 0.07;
   if (extra?.shape === 'tie') {
     // A tie needs a collar to sit under, and something dressy around it.
     const collar = top?.shape === 'shirt' && !/polo|flannel|hawaiian|short[- ]sleeve|camp/i.test(top.name);
@@ -106,7 +107,7 @@ export function craft(items: Item[], season?: Season | 'any'): { delta: number; 
   if (extra?.shape === 'gloves') delta += season === 'winter' ? (outer ? -0.01 : -0.1) : season === 'fall' ? -0.04 : -0.3;
   if (extra?.shape === 'jewelry') delta += top?.shape === 'hoodie' || (bottom && facts(bottom).sport) ? -0.08 : dress || top?.shape === 'blouse' ? 0.02 : 0;
   // Labels say "all year" far too easily: a hoodie in July and bare feet in January are still wrong.
-  if (season === 'summer') delta -= 0.09 * items.filter((i) => ['knit', 'hoodie', 'cardigan', 'coat', 'beanie', 'scarf'].includes(i.shape)).length;
+  if (season === 'summer') delta -= 0.09 * items.filter((i) => ['knit', 'hoodie', 'cardigan', 'coat', 'beanie', 'scarf'].includes(i.shape) && !worn(i)).length;
   if (season === 'winter') delta -= 0.1 * items.filter((i) => i.shape === 'shorts' || i.shape === 'sandals').length;
   if (season === 'winter' && outer && !facts(outer).warm) delta -= 0.05;
   if (season === 'winter' && dress?.shape === 'jumpsuit' && !outer) delta -= 0.06;

@@ -1,3 +1,4 @@
+import { worn as everyDay } from './styles';
 import type { Category, Item, Season, Style } from '../types';
 import { GOOD, allYear, generateOutfits, scoreOutfit, type ScoredOutfit } from './outfits';
 import { rightFor } from './styles';
@@ -145,12 +146,12 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
     .map((a) => ({
       a,
       days: days
-        .map((day, n) => ({ n, ok: suits(a, day.occasion) && scoreOutfit([...day.items, a], o.season, day.occasion).score >= day.score - 0.01 }))
+        .map((day, n) => ({ n, ok: everyDay(a) || (suits(a, day.occasion) && scoreOutfit([...day.items, a], o.season, day.occasion).score >= day.score - 0.01) }))
         .filter((x) => x.ok)
         .map((x) => x.n),
     }))
     .filter((x) => x.days.length >= Math.ceil(days.length / 2))
-    .sort((x, y) => y.days.length - x.days.length || handy(y.a, o.season) - handy(x.a, o.season));
+    .sort((x, y) => Number(everyDay(y.a)) - Number(everyDay(x.a)) || y.days.length - x.days.length || handy(y.a, o.season) - handy(x.a, o.season));
   const extras: typeof helped = [];
   for (const x of helped) if (extras.length < 2 && !extras.some((e) => kindOfExtra(e.a) === kindOfExtra(x.a)) && (extras.length || pieces.length < max + 1)) extras.push(x);
   for (const x of extras) {

@@ -33,3 +33,16 @@ it('reads a pasted list, and says which parts it does not know', async () => {
   expect(listIn('white tee, zorblax, blue jeans')).toEqual({ names: ['white tee', 'blue jeans'], unknown: ['zorblax'] });
   expect(namesIn('I own:\nwhite tee\nblue jeans')).toEqual(['white tee', 'blue jeans']);
 });
+
+it('puts a hijab with every outfit, in any season and on every trip day', async () => {
+  const { generateOutfits } = await import('./outfits');
+  const { planTrip } = await import('./pack');
+  const own = 'white tee, black abaya, blue jeans, black trousers, white sneakers, black flats, white hijab, camel hijab, black cap, navy coat, cream sweater, blue shirt'.split(', ').map((n, k) => pieceFrom(n, `p${k}`)!);
+  for (const season of ['summer', 'winter'] as const) {
+    const looks = generateOutfits(own, { season, seed: 3, nearSeason: true });
+    expect(looks.length).toBeGreaterThan(0);
+    for (const o of looks) expect(o.items.some((i) => /hijab/.test(i.name)), season).toBe(true);
+  }
+  const trip = planTrip(own, { days: 3, season: 'summer', occasions: ['casual'], capacity: 'carry-on' } as never);
+  for (const d of trip!.days) expect(d.items.some((i) => /hijab/.test(i.name))).toBe(true);
+});
