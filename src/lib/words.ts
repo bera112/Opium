@@ -129,12 +129,13 @@ const fahrenheit = () => {
 };
 
 const SEASON_WORDS: [RegExp, Season][] = [
-  [/\bheat ?wave|\bhot (?:out|outside|day|weather|today)|\b(?:so|really|very|super|its|it's|be|too) hot\b|\bboiling|\bhumid|\bscorching|\bsweltering|\bbeach|\bpool\b|\bsummer|\bjune\b|\bjuly\b|\baugust\b|\btropical/, 'summer'],
+  [/\bheat ?wave|\bhot (?:out|outside|day|weather|today)|\b(?:so|really|very|super|its|it's|be|too) hot\b|\bboiling|\bhumid|\bscorching|\bsweltering|\bbeach|\bpool\b|\bsummer|\b(?:memorial|labou?r|independence) day\b|\bjune\b|\bjuly\b|\baugust\b|\btropical/, 'summer'],
   [/\bsnow|\bblizzard|\bfreezing|\bwinter|\bdecember\b|\bjanuary\b|\bfebruary\b|\bski(?:ing)?\b|\bicy\b|\bchristmas|\bnew year|\bcold (?:out|outside|day|weather|today|but|and|as)|^cold\b/, 'winter'],
   [/\bautumn|\b(?:in|this|for) (?:the )?fall\b|\bfall (?:outfit|look|day|weather|wedding)|\bseptember\b|\boctober\b|\bnovember\b|\bthanksgiving|\bchilly/, 'fall'],
   [/\b(?:in|this|for) (?:the )?spring\b|\bspring (?:outfit|look|day|weather|wedding|break)|\bin (?:march|april|may)\b|\beaster\b/, 'spring'],
 ];
 
+export const MOURNING = /\bfuneral|\bmemorial(?: service)?\b(?! day| weekend)|\b(?:a|the|his|her|their|\w\w+'?s) wake\b(?! up)|\bburial\b|\bshiva\b/;
 export function sceneIn(question: string): Scene {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/gray/g, 'grey');
   const scene: Scene = {};
@@ -148,7 +149,7 @@ export function sceneIn(question: string): Scene {
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
   if (/\bwindy?\b|\bbreezy\b|\bgusty\b/.test(q)) scene.wind = true;
-  if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday/.test(q)) scene.festive = true;
+  if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|\bphilharmonic\b|\bbroadway\b/.test(q)) scene.festive = true;
   if (/\bgym\b|\bworkout|\byoga|\bpilates|\bspin class|\bbasketball|\bdance/.test(q)) scene.gym = true;
   if (/\bzoom\b|\bvideo call|\bat home\b|\bfrom home\b|\bwfh\b|\bloung/.test(q)) scene.indoors = true;
   const c =
@@ -163,7 +164,7 @@ export function sceneIn(question: string): Scene {
   } else if (/\bmore (?:fun|interesting|playful|exciting)\b|\bless (?:boring|plain|basic|bland)\b|\b(?:too|so|kinda|bit) (?:boring|plain|basic|bland)\b(?!.*\bcloset\b)|\badd (?:some |more |a bit of |a little )?colou?r\b|\bcolou?rful|\bbright|\bpop of colou?r|\bmake it pop\b|\bmore colou?r\b/.test(q)) scene.color = { word: 'color', all: false, hit: (i) => !isNeutral(i.color) };
   else if (/\bmonochrom|\btonal\b|\bone colou?r\b/.test(q)) scene.color = { word: 'black', all: true, hit: (i) => FAMILY.black.includes(colorName(i.color)) };
   else if (/\bneutrals?\b/.test(q)) scene.color = { word: 'neutrals', all: true, hit: (i) => isNeutral(i.color) };
-  else if (/\bfuneral|\bmemorial\b|\bwake\b/.test(q)) scene.color = { word: 'dark', all: false, hit: (i) => ['Black', 'Charcoal', 'Navy', 'Indigo'].includes(colorName(i.color)) };
+  else if (MOURNING.test(q)) scene.color = { word: 'dark', all: false, hit: (i) => ['Black', 'Charcoal', 'Navy', 'Indigo'].includes(colorName(i.color)) };
   return scene;
 }
 

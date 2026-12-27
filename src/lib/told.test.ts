@@ -43,3 +43,19 @@ describe('telling Hanger about your clothes', () => {
     expect(pastDay('the jeans', sunday)).toBeUndefined();
   });
 });
+
+describe('occasions with rules of their own', () => {
+  const names = (q: string, n = 0) => localAnswer(q, ctx).outfits?.[n]?.itemIds.map((id) => ctx.lookup(id)!);
+  it('keeps a funeral dark, and knows it from Memorial Day and waking up', () => {
+    for (const q of ['funeral', 'my grandpas wake', 'memorial service for a friend']) expect(names(q)!.some((i) => i.shape === 'coat' && /camel/i.test(i.name)), q).toBe(false);
+    for (const q of ['memorial day bbq', 'what do i wear when i wake up']) expect(localAnswer(q, ctx).content, q).not.toMatch(/Dark and quiet/);
+  });
+  it('leaves the jeans at home for the opera', () => {
+    expect(names('opera')!.some((i) => i.shape === 'jeans')).toBe(false);
+  });
+  it('takes a piece or a color by itself as a question', () => {
+    expect(localAnswer('jeans', ctx).outfits?.length).toBeGreaterThan(0);
+    expect(localAnswer('black skinny jeans', ctx).content).toMatch(/don’t own black jeans/);
+    expect(localAnswer('blue', ctx).outfits?.length).toBeGreaterThan(0);
+  });
+});

@@ -9,7 +9,7 @@ import { saidToOwn } from './owned';
 import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
-import { familyOf, colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
+import { familyOf, colorsIn, meant, MOURNING, sceneIn, WORDS, type Meant, type Scene } from './words';
 import { DEFAULT_STYLES, offDuty, tooCasual } from './styles';
 import { gapsIn } from './gaps';
 import { carry, lastAsked, tidy, writtenOut } from './talk';
@@ -268,10 +268,11 @@ const OCCASIONS: [RegExp, Style][] = [
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
-  [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
+  [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
   [/\beid\b|\biftar\b|\bramadan\b|\bsuhoor\b|\bhanukkah\b|\bpassover\b|\bdiwali\b|\bseder\b|\blunar new year\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
-  [/wedding|formal|interview|gala|funeral|black tie|ceremony|graduation|\bprom\b/, 'formal'],
+  [MOURNING, 'formal'],
+  [/wedding|formal|interview|gala|black tie|ceremony|graduation|\bprom\b/, 'formal'],
   [/\b(?:her|his|their|the) (?:parents|family|mom|mum|dad|folks)\b|\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|\bsexy\b|\bhot girl\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
   [/gym|\brun\b|running|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
   [/street|concert|\bgrunge|\bedgy\b|festival|\bskate ?(?:park|board)/, 'street'],
@@ -344,7 +345,7 @@ const tintOf = (w: string) => PALETTE.find((p) => w.includes(p.name.toLowerCase(
 const LEAD = ['Here’s what I’d wear. ', 'I’d go with this. ', 'This is the one. '];
 
 /** "The camel wool coat, cream knit and indigo jeans, with the chelsea boots. Tonal color story." */
-export function describe(o: ScoredOutfit, brief = false): string {
+export function describe(o: ScoredOutfit, brief = false, skip?: RegExp): string {
   const shoes = o.items.find((i) => i.category === 'shoes');
   const main = o.items.filter((i) => i.category !== 'shoes' && i.category !== 'accessory').map((i) => i.name.toLowerCase());
   const acc = o.items.find((i) => i.category === 'accessory');
@@ -352,7 +353,7 @@ export function describe(o: ScoredOutfit, brief = false): string {
   let text = `The ${list(main)}`;
   if (shoes) text += `, with the ${shoes.name.toLowerCase()}`;
   if (shoes && acc) text += ` and ${acc.name.toLowerCase()}`;
-  const why = o.reasons.filter((r) => !BAD.test(r)).slice(0, 2).map((r, i) => plainly(r, pickOf(o.key) + i));
+  const why = o.reasons.filter((r) => !BAD.test(r) && !skip?.test(r)).slice(0, 2).map((r, i) => plainly(r, pickOf(o.key) + i));
   // The picture right below shows the pieces, so an answer that already said something only adds why.
   if (brief) return why.length ? `${why.map((w, n) => (n ? lower(w) : w)).join(', and ')}.` : '';
   return `${text}.${why.length ? ` ${why.map((w, n) => (n ? lower(w) : w)).join(', and ')}.` : ''}`;
@@ -423,7 +424,7 @@ function setting(scene: Scene, look: ScoredOutfit | undefined, warmer = false): 
   const c = scene.color;
   if (c) {
     const s = share(look, c);
-    if (c.word === 'dark') return s > 0.5 ? 'Dark and quiet, which is right for the day. ' : '';
+    if (c.word === 'dark') return s > 0.5 ? 'Dark and quiet, which is right for the day. ' : 'It’s brighter than the day asks for, so borrow something black or navy if you can. ';
     if (c.word === 'color') return look.items.some(c.hit) ? 'With some color in it. ' : 'You own mostly neutrals, so this is as colorful as it gets. ';
     if (s >= (c.all ? 0.95 : 0.4)) return c.all ? (c.word === 'neutrals' ? 'All neutrals. ' : `Head to toe ${c.word}. `) : '';
     return look.items.some(c.hit) ? `You don’t have enough ${c.word} for ${c.all ? 'head to toe' : 'a whole look'}, so this is the closest. ` : `You don’t own anything ${c.word} that works here. `;
@@ -486,6 +487,9 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     if (scene.snow || scene.rain) {
       const ready = found.filter((o) => o.items.some((i) => i.category === 'outerwear') && (!scene.snow || o.items.some((i) => i.shape === 'boots')));
       if (ready.length) found = ready;
+      // Leather and suede are ruined by a soaking, so they only go out when there's no other jacket.
+      const proof = found.filter((o) => o.items.some((i) => i.category === 'outerwear' && !/leather|suede|shearling/i.test(i.name)));
+      if (scene.rain && proof.length && !lock.some((i) => i.category === 'outerwear')) found = proof;
     }
     if (season === 'summer' && w.warm <= 0) {
       // A shirt can cross seasons; wool in July can't.
@@ -497,6 +501,8 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       let r = o.score + 0.06 * (1 - n / found.length);
       if (scene.color) r += (scene.color.all ? 2.5 : 0.9) * share(o, scene.color);
       if (scene.color && !scene.color.all && o.items.some(scene.color.hit)) r += 0.2;
+      // A camel coat isn't for a funeral, whatever is under it.
+      if (scene.color?.word === 'dark') r -= 0.2 * o.items.filter((i) => !scene.color!.hit(i) && !['shirt', 'blouse', 'jewelry', 'watch'].includes(i.shape)).length;
       if (scene.season === 'summer' && w.warm <= 0) r -= 0.06 * warmth(o.items);
       if (scene.snow) r += 0.05 * warmth(o.items);
       if (step === 'any' && (occasion === 'smart' || occasion === 'formal')) r -= o.items.reduce((n, i) => n + tooCasual(i), 0);
@@ -511,7 +517,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       // Something to move in, even when nothing was made for it.
       if (occasion === 'sporty') r -= 0.2 * o.items.filter((i) => !i.styles.includes('sporty') && !['tee', 'hoodie', 'shorts', 'sneakers'].includes(i.shape)).length;
       // Weddings and the like: a dress is the easy answer, and a colorful one when it’s warm.
-      if (scene.festive && !w.swap) r -= 0.07 * o.items.filter((i) => ['knit', 'hoodie', 'cardigan', 'jeans'].includes(i.shape) || (i.shape === 'bag' && /canvas/i.test(i.name))).length;
+      if (scene.festive && !w.swap) r -= 0.07 * o.items.filter((i) => ['knit', 'hoodie', 'cardigan', 'jeans', 'scarf', 'beanie', 'cap', 'gloves'].includes(i.shape) || (i.shape === 'bag' && /canvas/i.test(i.name))).length;
       if (scene.festive && !w.swap && o.items.some((i) => i.category === 'dress')) r += 0.1 + ((season === 'summer' || season === 'spring') && o.items.some((i) => i.category === 'dress' && !isNeutral(i.color)) ? 0.14 : 0);
       if (w.other) r -= 0.12 * o.items.filter((i) => seen.has(i.id) && i.category !== 'shoes').length;
       return { o, r };
@@ -1235,12 +1241,12 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
   };
 }
 
-const KIND_OF = /^(?:light|dark|bright|pale|wash|washed|skinny|slim|straight|wide|leg|baggy|loose|relaxed|flared?|bootcut|high|low|waist(?:ed)?|rise|cropped|oversized|boxy|fitted|long|short|sleeved?|maxi|midi|mini|linen|cotton|wool|cashmere|leather|suede|denim|silk|satin|velvet|corduroy|knit|knitted|fleece|canvas|cable|striped|plaid|checked|floral|chelsea|ankle|knee|running|winter|summer|cargo|puffer|trench|bomber|dress|polo|graphic|plain|button|down|up|v|neck|crew|zip|chunky|platform|new|old|vintage|and)$/;
+const KIND_OF = /^(?:light|dark|bright|pale|wash|washed|skinny|slim|straight|wide|leg|baggy|loose|relaxed|flared?|bootcut|high|low|waist(?:ed)?|rise|cropped|oversized|boxy|fitted|long|short|sleeved?|maxi|midi|mini|linen|cotton|wool|cashmere|leather|suede|denim|silk|satin|velvet|corduroy|knit|knitted|fleece|canvas|cable|striped|plaid|checked|floral|chelsea|ankle|knee|ballet|running|winter|summer|cargo|puffer|trench|bomber|dress|polo|graphic|plain|button|down|up|v|neck|crew|zip|chunky|platform|new|old|vintage|and)$/;
 const HUE_ONLY = /^(?:light |dark |navy |sky )?(?:black|white|gr[ae]y|navy|blue|green|olive|red|burgundy|pink|purple|yellow|orange|brown|beige|cream|teal)$/;
 
 /** A message that is nothing but a piece or a color. */
 function justNamed(question: string): { name: string; color?: boolean } | undefined {
-  const name = question.toLowerCase().trim().replace(/[?!.,]+$/, '').replace(/^(?:with )?(?:(?:my|a|an|the|some) )?/, '');
+  const name = question.toLowerCase().trim().replace(/[?!.,]+$/, '').replace(/^(?:with )?(?:(?:my|a|an|the|some) )?/, '').replace(/ (?:outfits?|looks?|ideas|outfit ideas)$/, '');
   if (HUE_ONLY.test(name)) return { name, color: true };
   const words = name.split(/[ -]+/);
   const last = words[words.length - 1];
@@ -1637,7 +1643,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // Hours on your feet: no heels, no stiff soles.
   if (/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/.test(q) && !keep.length && pool.some((i) => i.shape === 'sneakers' || i.shape === 'flats')) pool = pool.filter((i) => i.category !== 'shoes' || i.shape === 'sneakers' || i.shape === 'flats');
   // The two days to leave the jeans at home.
-  if (/new year|\bgala\b|first day (?:at|of) (?:a |my |the )?(?:new )?(?:work|job)/.test(q) && !first.dress) first.dress = 1;
+  if (/new year|\bgala\b|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|first day (?:at|of) (?:a |my |the )?(?:new )?(?:work|job)/.test(q) && !first.dress) first.dress = 1;
   // Clothes that may get dirty.
   if (/\bmoving\b|\bpaint(ing)?\b|\bgarden|\bcamping\b|\bchores?\b|\bwarehouse|\bconstruction\b|\bfactory\b|\bcleaning (the )?(house|garage)/.test(q) && !first.dress) first.dress = -1;
   const { looks, relaxed } = looksFor(pool, occasion, seed, first, [], [], scene);
@@ -1649,10 +1655,12 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const my = /\bmy ([a-z' -]+?)(?= (?:to|with|for|at|on|in|and|today|tonight|tomorrow)\b|[?.!]|$)/.exec(first.rest)?.[1];
   const gone = my && !first.keep.length ? meant(my, ctx.wardrobe) : undefined;
   const absent = gone && !ctx.wardrobe.some(gone.hit) ? `You don’t own ${aOr(gone.word)} yet. ` : '';
+  // "Easy to wear all day" is no praise at a wedding, and nothing should do the talking at a funeral.
+  const tone = MOURNING.test(q) ? /casual|statement|touch of|^Complementary|^Crisp|street/ : occasion === 'formal' || relaxed ? /casual|street/ : undefined;
   const opening = `${absent}${note}${mood ?? ''}${setting(scene, looks[0], first.warm > 0)}`;
   return {
     ...base,
-    content: looks[0] ? `${opening || LEAD[pickOf(looks[0].key) % LEAD.length]}${describe(looks[0], true)}`.trim() : opening,
+    content: looks[0] ? `${opening || LEAD[pickOf(looks[0].key) % LEAD.length]}${describe(looks[0], true, tone)}`.trim() : opening,
     outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
     actions: pick.length
       ? [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: pick } : { type: 'wear', label: 'Wearing the first today', itemIds: pick }]
