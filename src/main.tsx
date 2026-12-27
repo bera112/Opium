@@ -6,6 +6,7 @@ import './styles.css';
 import './stage.css';
 import './scene.css';
 import './teal.css';
+import grain from './assets/grain.webp';
 import { settle } from './lib/move';
 import { keepForOffline } from './lib/offline';
 import { openPhotos } from './lib/photobox';
@@ -13,6 +14,12 @@ import { followTextSize, interceptExternalLinks } from './lib/native';
 
 interceptExternalLinks();
 void followTextSize();
+
+// The headline type and the wood behind everything, before any photos, so they're there when the opening ends.
+const wood = new Image();
+wood.fetchPriority = 'high';
+wood.src = grain;
+void document.fonts?.load('700 20px Unbounded').catch(() => {});
 
 // The old web address sends people (and their closet) to the new one before the app starts.
 void settle().then(async (leaving) => {
