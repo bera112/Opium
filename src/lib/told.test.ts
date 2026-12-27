@@ -250,6 +250,6 @@ it('hangs what they own, and not what a story happens to mention', () => {
 });
 
 it('never takes out a piece of another cloth', () => {
-  for (const q of ['delete my leather jacket', 'my canvas sneakers are in the wash', 'i sold my denim coat']) expect(localAnswer(q, ctx).actions ?? [], q).toEqual([]);
+  for (const q of ['delete my leather jacket', 'my canvas sneakers are in the wash', 'i sold my denim coat', 'i wore my leather jacket yesterday']) expect(localAnswer(q, ctx).actions ?? [], q).toEqual([]);
   expect(localAnswer('delete my denim jacket', ctx).actions?.[0].type).toBe('remove');
 });

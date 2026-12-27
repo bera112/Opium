@@ -49,10 +49,14 @@ export function told(question: string, ctx: AssistantContext, history: Assistant
   if (ASKS.test(q) || q.split(' ').length > 16 || !ctx.wardrobe.length) return undefined;
   const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
 
+  // "My leather jacket" is never the denim one.
+  const made = clothsIn(q);
+  const could = (i: Item) => !made.length || !clothsIn(i.name.toLowerCase()).length || clothsIn(i.name.toLowerCase()).some((m) => made.includes(m));
+
   const past = /^(?:so |hey )*i wore (.+)$/.exec(q)?.[1];
   const day = past && pastDay(past);
   if (past && day) {
-    const { items } = named(past, ctx.wardrobe);
+    const items = named(past, ctx.wardrobe).items.filter(could);
     if (!items.length) return undefined;
     const name = new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' });
     return { ...base, content: `Tap below and your diary will say so: ${list(items.map((i) => i.name.toLowerCase()))}, ${name}.`, actions: [{ type: 'wear', label: `Log it for ${name}`, itemIds: items.map((i) => i.id), day }] };
@@ -63,9 +67,6 @@ export function told(question: string, ctx: AssistantContext, history: Assistant
   // Under an outfit, "remove the coat" and "I hate the boots" are about that outfit.
   const dressed = !!history[history.length - 1]?.outfits?.length;
   if (dressed && (kind === 'dislike' || /^(?:please |can you |could you )*(?:remove|delete|take out|get rid of)\b/.test(q))) return undefined;
-  // "My leather jacket" is never the denim one.
-  const made = clothsIn(q);
-  const could = (i: Item) => !made.length || !clothsIn(i.name.toLowerCase()).length || clothsIn(i.name.toLowerCase()).some((m) => made.includes(m));
   const found = named(q, kind === 'back' ? ctx.wardrobe.filter((i) => i.away) : ctx.wardrobe);
   const [items, which] = [found.items.filter(could), found.which.filter(could)];
   if (!items.length && which.length) {
