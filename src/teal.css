@@ -359,3 +359,10 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .no-place { margin: -4px 0 0; font-size: 0.875rem; }
 .form-preview .art-glow > .rod { top: 10px; }
 .form-preview .art-glow:has(> .shelf) { padding: 10px 0 0; }
+
+/* More than a handful of saved looks: two to a row, like a rail you can take in at a glance. */
+.outfit-grid.saved.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; grid-auto-flow: dense; }
+.outfit-grid.saved.two .naming { grid-column: 1 / -1; }
+.outfit-grid.saved.two .look-name { font-size: 0.9375rem; line-height: 1.25; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.name-form { width: 100%; }
+.name-form input { min-width: 0; flex: 1; }

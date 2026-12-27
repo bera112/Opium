@@ -8,7 +8,7 @@ import { shapeIn } from './names';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
-import { DEFAULT_STYLES, tooCasual } from './styles';
+import { DEFAULT_STYLES, offDuty, tooCasual } from './styles';
 import { gapsIn } from './gaps';
 import { carry, lastAsked } from './talk';
 import { NotConfigured, post } from './ai';
@@ -275,7 +275,7 @@ const OCCASIONS: [RegExp, Style][] = [
 const NEXT_BEST: Record<Style, Style[]> = { formal: ['smart'], smart: [], sporty: [], street: ['casual'], casual: [] };
 const DRESSY: Record<Style, number> = { formal: 3, smart: 2, casual: 0, street: 0, sporty: -1 };
 /** How dressed up one piece is. Something you'd also wear casually (jeans) counts for less. */
-const dressy = (i: Item) => Math.max(...i.styles.map((x) => DRESSY[x]), 0) - (i.styles.some((x) => DRESSY[x] <= 0) ? 1 : 0) - (/cargo|ripped|distressed|track ?pants|sweatpants|jogger/i.test(i.name) ? 1 : 0);
+const dressy = (i: Item) => Math.max(...i.styles.map((x) => DRESSY[x]), 0) - (i.styles.some((x) => DRESSY[x] <= 0) ? 1 : 0) - (offDuty(i) ? 1 : 0);
 const dressiness = (o: { items: Item[] }) => o.items.reduce((s, i) => s + dressy(i), 0) / o.items.length;
 
 const weekdayIn = (q: string): string | undefined => {
@@ -349,7 +349,7 @@ export function describe(o: ScoredOutfit, brief = false): string {
 /** What you'd leave at home for a wedding, if you own something else for that spot. */
 const RELAXED = new Set<Shape>(['tee', 'hoodie', 'jeans', 'shorts', 'sneakers', 'cap', 'beanie']);
 function dressedUp(pool: Item[]): Item[] {
-  const relaxed = (i: Item) => RELAXED.has(i.shape) || (i.styles.includes('sporty') && !i.styles.includes('smart'));
+  const relaxed = (i: Item) => RELAXED.has(i.shape) || offDuty(i) || (i.styles.includes('sporty') && !i.styles.includes('smart'));
   const has = new Set(pool.filter((i) => !relaxed(i)).map((i) => i.category));
   return pool.filter((i) => !relaxed(i) || (i.category !== 'accessory' && !has.has(i.category)));
 }

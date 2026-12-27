@@ -37,11 +37,11 @@ export function SavedLooks({ outfits: all, owned, resolve, onTryOn, onWear, onRe
     );
 
   return (
-    <div className="outfit-grid compact saved">
+    <div className={`outfit-grid compact saved${outfits.length > 4 ? ' two' : ''}`}>
       {outfits.map((o) => {
         const its = o.itemIds.map(resolve).filter((i): i is Item => !!i);
         return (
-          <div key={o.id} className="saved-look">
+          <div key={o.id} className={`saved-look${editing === o.id ? ' naming' : ''}`}>
             <OutfitCard
               items={its}
               owned={owned}
@@ -61,7 +61,7 @@ export function SavedLooks({ outfits: all, owned, resolve, onTryOn, onWear, onRe
                   </form>
                 ) : (
                   <button className="look-name" onClick={() => (setEditing(o.id), setDraft(o.name ?? ''))} aria-label={o.name ? `Rename ${o.name}` : 'Name this look'}>
-                    {o.name ?? 'Name this look'}
+                    {o.name ?? (outfits.length > 4 ? 'Name it' : 'Name this look')}
                   </button>
                 )
               }
