@@ -1608,6 +1608,7 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   const care = careFor(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
+  const typed = question;
   if (!photo && history.length) {
     const before = firstShown(question, history);
     if (before) return { ...before, at: Date.now(), source: 'device', content: 'Here it is again.' };
@@ -1644,6 +1645,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       }
     }
   }
+  // "I want a jacket" with nothing on screen to add it to: find one.
+  const wanted = !photo && LOST.test(a.content) ? /^(?:i |we )?(?:really |just )*(?:want|need|would like|am looking for|'m looking for)(?: to (?:buy|get))? (?:an? |some )?(?:new |nice |good )*([a-z' -]+?)[\s.!?]*$/i.exec(typed.replace(/’/g, "'"))?.[1] : undefined;
+  if (wanted && meant(wanted, []) && ctx.shopNudges !== false) a = answerTo(`find me a ${wanted}`, ctx);
   // A short follow-up that means nothing alone: answer it about what's on screen.
   if (!photo && (LOST.test(a.content) || /^Good to know/.test(a.content))) a = aboutThat(question, history, ctx) ?? a;
   // "Something relaxed" with nothing on screen to change: start one.
@@ -1655,7 +1659,8 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const no = a.outfits?.length ? standing(question, history, ctx.wardrobe) : [];
   if (no.length && a.outfits!.some((o) => o.itemIds.some((id) => ctx.wardrobe.some((i) => i.id === id && no.some((x) => x.hit(i)))))) {
     const left = ctx.wardrobe.filter((i) => !no.some((x) => x.hit(i)));
-    const b = canDress(left.filter((i) => !i.away)) ? answerTo(question, { ...ctx, wardrobe: left }, photo, history) : undefined;
+    const mine = { ...ctx, wardrobe: left };
+    const b = canDress(left.filter((i) => !i.away)) ? answerTo(question, mine, photo, history) : undefined;
     if (b?.outfits?.length) a = b;
   }
   // The same words again would look like it didn't hear: say there's nothing more.
@@ -1667,7 +1672,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const kind = which && shapeIn(which) ? meant(which, ctx.wardrobe) : undefined;
   if (kind && !ctx.wardrobe.some(kind.hit) && !/don’t own|don’t have|^You have /.test(a.content)) a = { ...a, content: `You don’t own ${aOr(kind.word)} yet. ${a.content}` };
   // "Cheaper" when they're already looking at the cheapest.
-  if (a.picks?.length === 1 && /^Nothing like that under/.test(a.content) && was?.picks?.some((p) => p.itemId === a.picks![0].itemId)) {
+  if (a.picks?.length === 1 && /cheaper|expensive|pricey/i.test(typed) && /^Nothing like that under/.test(a.content) && was?.picks?.some((p) => p.itemId === a.picks![0].itemId)) {
     const it = ctx.shop.find((i) => i.id === a.picks![0].itemId);
     if (it) a = { ...a, content: `The ${it.name.toLowerCase()} ${many(it.name) ? 'are' : 'is'} already the cheapest in Shop.` };
   }
@@ -1749,7 +1754,11 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
       // "What if it rains" keeps what they already ruled out: no sweater stays no sweater.
       const left = so?.wish.without.length ? ctx.wardrobe.filter((i) => !so.wish.without.some((x) => x.hit(i))) : ctx.wardrobe;
       const tone = so?.wish.dress ? (so.wish.dress < 0 ? ', but not too formal' : ', but dressier') : '';
-      return answerTo(`${whole}${tone}`, canDress(left.filter((i) => !i.away)) ? { ...ctx, wardrobe: left } : ctx, undefined, []);
+      const mine = canDress(left.filter((i) => !i.away)) ? { ...ctx, wardrobe: left } : ctx;
+      const told = answerTo(`${whole}${tone}`, mine, undefined, []);
+      // "What goes with my jeans", then "no jeans": they aren't the point anymore, and jeans from Shop aren't either.
+      const back = left.length < ctx.wardrobe.length && told.outfits?.some((o) => o.itemIds.some((id) => { const i = ctx.lookup(id); return !!i && so!.wish.without.some((x) => x.hit(i)); }));
+      return back ? answerTo(`what should i wear today, ${question}`, mine, undefined, []) : told;
     }
   }
   const q = question.toLowerCase();
