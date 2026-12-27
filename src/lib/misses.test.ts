@@ -1,8 +1,8 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Item } from '../types';
 import { localAnswer, type AssistantContext } from './assistant';
 import { setDisplayCurrency } from './money';
-import { todaysOutfit } from './outfits';
+import { dayKey, todaysOutfit } from './outfits';
 import { STARTER } from './store';
 
 const W = STARTER.wardrobe;
@@ -68,4 +68,30 @@ it('never tells anyone to soak their shoes', () => {
 it('does monochrome in a color you own', () => {
   const blues = W.filter((i) => i.color !== '#000000').map((i, n) => ({ ...i, id: `b${n}`, color: i.category === 'top' || i.category === 'bottom' ? '#8b1e2d' : i.color }));
   expect(localAnswer('monochrome look', { ...ctx, wardrobe: blues, lookup: (id) => blues.find((i) => i.id === id) }).content).toMatch(/red/);
+});
+
+describe('questions about the app and the calendar', () => {
+  const ask = (q: string, extra: Partial<AssistantContext> = {}) => localAnswer(q, { ...ctx, ...extra });
+  it('explains itself instead of dressing you', () => {
+    for (const q of ['how do i add clothes', 'how does this work', 'is my data private', 'what stores do you use']) {
+      const t = ask(q);
+      expect(t.outfits ?? [], q).toHaveLength(0);
+      expect(t.content, q).not.toMatch(/beyond me/);
+    }
+  });
+  it('leaves out every coat for "no jacket"', () => {
+    const t = ask('no jacket');
+    expect(t.outfits!.length).toBeGreaterThan(0);
+    for (const o of t.outfits!) for (const id of o.itemIds) expect(ctx.lookup(id)!.category).not.toBe('outerwear');
+  });
+  it('shows what is planned', () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const ids = ctx.wardrobe.slice(0, 3).map((i) => i.id);
+    expect(ask('what am i wearing tomorrow', { plans: { [dayKey(d)]: ids } }).outfits![0].itemIds).toEqual(ids);
+  });
+  it('logs what you say you wore', () => {
+    const a = ask('i wore my black tee and jeans today').actions![0];
+    expect(a.type === 'wear' && a.itemIds).toHaveLength(2);
+  });
 });
