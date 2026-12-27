@@ -17,7 +17,7 @@ function make(id: string, name: string, shape: Shape, color: string, styles: Sty
 export const STARTER_WARDROBE: Item[] = [
   make('own-white-tee', 'White cotton tee', 'tee', '#f4f4f0', ['casual', 'street', 'sporty'], ALL),
   make('own-black-tee', 'Black tee', 'tee', '#1b1b1b', ['casual', 'street'], ALL),
-  make('own-oxford', 'Sky oxford shirt', 'shirt', '#a9c4e0', ['smart', 'casual'], MILD),
+  make('own-oxford', 'Sky oxford shirt', 'shirt', '#a9c4e0', ['smart', 'casual'], ALL),
   make('own-grey-knit', 'Grey crewneck sweater', 'knit', '#9a9a9a', ['casual', 'smart'], COOL),
   make('own-hoodie', 'Charcoal hoodie', 'hoodie', '#3d3f43', ['casual', 'street', 'sporty'], NOT_SUMMER),
   make('own-jeans', 'Indigo straight jeans', 'jeans', '#2f4060', ['casual', 'street', 'smart'], ALL),
@@ -43,7 +43,7 @@ export const CATALOG: Item[] = [
   shop('forest-knit', 'Forest merino sweater', 'knit', '#2f5d3a', ['casual', 'smart'], COOL, 95, 'Northline'),
   shop('mustard-hoodie', 'Mustard heavyweight hoodie', 'hoodie', '#d4a12a', ['street', 'casual'], NOT_SUMMER, 64, 'Common Thread'),
   shop('cream-cable', 'Cream cable-knit sweater', 'knit', '#efe6d2', ['casual', 'smart'], COOL, 110, 'Maison Ardent'),
-  shop('pink-oxford', 'Pink oxford shirt', 'shirt', '#e8b4c0', ['smart', 'casual'], MILD, 58, 'Northline'),
+  shop('pink-oxford', 'Pink oxford shirt', 'shirt', '#e8b4c0', ['smart', 'casual'], ALL, 58, 'Northline'),
   shop('sage-tee', 'Sage garment-dyed tee', 'tee', '#a7b89a', ['casual', 'street'], MILD, 28, 'Common Thread'),
   shop('cobalt-tee', 'Cobalt boxy tee', 'tee', '#2952a3', ['casual', 'street', 'sporty'], WARM, 26, 'Kiln Studio'),
   shop('linen-shirt', 'Ecru linen shirt', 'shirt', '#efe6d2', ['casual', 'smart'], WARM, 72, 'Field & Fold'),

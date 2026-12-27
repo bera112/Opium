@@ -543,6 +543,14 @@ export function cityIn(question: string): string | undefined {
 /** Today's forecast, for outfits meant for today. Set for each question; whether an outfit used it is `skyUsed`. */
 let sky: Scene | undefined;
 let skyUsed = false;
+/** How often each piece was the pick lately in this conversation: dinner, the office and brunch shouldn't all get the same sweater. */
+let suggested = new Map<string, number>();
+const TIRED: Partial<Record<Item['category'], number>> = { top: 0.1, dress: 0.1, bottom: 0.05, shoes: 0.03, accessory: 0.04, outerwear: 0.04 };
+function picksOf(history: AssistantTurn[]): Map<string, number> {
+  const n = new Map<string, number>();
+  history.filter((t) => t.role === 'assistant' && t.outfits?.length).slice(-4).forEach((t) => t.outfits![0].itemIds.forEach((id) => n.set(id, (n.get(id) ?? 0) + 1)));
+  return n;
+}
 const ELSEWHEN = /\b(?:tomorrow|yesterday|week|weekend|weekday|month|trip|vacation|holiday|pack|packing|travel\w*|next|later this|spring|summer|autumn|fall|winter|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december)\b/;
 function skyOf(w: Weather | undefined): Scene | undefined {
   if (!w) return undefined;
@@ -603,6 +611,8 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     if (!found.length) continue;
     const ranked = found.map((o, n) => {
       let r = o.score + 0.06 * (1 - n / found.length);
+      if (suggested.size && !w.swap) r -= o.items.reduce((n, i) => n + (lock.includes(i) ? 0 : (TIRED[i.category] ?? 0) * Math.min(3, suggested.get(i.id) ?? 0)), 0);
+      if (scene.proper && (occasion === 'smart' || occasion === 'formal')) r -= 0.08 * o.items.filter((i) => !lock.includes(i) && RELAXED.has(i.shape)).length;
       if (purposes.length) r += 0.15 * o.items.filter((i) => purposes.includes(purposeOf(i)!)).length;
       if (scene.taste) r += 0.5 * tasteOf(scene.taste, o.items);
       if (scene.color) r += (scene.color.all ? 2.5 : 0.9) * share(o, scene.color);
@@ -1663,6 +1673,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const weather = day ? ctx.forecast?.[day] : undefined;
   sky = skyOf(weather);
   skyUsed = false;
+  suggested = picksOf(history);
   // "How do I wash my jeans", then "can I dry them": advice goes on as advice, unless clothes came in between.
   const heard = history[history.length - 1];
   const next = photo || !heard || heard.outfits?.length || heard.picks?.length ? undefined : history.filter((t) => t.role === 'user').slice(-3).reverse().map((t) => nextFact(question, t.content)).find(Boolean);
