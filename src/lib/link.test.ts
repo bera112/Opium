@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { colorIn, readLink, shapeIn } from './link';
+import { readLink } from './link';
+import { colorIn, notClothes, shapeIn } from './names';
 import { colorName } from './colors';
 
 it('knows what a piece is from its name', () => {
@@ -23,4 +24,13 @@ it('reads store links', () => {
   expect(readLink('https://www.next.co.uk/style/st123/linen-shirt')).toMatchObject({ store: 'Next', name: 'Linen shirt' });
   expect(readLink('Black tee')).toBeUndefined();
   expect(readLink('https://x.com/%E0%A4%A')).toBeDefined();
+});
+
+it('knows what people call their clothes', () => {
+  for (const [name, shape] of Object.entries({ 'Nike Air Force 1': 'sneakers', 'white Converse': 'sneakers', "Levi's 501": 'jeans', 'Doc Martens': 'boots', 'navy peacoat': 'coat', sundress: 'dress', 'crop top': 'tee', 'sweater vest': 'knit', 'suit jacket': 'blazer', 'Converse hoodie': 'hoodie', abaya: 'dress', hijab: 'scarf', clutch: 'bag' })) expect([name, shapeIn(name)]).toEqual([name, shape]);
+  expect(colorName(colorIn('wine red dress')!)).toBe('Burgundy');
+  expect(colorName(colorIn('light blue jeans')!)).toBe('Light denim');
+  expect(colorName(colorIn('off-white hoodie')!)).toBe('Cream');
+  expect(notClothes('black sunglasses')).toBe('sunglasses');
+  expect(notClothes('black tee')).toBeUndefined();
 });

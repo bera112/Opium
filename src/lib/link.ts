@@ -1,67 +1,6 @@
-import type { Shape } from '../types';
-import { PALETTE } from './colors';
-import { familyOf } from './words';
+import { shapeIn } from './names';
 
-/** Reading what a piece is from its name ("navy wool coat") or from a store's link. */
-
-/** What each kind is called in names. The last word usually says what it is, so the latest match wins. */
-const CALLED: [RegExp, Shape][] = [
-  [/\bt-?shirts?\b|\btees?\b|\btank\b|\bcamisole\b/g, 'tee'],
-  [/(?<!t-)(?<!t)\bshirts?\b|\bpolos?\b|\boxfords?\b(?! shoes)|\bflannel\b|\bbutton[- ]?(?:down|up)\b/g, 'shirt'],
-  [/\bblouses?\b/g, 'blouse'],
-  [/\bsweaters?\b|\bjumpers?\b|\bpullovers?\b|\bcrewnecks?\b|\bturtlenecks?\b|\bknits?\b/g, 'knit'],
-  [/\bcardigans?\b/g, 'cardigan'],
-  [/\bhoodies?\b|\bsweatshirts?\b/g, 'hoodie'],
-  [/\bjackets?\b|\bbombers?\b|\bpuffers?\b|\bparkas?\b|\bovershirts?\b|\bwindbreakers?\b|\bvests?\b/g, 'jacket'],
-  [/\bblazers?\b/g, 'blazer'],
-  [/\bcoats?\b|\btrench\b|\bovercoats?\b/g, 'coat'],
-  [/\bjeans?\b(?! jacket)/g, 'jeans'],
-  [/\btrousers?\b|\bpants?\b|\bchinos?\b|\bslacks\b|\bjoggers?\b|\bleggings?\b|\bsweatpants\b|\bcargos?\b/g, 'trousers'],
-  [/\bshorts\b/g, 'shorts'],
-  [/\bskirts?\b/g, 'skirt'],
-  [/\bdress(?:es)?\b(?! (?:shoes?|shirts?|pants?))|\bgowns?\b/g, 'dress'],
-  [/\bjumpsuits?\b|\brompers?\b|\boveralls?\b/g, 'jumpsuit'],
-  [/\bsneakers?\b|\btrainers?\b|\brunners?\b|\brunning shoes?\b/g, 'sneakers'],
-  [/\bboots?\b/g, 'boots'],
-  [/\bloafers?\b|\bdress shoes?\b|\boxford shoes?\b|\bbrogues?\b|\bderb(?:y|ies)\b/g, 'dressShoes'],
-  [/\bheels?\b|\bpumps?\b|\bstilettos?\b/g, 'heels'],
-  [/\bflats\b|\bballerinas?\b/g, 'flats'],
-  [/\bsandals?\b|\bslides\b|\bflip[- ]flops?\b/g, 'sandals'],
-  [/\bbags?\b|\btotes?\b|\bbackpacks?\b|\bpurses?\b/g, 'bag'],
-  [/\bcaps?\b|\bhats?\b/g, 'cap'],
-  [/\bbeanies?\b/g, 'beanie'],
-  [/\bscar(?:f|ves)\b/g, 'scarf'],
-  [/\bbelts?\b/g, 'belt'],
-];
-
-export function shapeIn(name: string): Shape | undefined {
-  const text = name.toLowerCase();
-  let best: { at: number; shape: Shape } | undefined;
-  for (const [re, shape] of CALLED) for (const m of text.matchAll(re)) if (!best || m.index + m[0].length > best.at) best = { at: m.index + m[0].length, shape };
-  return best?.shape;
-}
-
-const COLORS = PALETTE.map((p) => p.name.toLowerCase()).sort((a, b) => b.length - a.length);
-
-/** The hex of the first color named, if any. */
-export function colorIn(name: string): string | undefined {
-  const text = name.toLowerCase().replace(/\bgray\b/g, 'grey');
-  const hits = [...COLORS, 'blue', 'green', 'purple', 'yellow', 'orange'].flatMap((c) => {
-    const at = text.search(new RegExp(`\\b${c}\\b`));
-    return at < 0 ? [] : [{ at, c }];
-  });
-  // "Light denim" and "sky blue" win over the plain word inside them.
-  const first = hits.sort((a, b) => a.at - b.at || b.c.length - a.c.length)[0];
-  if (!first) return undefined;
-  // A plain "blue" is a different blue on jeans than on a shirt.
-  if (first.c === 'blue') {
-    const kind = shapeIn(text);
-    const usual = kind === 'jeans' || /\bdenim\b/.test(text) ? 'Denim' : kind === 'shirt' || kind === 'blouse' ? 'Sky blue' : kind === 'tee' || kind === 'dress' ? 'Cobalt' : 'Navy';
-    return PALETTE.find((p) => p.name === usual)!.hex;
-  }
-  const palette = COLORS.includes(first.c) ? first.c : first.c === 'green' ? 'forest' : familyOf(first.c)?.[0].toLowerCase();
-  return PALETTE.find((p) => p.name.toLowerCase() === palette)?.hex;
-}
+/** Reading a piece from a store's link. */
 
 export interface FromLink {
   url: string;

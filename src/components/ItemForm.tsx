@@ -3,10 +3,12 @@ import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES, STYLES } from '../types';
 import { DEFAULT_STYLES, stylesFor } from '../lib/styles';
 import { PALETTE, colorName, pieceName } from '../lib/colors';
-import { colorIn, readLink, shapeIn } from '../lib/link';
+import { sits } from '../lib/board';
+import { readLink } from '../lib/link';
+import { colorIn, notClothes, shapeIn } from '../lib/names';
 import { PIECE, processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
-import { ItemArt } from './GarmentArt';
+import { StoredArt } from './Rails';
 import { ConsentDeclined, describeGarment, NotConfigured } from '../lib/ai';
 import { sameKind, similarOwned } from '../lib/outfits';
 import { FilePick } from './FilePick';
@@ -97,7 +99,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
     if (kind && !shapeTouched) setShape(kind);
     if (!touchedStyles) setStyles(stylesFor(kind && !shapeTouched ? kind : shape, text));
     const hue = colorIn(text);
-    if (hue && !colorTouched && !image) setColor(hue);
+    if (!colorTouched && !image && (hue || kind === 'jeans')) setColor(hue ?? colorIn('denim')!);
   }
 
   /** A store's link often spells out the piece, and always the store. */
@@ -163,7 +165,10 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
       )}
       <div className="form-grid">
         <div className="form-preview">
-          <ItemArt item={draft} className="big" />
+          <div className="art-glow">
+            <i className={sits(draft) ? 'shelf' : 'rod'} aria-hidden="true" />
+            <StoredArt item={draft} className="big" />
+          </div>
           <FilePick className="btn ghost small" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
             {busy ? 'Cutting it out…' : image ? 'Change photo' : 'Add a photo'}
           </FilePick>
@@ -202,6 +207,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
             Name
             <input value={name} onChange={(e) => onName(e.target.value)} placeholder={draft.name} />
           </label>
+          {notClothes(name) && !shapeTouched && <p className="muted no-place">Hanger only dresses you in clothes, shoes and bags for now, so there’s no place for {notClothes(name)} yet.</p>}
           <label>
             Type
             <select
@@ -225,7 +231,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
             <summary>
               <i style={{ background: color }} />
               <span>
-                {colorName(color)}, {styles.join(' and ') || 'casual'}
+                {colorName(color)}, {styles.length ? styles.join(', ').replace(/, (\w+)$/, ' and $1') : 'casual'}
               </span>
               <Icon name="chevronDown" size={16} />
             </summary>

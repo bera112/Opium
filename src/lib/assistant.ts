@@ -3,6 +3,7 @@ import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
+import { shapeIn } from './names';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
@@ -1026,13 +1027,13 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
   }
   const one = occasion && /\b(ok|okay|good|fine|alright|work|appropriate|wear|too|right|enough)\b/.test(q) ? meant(q, pool) : undefined;
   const it = one && pool.find(one.hit);
-  if (it && WORDS.some(([re]) => re.test(q)) && /\bmy\b|\bwear\b/.test(q)) {
+  if (it && (shapeIn(q) || WORDS.some(([re]) => re.test(q))) && /\bmy\b|\bwear\b/.test(q)) {
     const yes = suits(it);
     const looks = yes ? looksFor(pool, occasion, seed, NO_WISH, [it], [], scene).looks : looksFor(pool.filter((i) => i.id !== it.id), occasion, seed, NO_WISH, [], [], scene).looks;
     if (looks.length)
       return {
         ...base,
-        content: yes ? `Yes, ${the(it)} works for that. ${describe(looks[0], true)}` : `${the(it).replace(/^t/, 'T')} ${/s$/.test(it.name) ? 'are' : 'is'} a bit too relaxed for that. ${describe(looks[0], true)}`,
+        content: yes ? `Yes, ${the(it)} ${/s$/.test(it.name) ? 'work' : 'works'} for that. ${describe(looks[0], true)}` : `${the(it).replace(/^t/, 'T')} ${/s$/.test(it.name) ? 'are' : 'is'} a bit too relaxed for that. ${describe(looks[0], true)}`,
         outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: ids(o) })),
         actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids(looks[0]) }],
       };

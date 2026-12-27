@@ -1,5 +1,7 @@
 import type { Item, Season } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
+import { shapeIn } from './names';
+import { SHAPES } from '../types';
 
 /** Reading everyday sentences about clothes: which pieces, which colors, what weather. */
 
@@ -47,11 +49,35 @@ export const WORDS: [RegExp, string, (i: Item) => boolean][] = [
   [/\baccessor/, 'accessory', (i) => i.category === 'accessory'],
 ];
 
+const PLAIN = new Set([...PALETTE.flatMap((p) => p.name.toLowerCase().split(' ')), 'blue', 'light', 'dark', 'with', 'from', 'this', 'that', 'what', 'some', 'today', 'tonight', 'look', 'outfit', 'dress', 'nice', 'good', 'best', 'pair', 'long', 'short']);
+const bare = (w: string) => w.replace(/'s$|s$/, '');
+
+/** "My converse", "the leather jacket": a word from a piece's own name says which one, if it isn't just its kind or color. */
+function byItsName(phrase: string, closet: Item[]): Meant | undefined {
+  const kind = WORDS.find(([re]) => re.test(phrase));
+  const pool = kind ? closet.filter(kind[2]) : closet;
+  const telling = phrase.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length > 3 && !PLAIN.has(w) && !WORDS.some(([re]) => re.test(w))).map(bare);
+  const has = (i: Item, w: string) => i.name.toLowerCase().split(/[^a-z0-9']+/).some((x) => bare(x) === w);
+  const used = telling.filter((w) => pool.some((i) => has(i, w)));
+  const hits = used.length ? pool.filter((i) => used.every((w) => has(i, w))) : [];
+  if (!hits.length || hits.length === pool.length) return undefined;
+  const ids = new Set(hits.map((i) => i.id));
+  return { word: hits.length === 1 ? hits[0].name.toLowerCase() : `${used.join(' ')}${kind ? ` ${kind[1]}` : ''}`, hit: (i) => ids.has(i.id) };
+}
+
+/** "Peacoat", "docs", "air force 1s": no everyday word above, but still a kind of clothing. */
+function nicknamed(phrase: string): (typeof WORDS)[number] | undefined {
+  const shape = shapeIn(phrase);
+  return shape && [/./, WORDS.find(([, , hit]) => hit({ shape, category: SHAPES[shape].category, name: '' } as Item))?.[1] ?? SHAPES[shape].label.toLowerCase(), (i) => i.shape === shape];
+}
+
 /** "the black jeans" → the pieces meant. A full name wins, then color plus kind, then either alone. */
 export function meant(phrase: string, closet: Item[]): Meant | undefined {
   const full = [...closet].sort((a, b) => b.name.length - a.name.length).find((i) => phrase.includes(i.name.toLowerCase()));
   if (full) return { word: full.name.toLowerCase(), hit: (i) => i.id === full.id };
-  const kind = WORDS.find(([re]) => re.test(phrase));
+  const own = byItsName(phrase, closet);
+  if (own) return own;
+  const kind = WORDS.find(([re]) => re.test(phrase)) ?? nicknamed(phrase);
   const color = PALETTE.map((p) => p.name.toLowerCase()).sort((a, b) => b.length - a.length).find((c) => new RegExp(`\\b${c}\\b`).test(phrase.replace('gray', 'grey')));
   const inColor = (i: Item) => colorName(i.color).toLowerCase() === color || (!!color && i.name.toLowerCase().includes(color));
   if (kind && color) return { word: `${color} ${kind[1]}`, hit: (i) => kind[2](i) && inColor(i) };

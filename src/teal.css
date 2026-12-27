@@ -353,3 +353,9 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .words[aria-label='Outfits'] { gap: min(16px, 4vw); padding-right: 0; -webkit-mask-image: none; mask-image: none; }
 .words[aria-label='Outfits'] .word { font-size: min(1.1875rem, 4.8vw); }
 .pack-days { margin-top: 6px; }
+
+/* Adding or editing a piece: it hangs in the wardrobe while you describe it. */
+.form-preview .art-glow { padding-top: 10px; margin-bottom: 18px; }
+.no-place { margin: -4px 0 0; font-size: 0.875rem; }
+.form-preview .art-glow > .rod { top: 10px; }
+.form-preview .art-glow:has(> .shelf) { padding: 10px 0 0; }
