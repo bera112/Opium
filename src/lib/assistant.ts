@@ -1634,6 +1634,11 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const which = a.outfits?.length ? /^(?:which|what) ((?:[a-z]+ )?[a-z]+?) (?:goes |go |should i wear |do i wear |looks? (?:good|best) |to wear )?(?:with|for|under|over) /.exec(question.toLowerCase())?.[1] : undefined;
   const kind = which && shapeIn(which) ? meant(which, ctx.wardrobe) : undefined;
   if (kind && !ctx.wardrobe.some(kind.hit) && !/don’t own|don’t have|^You have /.test(a.content)) a = { ...a, content: `You don’t own ${aOr(kind.word)} yet. ${a.content}` };
+  // "Cheaper" when they're already looking at the cheapest.
+  if (a.picks?.length === 1 && /^Nothing like that under/.test(a.content) && was?.picks?.some((p) => p.itemId === a.picks![0].itemId)) {
+    const it = ctx.shop.find((i) => i.id === a.picks![0].itemId);
+    if (it) a = { ...a, content: `The ${it.name.toLowerCase()} ${many(it.name) ? 'are' : 'is'} already the cheapest one in Shop.` };
+  }
   // Small casual tips don't belong at a gala or a funeral.
   if (a.outfits?.length && (/\bblack tie\b|\bgala\b|\binterview\b|\bceremony\b/i.test(lately) || MOURNING.test(lately)))
     a = { ...a, content: a.content.replace(/Leave the top button open and it stays easy/, 'Tuck the shirt in and it looks twice as sharp').replace(/Roll the sleeves twice and leave the top button open|Push the sleeves up a little so it looks less stiff|Turn the jeans up once so the boots show|Tuck the front of the tee in and leave the coat open/, 'Every piece looks at home there') };
