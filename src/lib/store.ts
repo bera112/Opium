@@ -214,6 +214,8 @@ function baseReducer(state: State, action: Action): State {
     }
     case 'wearItems': {
       const day = action.day ?? dayKey();
+      const now = day === dayKey();
+      const at = now ? Date.now() : new Date(`${day}T12:00`).getTime();
       // Logging a whole outfit for a day replaces what was logged for that day,
       // so the Closet, the Planner and the wear counts always agree.
       const before = new Set(action.outfit ? (state.wearLog?.find((e) => e.day === day)?.itemIds ?? []) : []);
@@ -221,11 +223,11 @@ function baseReducer(state: State, action: Action): State {
       return {
         ...state,
         wardrobe: state.wardrobe.map((i) => {
-          if (ids.has(i.id) && !before.has(i.id)) return { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Date.now() };
+          if (ids.has(i.id) && !before.has(i.id)) return { ...i, worn: (i.worn ?? 0) + 1, lastWorn: Math.max(i.lastWorn ?? 0, at) };
           if (!ids.has(i.id) && before.has(i.id)) return { ...i, worn: Math.max(0, (i.worn ?? 1) - 1) };
           return i;
         }),
-        wornToday: action.outfit ? day : state.wornToday,
+        wornToday: action.outfit && day >= (state.wornToday ?? '') ? day : state.wornToday,
         wearLog: logWear(state.wearLog, action.ids, day, action.outfit),
       };
     }

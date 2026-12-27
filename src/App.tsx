@@ -757,6 +757,14 @@ export default function App() {
                   void tap('success');
                 }}
                 onWear={wearToday}
+                onLog={(day, ids) => {
+                  const before = state;
+                  dispatch({ type: 'wearItems', ids, day, outfit: true });
+                  flash(ids.length ? 'Added to your diary' : 'Cleared', () => {
+                    dispatch({ type: 'replace', state: before });
+                    setToast(null);
+                  });
+                }}
                 onOpen={open}
                 onTryOn={tryOn}
               />

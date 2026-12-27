@@ -6,6 +6,7 @@ import { reducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
 import { ItemArt } from './GarmentArt';
 import { More } from './More';
+import { onRails, StoredArt } from './Rails';
 import { OutfitBoard } from './OutfitBoard';
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   resolve: (id: string) => Item | undefined;
   onPlan: (day: string, itemIds: string[] | null) => void;
   onWear: (ids: string[]) => void;
+  /** What was worn on a day that has passed. */
+  onLog: (day: string, ids: string[]) => void;
   onOpen: (item: Item) => void;
   onTryOn: (items: Item[]) => void;
   /** Day to open on (e.g. tomorrow, from the Closet's "Plan tomorrow"). */
@@ -41,7 +44,9 @@ export function Planner(p: Props) {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [selected, setSelected] = useState(p.initialDay ?? today);
-const [choosing, setChoosing] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  /** Pieces ticked while filling in what was worn. */
+  const [wore, setWore] = useState<Item[] | null>(null);
   const [whole, setWhole] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
   const [idea, setIdea] = useState(0);
@@ -84,6 +89,7 @@ const [choosing, setChoosing] = useState(false);
   const choose = (day: string) => {
     setSelected(day);
     setChoosing(false);
+    setWore(null);
     setIdea(0);
   };
   const about = (k: string) => {
@@ -94,9 +100,13 @@ const [choosing, setChoosing] = useState(false);
     const face = on.find((i) => i.category === 'dress') ?? on.find((i) => i.category === 'top') ?? on[0];
     return { face, colors: on.slice(0, 3), planned: !w.length && pl.length > 0, label: `${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}` };
   };
-  const look = wornItems.length ? wornItems : planItems.length && !isPast ? planItems : !isPast ? (suggestion?.items ?? []) : [];
-  const status = wornItems.length ? 'You wore this' : isPast ? '' : planItems.length ? 'Planned' : 'An idea';
+  const look = wornItems.length ? wornItems : planItems.length ? planItems : !isPast ? (suggestion?.items ?? []) : [];
+  const status = wornItems.length ? 'You wore this' : planItems.length ? (isPast ? 'Did you wear this?' : 'Planned') : 'An idea';
   const isIdea = !wornItems.length && !isPast && !planItems.length;
+
+  const start = () => setWore(wornItems);
+  // One bottom, one dress and one pair of shoes at a time; tops and extras can be layered.
+  const tick = (i: Item) => setWore((w) => (!w ? w : w.some((x) => x.id === i.id) ? w.filter((x) => x.id !== i.id) : [...w.filter((x) => x.category !== i.category || !['bottom', 'dress', 'shoes'].includes(i.category)), i]));
 
   return (
     <div className="planner">
@@ -135,12 +145,19 @@ const [choosing, setChoosing] = useState(false);
         </div>
       )}
 
-      {!whole && !choosing && (
+      {!whole && !choosing && !wore && (
         <section className="day-look">
           {look.length > 0 ? (
             <OutfitBoard stage cheer={!isIdea && !isPast} items={look} owned={p.owned} onPiece={p.onOpen} onNext={isIdea ? (step) => setIdea(Math.max(0, idea + step)) : undefined} />
           ) : (
-            <p className="day-none">{isPast ? 'Nothing logged for this day.' : 'Add a few more clothes and ideas appear here.'}</p>
+            <div className="day-none">
+              <p>{isPast ? 'What did you wear?' : 'Add a few more clothes and ideas appear here.'}</p>
+              {isPast && p.wardrobe.length > 0 && (
+                <button className="btn primary" onClick={start}>
+                  Pick the pieces
+                </button>
+              )}
+            </div>
           )}
           {look.length > 0 && (
             <div className="look-foot">
@@ -161,10 +178,16 @@ const [choosing, setChoosing] = useState(false);
                   </button>
                 )
               )}
+              {isPast && !wornItems.length && (
+                <button className="btn primary" onClick={() => p.onLog(selected, look.map((i) => i.id))}>
+                  Yes
+                </button>
+              )}
               <More
                 label="More for this day"
                 items={[
                   { label: 'Style it', icon: 'person', run: () => p.onTryOn(look) },
+                  ...(selected <= today ? [{ label: wornItems.length ? 'Change what I wore' : 'I wore something else', icon: 'edit' as const, run: start }] : []),
                   ...(isIdea && selected === today ? [{ label: 'Wearing this today', icon: 'check' as const, run: () => p.onWear(look.map((i) => i.id)) }] : []),
                   ...(!isPast && p.outfits.length ? [{ label: 'Use a saved look', icon: 'heart' as const, run: () => setChoosing(true) }] : []),
                   ...(!isPast && planItems.length && !wornItems.length ? [{ label: 'Remove the plan', icon: 'trash' as const, run: () => p.onPlan(selected, null) }] : []),
@@ -172,6 +195,41 @@ const [choosing, setChoosing] = useState(false);
               />
             </div>
           )}
+        </section>
+      )}
+
+      {!whole && wore && (
+        <section className="wore">
+          <div className="look-foot">
+            <span>Tap what you wore</span>
+            <button className="inline-link" onClick={() => setWore(null)}>
+              Cancel
+            </button>
+          </div>
+          <div className="item-grid stage pack-rail">
+            {onRails([...p.wardrobe, ...wore.filter((i) => !p.wardrobe.some((w) => w.id === i.id))], 3, (i) => {
+              const on = wore.some((x) => x.id === i.id);
+              return (
+                <button key={i.id} className={`item-card bare ${on ? 'ticked' : ''}`} role="checkbox" aria-checked={on} aria-label={i.name} title={i.name} onClick={() => tick(i)}>
+                  <StoredArt item={i} />
+                  <span className="in-bag" aria-hidden="true">
+                    <Icon name="check" size={15} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            className="btn primary wore-save"
+            disabled={!wore.length && !wornItems.length}
+            onClick={() => {
+              p.onLog(selected, sortBySlot(wore).map((i) => i.id));
+              setWore(null);
+              window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+            }}
+          >
+            {wore.length ? `Save ${wore.length} ${wore.length === 1 ? 'piece' : 'pieces'}` : 'Save'}
+          </button>
         </section>
       )}
 

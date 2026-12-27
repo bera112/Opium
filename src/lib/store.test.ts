@@ -157,3 +157,12 @@ describe('a damaged closet', () => {
     expect(mend(JSON.parse(JSON.stringify(STARTER)))).toEqual(mend(STARTER));
   });
 });
+
+it('fills in a day that has passed without touching today', () => {
+  const before = { ...STARTER, wornToday: '2026-01-09' };
+  const s = reducer(before, { type: 'wearItems', ids: ['own-jeans'], day: '2026-01-05', outfit: true });
+  expect(s.wornToday).toBe('2026-01-09');
+  expect(s.wearLog!.find((e) => e.day === '2026-01-05')!.itemIds).toEqual(['own-jeans']);
+  expect(new Date(s.wardrobe.find((i) => i.id === 'own-jeans')!.lastWorn!).getFullYear()).toBe(2026);
+  expect(new Date(s.wardrobe.find((i) => i.id === 'own-jeans')!.lastWorn!).getMonth()).toBe(0);
+});

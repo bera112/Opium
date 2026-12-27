@@ -324,3 +324,13 @@ html.kb .app::after { display: none; }
 .toast .toast-undo { white-space: nowrap; flex: none; }
 /* A sheet scrolls up and down only. */
 .backdrop { overflow-x: hidden; }
+/* Filling in what was worn: tapped pieces come forward, the rest step back. */
+.day-none .btn { margin-top: 18px; }
+.wore .look-foot { margin: 18px 0 6px; }
+.wore .item-card .art { transition: opacity 0.25s, transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.wore .ticked .art { transform: scale(1.06); }
+.wore:has(.ticked) .item-card:not(.ticked) .art { opacity: 0.5; }
+.wore .in-bag { width: 28px; height: 28px; margin: -14px; top: 62%; }
+.wore .ticked .in-bag { transform: scale(1); }
+.wore-save { position: sticky; bottom: calc(var(--dock) + 14px); z-index: 3; display: flex; width: 100%; justify-content: center; margin-top: 22px; }
+.wore-save:disabled { visibility: hidden; }
