@@ -1,4 +1,5 @@
 import type { Season } from '../types';
+import { dayKey } from './outfits';
 import { IS_ARTIFACT } from './platform';
 
 /**
@@ -51,35 +52,50 @@ export async function findPlace(query: string): Promise<Place[]> {
 
 const CACHE = 'hanger.weather';
 
-/** Today's forecast, cached for the day so the app doesn't refetch on every screen. */
-export async function todaysWeather(place: Place): Promise<Weather> {
+/** The coming week, by day ("2026-12-27"). */
+export type Forecast = Record<string, Weather>;
+
+/** Today and the six days after, cached for the day so the app doesn't refetch on every screen. */
+export async function forecastFor(place: Place): Promise<Forecast> {
   const day = new Date().toDateString();
   const key = `${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE) ?? 'null');
-    if (cached?.day === day && cached?.key === key) return cached.weather as Weather;
+    if (cached?.day === day && cached?.key === key && cached.week) return cached.week as Forecast;
   } catch {
     /* ignore */
   }
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1';
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7';
   const res = await fetch(url);
   if (!res.ok) throw new Error('Weather unavailable');
   const d = (await res.json()).daily;
-  const weather: Weather = {
-    high: Math.round(d.temperature_2m_max[0]),
-    low: Math.round(d.temperature_2m_min[0]),
-    code: d.weather_code[0],
-    rainChance: d.precipitation_probability_max?.[0] ?? 0,
-    label: label(d.weather_code[0]),
-  };
+  const now = new Date();
+  const week: Forecast = {};
+  for (let n = 0; n < d.weather_code.length; n++) {
+    if (d.temperature_2m_max[n] == null || d.temperature_2m_min[n] == null) continue;
+    week[dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n))] = {
+      high: Math.round(d.temperature_2m_max[n]),
+      low: Math.round(d.temperature_2m_min[n]),
+      code: d.weather_code[n],
+      rainChance: d.precipitation_probability_max?.[n] ?? 0,
+      label: label(d.weather_code[n]),
+    };
+  }
   try {
-    localStorage.setItem(CACHE, JSON.stringify({ day, key, weather }));
+    localStorage.setItem(CACHE, JSON.stringify({ day, key, week }));
   } catch {
     /* ignore */
   }
-  return weather;
+  return week;
+}
+
+/** Just today's. */
+export async function todaysWeather(place: Place): Promise<Weather> {
+  const w = (await forecastFor(place))[dayKey()];
+  if (!w) throw new Error('Weather unavailable');
+  return w;
 }
 
 /** What the weather means for clothes. */
@@ -95,6 +111,9 @@ export function dressFor(w: Weather): { season: Season; needsLayer: boolean; wet
 const FEELS: Record<string, string> = { Clear: 'clear', 'Partly cloudy': 'partly cloudy', Cloudy: 'cloudy', Fog: 'foggy', Drizzle: 'drizzly', Rain: 'rainy', Snow: 'snowy', Thunderstorms: 'stormy' };
 /** "41° and rainy". */
 export const inWords = (w: Weather) => `${temp(w.high)}${FEELS[w.label] ? ` and ${FEELS[w.label]}` : ''}`;
+
+/** "45°, rain". */
+export const inShort = (w: Weather) => `${temp(w.high)}, ${w.label.toLowerCase()}`;
 
 /** Celsius or Fahrenheit by the device's region. */
 export function temp(c: number): string {

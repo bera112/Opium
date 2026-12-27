@@ -5,6 +5,7 @@ import { weekOf } from '../lib/assistant';
 import { firstDayOfWeek } from '../lib/week';
 import { OutfitCard } from './OutfitCard';
 import { reducedMotion } from '../lib/motion';
+import { dressFor, inShort, type Forecast } from '../lib/weather';
 import { Icon } from './Icon';
 import { ItemArt } from './GarmentArt';
 import { More } from './More';
@@ -27,6 +28,8 @@ interface Props {
   onTryOn: (items: Item[]) => void;
   /** Day to open on (e.g. tomorrow, from the Closet's "Plan tomorrow"). */
   initialDay?: string;
+  /** The coming week's weather, when a city is set. */
+  forecast?: Forecast;
 }
 
 const MONTH = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
@@ -38,6 +41,11 @@ const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(und
 const parse = (k: string) => {
   const [y, m, d] = k.split('-').map(Number);
   return new Date(y, m - 1, d);
+};
+
+const wearFor = (w: Forecast[string]) => {
+  const { season, needsLayer, wet } = dressFor(w);
+  return { season, needsLayer, wet };
 };
 
 /** One day's look at a time, with the days around it in a strip. The whole month is a tap away. */
@@ -72,9 +80,10 @@ export function Planner(p: Props) {
     for (const [day, list] of Object.entries(p.plans)) if (day !== selected && Math.abs(parse(day).getTime() - parse(selected).getTime()) <= 3 * 864e5) list.forEach((id) => ids.add(id));
     return ids;
   }, [worn, today, p.plans, selected]);
+  const sky = p.forecast?.[selected];
   const suggestion = useMemo(
-    () => (selected >= today ? todaysOutfit(p.wardrobe, idea, undefined, selected, selected === today ? undefined : avoid) : undefined),
-    [p.wardrobe, selected, today, idea, avoid],
+    () => (selected >= today ? todaysOutfit(p.wardrobe, idea, sky && wearFor(sky), selected, selected === today ? undefined : avoid) : undefined),
+    [p.wardrobe, selected, today, idea, avoid, sky],
   );
 
   // Two weeks back, four ahead, or around whichever day was picked in the month.
@@ -105,7 +114,7 @@ export function Planner(p: Props) {
     return { face, colors: on.slice(0, 3), planned: !w.length && pl.length > 0, label: `${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}` };
   };
   const look = wornItems.length ? wornItems : planItems.length ? planItems : !isPast ? (suggestion?.items ?? []) : [];
-  const status = wornItems.length ? 'You wore this' : planItems.length ? (isPast ? 'Did you wear this?' : 'Planned') : 'An idea';
+  const status = wornItems.length ? 'You wore this' : planItems.length ? (isPast ? 'Did you wear this?' : sky ? `Planned for ${inShort(sky)}` : 'Planned') : sky ? inShort(sky) : 'An idea';
   const isIdea = !wornItems.length && !isPast && !planItems.length;
 
   /** The next seven days that have nothing planned, mixed so pieces repeat as little as they can. */

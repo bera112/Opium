@@ -1,4 +1,4 @@
-import { todaysWeather, weatherAvailable, type Weather } from './lib/weather';
+import { forecastFor, weatherAvailable, type Forecast } from './lib/weather';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Orb } from './components/Orb';
 import { Launch } from './components/Launch';
@@ -360,11 +360,11 @@ export default function App() {
     const seen = new Set<string>();
     return [...state.finds, ...(state.picks ?? []), ...state.wishlist, ...CATALOG].filter((i) => !owned.has(i.id) && !seen.has(i.id) && seen.add(i.id));
   }, [state.finds, state.picks, state.wishlist, owned]);
-  const [weather, setWeather] = useState<Weather>();
+  const [forecast, setForecast] = useState<Forecast>();
   useEffect(() => {
     let live = true;
-    setWeather(undefined);
-    if (state.weatherPlace && weatherAvailable) todaysWeather(state.weatherPlace).then((w) => live && setWeather(w), () => undefined);
+    setForecast(undefined);
+    if (state.weatherPlace && weatherAvailable) forecastFor(state.weatherPlace).then((w) => live && setForecast(w), () => undefined);
     return () => {
       live = false;
     };
@@ -381,11 +381,11 @@ export default function App() {
       styleName: state.style?.styleName,
       lookup: find,
       canSearch: caps.finds,
-      weather,
+      forecast,
       maxPrice: state.findsSettings.maxPrice,
       shopNudges: state.shopNudges !== false,
     }),
-    [state.wardrobe, shopPool, state.wishlist, state.outfits, state.signals, state.plans, state.wearLog, state.style, find, caps.finds, weather, state.findsSettings.maxPrice, state.shopNudges],
+    [state.wardrobe, shopPool, state.wishlist, state.outfits, state.signals, state.plans, state.wearLog, state.style, find, caps.finds, forecast, state.findsSettings.maxPrice, state.shopNudges],
   );
   const shopRank = useMemo(() => (tab === 'shop' ? shopPicks(assistantCtx, 80).map((p) => p.item.id) : undefined), [tab, assistantCtx]);
   // Work out what each Shop piece does for this closet while nothing else is going on, one at a time, so Shop opens at once.
@@ -828,6 +828,7 @@ export default function App() {
               <Planner
                 key={plannerDay?.n ?? 0}
                 initialDay={plannerDay?.day}
+                forecast={forecast}
                 wardrobe={available}
                 outfits={state.outfits}
                 wearLog={state.wearLog ?? []}

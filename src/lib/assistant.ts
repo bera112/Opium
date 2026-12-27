@@ -1,4 +1,4 @@
-import { dressFor, inWords, temp, weatherAvailable, type Weather } from './weather';
+import { dressFor, inWords, temp, weatherAvailable, type Forecast, type Weather } from './weather';
 import { tasteOf } from './looks';
 import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
@@ -69,8 +69,8 @@ export interface AssistantContext {
   wearLog: { day: string; itemIds: string[] }[];
   styleName?: string;
   lookup: (id: string) => Item | undefined;
-  /** Today's forecast, when they gave a city in Settings. */
-  weather?: Weather;
+  /** The coming week's weather, when they gave a city in Settings. */
+  forecast?: Forecast;
   /** Store search is possible (server with web search). */
   canSearch: boolean;
   maxPrice?: number;
@@ -159,7 +159,7 @@ function contextFor(ctx: AssistantContext) {
       away: i.away || undefined,
     })),
     wornLately: ctx.wearLog.slice(0, 7).map((e) => ({ day: e.day, ids: e.itemIds })),
-    weatherToday: ctx.weather && { high: ctx.weather.high, low: ctx.weather.low, unit: 'C', sky: ctx.weather.label },
+    weather: ctx.forecast && Object.fromEntries(Object.entries(ctx.forecast).map(([d, w]) => [d, `${w.low} to ${w.high}°C, ${w.label.toLowerCase()}`])),
     planned: Object.fromEntries(next7.filter((d) => ctx.plans[d]?.length).map((d) => [d, ctx.plans[d]])),
     wishlist: ctx.wishlist.map((i) => i.name),
     buyLess: ctx.shopNudges === false || undefined,
@@ -980,8 +980,8 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const has = on.find((i) => i.category === 'outerwear');
     const when = new Date().toLocaleDateString('en-US', { month: 'long' });
     if (has && now !== 'summer') return { ...base, content: `It has one: the ${has.name.toLowerCase()}. In ${when} I’d keep it on.`, followUps: ['Without the coat', 'Something warmer'] };
-    const mild = ctx.weather && !dressFor(ctx.weather).needsLayer;
-    if (mild) return { ...base, content: `Not today: it’s ${inWords(ctx.weather!)}, and no colder than ${temp(ctx.weather!.low)}.`, followUps: ['What should I wear today?'] };
+    const out = /tomorrow/.test(q) ? undefined : ctx.forecast?.[dayKey()];
+    if (out && !dressFor(out).needsLayer) return { ...base, content: `Not today: it’s ${inWords(out)}, and no colder than ${temp(out.low)}.`, followUps: ['What should I wear today?'] };
     if (now === 'summer') return { ...base, content: 'Probably not. Bring a light layer if you’ll be out late or somewhere with strong air conditioning.', followUps: ['What should I wear today?'] };
     const mine = ctx.wardrobe.filter((i) => !i.away && i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes(now)));
     const layer = mine.sort((a, b) => warmth([b]) - warmth([a]))[now === 'winter' ? 0 : mine.length - 1];
@@ -1053,10 +1053,13 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const wear = { type: 'wear' as const, label: 'Wearing it today', itemIds: chosen };
     return { ...base, content: kept ? 'Good choice. It’s already in Saved.' : 'Good choice.', outfits: [{ title: 'Your pick', itemIds: chosen }], actions: kept ? [wear] : /^(?:keep|save)$/.test(verb ?? '') ? [save, wear] : [wear, save] };
   }
-  if (/\b(what'?s|how'?s|what is|how is) the (weather|temperature)|will it (rain|snow)/.test(q))
-    return ctx.weather
-      ? { ...base, content: `${inWords(ctx.weather).replace(/^./, (l) => l.toUpperCase())} today, down to ${temp(ctx.weather.low)}. ${dressFor(ctx.weather).tip}.`, followUps: ['What should I wear today?'] }
+  if (/\b(what'?s|how'?s|what is|how is) the (weather|temperature)|will it (rain|snow)/.test(q)) {
+    const then = weekdayIn(q);
+    const now = ctx.forecast?.[then ?? dayKey()];
+    return now
+      ? { ...base, content: `${inWords(now)} ${then ? (/tomorrow/.test(q) ? 'tomorrow' : `on ${new Date(`${then}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`) : 'today'}, down to ${temp(now.low)}. ${dressFor(now).tip}.`, followUps: ['What should I wear today?'] }
       : { ...base, content: `Tell me how it is, like “50 degrees and rainy”, and I’ll dress you for it.${weatherAvailable ? ' Or add your city in Settings and I’ll check every day.' : ''}` };
+  }
   if (/\btrend(s|y|ing)?\b|\bin style\b|\bin fashion\b/.test(q))
     return { ...base, content: 'I can’t follow trends without the AI connection. What never dates: clothes that fit, two or three colors, and one piece you love.', followUps: ['What should I wear today?'] };
   return undefined;
@@ -1324,13 +1327,19 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 }
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
-  const lately = [...history.filter((t) => t.role === 'user').slice(-2).map((t) => t.content), question].join(' ').toLowerCase();
-  sky = ELSEWHEN.test(lately) ? undefined : skyOf(ctx.weather);
+  // "Warmer" is still about Friday's dinner; "what should I wear today" isn't.
+  const alone = /\b(?:today|tonight|right now)\b/i.test(question) || NEW_ASK.test(question.toLowerCase());
+  const lately = [...(alone ? [] : history.filter((t) => t.role === 'user').slice(-2).map((t) => t.content)), question].join(' ').toLowerCase();
+  // "Dinner on Friday" gets Friday's weather, as far as the forecast goes.
+  const later = weekdayIn(lately);
+  const day = later && !/\bnext\b/.test(lately) ? later : ELSEWHEN.test(lately) ? undefined : dayKey();
+  const weather = day ? ctx.forecast?.[day] : undefined;
+  sky = skyOf(weather);
   skyUsed = false;
   const a = answerTo(question, ctx, photo, history);
-  if (!skyUsed || !ctx.weather || !a.outfits?.length) return a;
+  if (!skyUsed || !weather || !a.outfits?.length) return a;
   // Say it once in a talk, not on every answer.
-  const says = `It’s ${inWords(ctx.weather)} today. `;
+  const says = day === dayKey() ? `It’s ${inWords(weather)} today. ` : `It’ll be ${inWords(weather)} ${/\btomorrow\b/.test(lately) ? 'tomorrow' : `on ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`}. `;
   return a.content.startsWith('It’s ') || history.slice(-8).some((t) => t.content.startsWith(says)) ? a : { ...a, content: says + a.content };
 }
 
