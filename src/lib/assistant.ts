@@ -5,6 +5,7 @@ import { pickOf, plainly } from './say';
 import { colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
+import { saidToOwn } from './owned';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
@@ -33,6 +34,7 @@ export type AssistantAction =
   | { type: 'plan'; label: string; day: string; itemIds: string[] }
   | { type: 'search'; label: string; query: string }
   | { type: 'addToCloset'; label: string }
+  | { type: 'own'; label: string; names: string[] }
   | { type: 'go'; label: string; to: 'closet' | 'outfits' | 'shop' | 'planner' | 'pack' | 'style' | 'finds'; pack?: { days?: number; occasions?: Style[] } };
 
 export interface AssistantTurn {
@@ -1192,13 +1194,44 @@ function aboutPicks(q: string, asked: string, ctx: AssistantContext, history: As
   return undefined;
 }
 
+/** "I own a white tee and blue jeans": offer to hang them. Also used when the AI is on, since only the app can do it. */
+export function hanging(question: string, ctx: AssistantContext, history: AssistantTurn[] = []): AssistantTurn | undefined {
+  // "Add a belt" under an outfit is about the outfit.
+  if (/^\W*(?:please |can you |could you )?(?:add|put|hang)\b/i.test(question) && !/\b(?:closet|wardrobe)\b/i.test(question) && history[history.length - 1]?.outfits?.length) return undefined;
+  const vague = /^\W*(?:i |we )?(?:just |have |also )*(?:got|bought|ordered) (?:some |a few |a pair of |a )?(?:new )?(shoes|clothes|stuff|things|pants|outfits?|accessories)[\s.!]*$/i.exec(question)?.[1]?.toLowerCase();
+  if (vague && !shapeIn(vague)) return { role: 'assistant', content: 'Nice. What did you get? Say it like “white sneakers and a navy coat” and I’ll hang it in your closet.', source: 'device', at: Date.now() };
+  // Asked for a list, or nothing hangs there yet: "a white tee and blue jeans" is enough.
+  const invited = !ctx.wardrobe.length || /(?:[Tt]ell me what you own|You can just tell me|What did you get\?)/.test(history[history.length - 1]?.content ?? '');
+  const said = saidToOwn(question, ctx.wardrobe) ?? (invited ? saidToOwn(`i own ${question}`, ctx.wardrobe) : undefined);
+  if (!said) return undefined;
+  if (said.have.length === 1 && !said.add.length && !said.other.length)
+    return { role: 'assistant', content: `Your ${said.have[0]} ${many(said.have[0]) ? 'are' : 'is'} already in the closet.`, source: 'device', at: Date.now(), followUps: [`What goes with my ${said.have[0]}?`] };
+  if (!(said.add.length || said.other.length)) return undefined;
+  const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
+  const { add, have, other, guessed } = said;
+  const no = other.length ? ` There’s no place for ${list(other)} yet.` : '';
+  if (!add.length) return { ...base, content: no.trim() };
+  const got = have.length ? ` You already have ${have.length > 1 ? 'the others' : `the ${have[0]}`}.` : '';
+  const color = guessed.length ? ` I’ll guess ${guessed.length > 1 ? 'the colors you didn’t say' : `the color of the ${guessed[0]}`}. Tap a piece in Closet to change it.` : ` You can swap in ${add.length > 1 ? 'photos' : 'a photo'} any time.`;
+  return {
+    ...base,
+    content: `${add.length > 1 ? `${(NUMBER[add.length] ?? String(add.length)).replace(/^[a-z]/, (l) => l.toUpperCase())} new pieces${add.length > 3 ? '' : `: ${list(add)}`}.` : `Got it: ${add[0]}.`}${got}${no}${color}`,
+    actions: [{ type: 'own', label: add.length > 1 ? `Hang all ${add.length} in my closet` : 'Hang it in my closet', names: add }],
+  };
+}
+
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   question = tidy(question);
+  const hang = photo ? undefined : hanging(question, ctx, history);
+  if (hang) return hang;
   // Only the recent talk matters, and a long one would be slow to go over.
   history = writtenOut(history.slice(-24), ctx.lookup);
   // "And a hat?" about the outfit just shown: put one in.
-  const extra = history[history.length - 1]?.outfits?.length ? /^(?:and |maybe |plus |add )+(?:with )?(?:a |an |some )([a-z' -]+?)[\s?.!]*$/.exec(question.toLowerCase())?.[1] : undefined;
-  if (extra && meant(extra, ctx.wardrobe)) question = `with my ${extra}`;
+  const extra = history[history.length - 1]?.outfits?.length ? /^(?:and |maybe |plus |add |with )+(?:a |an |some )([a-z' -]+?)[\s?.!]*$/.exec(question.toLowerCase())?.[1] : undefined;
+  const mine = extra ? meant(extra, ctx.wardrobe) : undefined;
+  if (mine && ctx.wardrobe.some(mine.hit)) question = `with my ${extra}`;
+  // Nothing like it in the closet: show one to buy.
+  else if (extra && shapeIn(extra) && ctx.shopNudges !== false) question = `which ${extra} should i buy`;
   if (!photo && history.length) {
     const { asked, had } = lastAsked(history, ctx.lookup);
     const plain = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').trim();
@@ -1437,7 +1470,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (!canDress(pool)) {
     return {
       ...base,
-      content: ctx.wardrobe.length ? `Add ${stillNeeds(pool) || 'a few more pieces'}, and I’ll put outfits together.` : 'Your closet is empty. Add a few pieces, or load the sample closet, and I’ll put outfits together.',
+      content: ctx.wardrobe.length ? `Add ${stillNeeds(pool) || 'a few more pieces'}, and I’ll put outfits together. You can just tell me, like “I own black jeans and white sneakers”.` : 'Your closet is empty. Tell me what you own, like “a white tee, blue jeans and black boots”, or add photos, and I’ll put outfits together.',
       actions: [{ type: 'go', label: 'Add clothes', to: 'closet' }],
     };
   }

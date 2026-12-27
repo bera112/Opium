@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item } from '../types';
-import { askAssistant, localAnswer, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
+import { askAssistant, hanging, localAnswer, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
 import { NotConfigured } from '../lib/ai';
 import { scoreOutfit, sortBySlot, stillNeeds } from '../lib/outfits';
 import { processPhoto } from '../lib/image';
@@ -179,7 +179,9 @@ export function Ask(p: Props) {
     const started = Date.now();
     let answer: AssistantTurn;
     try {
-      if (p.ai) {
+      const hang = shot ? undefined : hanging(question, ctx, turns);
+      if (hang) answer = hang;
+      else if (p.ai) {
         stop.current = new AbortController();
         answer = await askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);
       } else answer = localAnswer(question, ctx, shot?.full, turns);
@@ -228,6 +230,8 @@ export function Ask(p: Props) {
     try {
       const results = await p.onAction(a, lastPhoto.current);
       if (results?.length) p.setTurns(turns.map((t, n) => (n === turnIndex ? { ...t, results } : t)));
+      // Hung once is enough.
+      if (a.type === 'own') p.setTurns([...turns.map((t, n) => (n === turnIndex ? { ...t, actions: t.actions?.filter((x) => x !== a) } : t)), { role: 'assistant', content: a.names.length > 1 ? 'They’re in your closet.' : 'It’s in your closet.', source: 'device', at: Date.now(), followUps: ['What should I wear today?', `What goes with my ${a.names[0]}?`] }]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -313,7 +317,7 @@ export function Ask(p: Props) {
             <div className="first-piece">
               <FirstPieces
                 title={ctx.wardrobe.length ? 'Almost there' : 'Let’s meet your clothes'}
-                text={ctx.wardrobe.length ? `Add ${stillNeeds(ctx.wardrobe) || 'a few more pieces'}, and today’s outfit shows up here.` : 'Photograph a top, a bottom and shoes. Your first outfit shows up here.'}
+                text={ctx.wardrobe.length ? `Add ${stillNeeds(ctx.wardrobe) || 'a few more pieces'}, and today’s outfit shows up here.` : 'Take photos, or just tell me below: “white tee, blue jeans, black boots”.'}
                 onPhotos={p.onPhotos}
                 onManual={p.onManual}
               />

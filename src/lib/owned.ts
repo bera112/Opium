@@ -1,0 +1,82 @@
+import { SEASONS, SHAPES, type Item, type Season, type Shape } from '../types';
+import { colorIn, notClothes, shapeIn } from './names';
+import { colorName } from './colors';
+import { similarOwned } from './outfits';
+import { stylesFor } from './styles';
+
+/** Reading "I own a white tee, blue jeans and black boots" as pieces for the closet. */
+
+const TELLS = /^(?:(?:hi|hey|so|ok|okay|well|oh|and|also|yes|yeah)[ ,]+)*(?:(?:i|we)(?:'ve| have| also| just| recently| already| only)* (?:own|have|got|bought|ordered|picked up|thrifted)(?: got)?|i've got|my (?:closet|wardrobe) (?:has|is)|in my closet(?: i have)?[ ,]*|(?:please |can you |could you )?(?:add|put|hang))\b:? */;
+/** The rest of these sentences is a plan or a question, not a list. */
+const ASKS = /\?|\b(?:to|what|which|how|should|would|does|do i|can i|could i|wear|goes?|match|outfits?|looks?|want|need|today|tonight|tomorrow|weekend|on (?:it|my|the)|no|not|don't|never|nothing|only one|wedding|party|date|work|interview|stain|hole|too (?:big|small|tight)|wishlist)\b/;
+const HUES = /^(?:(?:light|dark|off|navy|sky)[- ])?[a-z]+$/;
+/** A guess for a piece whose color wasn't said. */
+const USUAL: Partial<Record<Shape, string>> = { jeans: 'denim', jewelry: 'gold', sneakers: 'white', boots: 'brown', belt: 'brown', watch: 'brown', knit: 'grey', hoodie: 'grey', shirt: 'white' };
+const COLD: Shape[] = ['coat', 'scarf', 'gloves', 'beanie'];
+const WARM: Shape[] = ['shorts', 'sandals'];
+
+/** "2 pairs of blue jeans" is "blue jeans"; two of the same dress no better than one. */
+const bare = (part: string) =>
+  part
+    .replace(/^(?:(?:and|also|plus|a|an|the|my|some|one|two|three|four|five|six|several|many|few|couple|lots?|bunch|of|\d+|new|pairs?|this|these|really|nice)\b\.? ?)+/, '')
+    .replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '')
+    .trim();
+
+/** The names said, or nothing when the sentence isn't a plain list of clothes. */
+export function namesIn(question: string): string[] | undefined {
+  const q = question.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[.! ]+$/, '');
+  const start = TELLS.exec(q);
+  if (!start) return undefined;
+  const rest = q.slice(start[0].length).replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '');
+  if (!rest || ASKS.test(rest)) return undefined;
+  const names: string[] = [];
+  let hue = '';
+  for (const part of rest.split(/ *(?:,|;|\+|&|\band\b) */).map(bare).filter(Boolean)) {
+    // "A black and white shirt": the first half is only a color.
+    if (!shapeIn(part) && HUES.test(part) && colorIn(part)) {
+      hue += `${part} and `;
+      continue;
+    }
+    const name = hue + part;
+    hue = '';
+    // Every part has to be a piece, or this is some other story.
+    if (name.split(' ').length > 7 || !(shapeIn(name) || notClothes(name))) return undefined;
+    names.push(name);
+  }
+  return names.length && !hue ? names : undefined;
+}
+
+export function pieceFrom(name: string, id: string, now = Date.now()): Item | undefined {
+  const shape = shapeIn(name);
+  if (!shape) return undefined;
+  const color = colorIn(name) ?? colorIn(USUAL[shape] ?? 'black')!;
+  const seasons: Season[] = COLD.includes(shape) ? ['fall', 'winter'] : WARM.includes(shape) ? ['spring', 'summer'] : [...SEASONS];
+  return { id, name: name.charAt(0).toUpperCase() + name.slice(1), shape, category: SHAPES[shape].category, color, styles: stylesFor(shape, name), seasons, addedAt: now };
+}
+
+/** Is it in there already? "Blue jeans" are any blue jeans, and "boots" are any boots. */
+function hangs(name: string, piece: Item, wardrobe: Item[]): boolean {
+  if (piece.shape === 'jeans' && /\bblue\b/.test(name)) return wardrobe.some((i) => i.shape === 'jeans' && /denim|indigo|navy|blue/i.test(colorName(i.color)));
+  if (colorIn(name)) return similarOwned(piece, wardrobe).length > 0;
+  const word = name.split(' ').pop()!.replace(/s$/, '');
+  return wardrobe.some((i) => i.name.toLowerCase().includes(word));
+}
+
+/** What was said, sorted into pieces to add, pieces already hanging, and things with no place. */
+export function saidToOwn(question: string, wardrobe: Item[]): { add: string[]; have: string[]; other: string[]; guessed: string[] } | undefined {
+  const names = namesIn(question);
+  if (!names) return undefined;
+  // "I just bought" is a new piece even when there's one like it.
+  const fresh = /\b(?:bought|ordered|new|another|thrifted|picked up)\b/i.test(question);
+  const out = { add: [] as string[], have: [] as string[], other: [] as string[], guessed: [] as string[] };
+  for (const name of names) {
+    const piece = pieceFrom(name, 'said');
+    if (!piece) out.other.push(name);
+    else if (!fresh && hangs(name, piece, wardrobe)) out.have.push(name);
+    else if (!out.add.includes(name)) {
+      out.add.push(name);
+      if (!colorIn(name) && piece.shape !== 'jeans') out.guessed.push(name);
+    }
+  }
+  return out;
+}

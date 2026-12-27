@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { namesIn, pieceFrom, saidToOwn } from './owned';
+import { STARTER } from './store';
+
+describe('telling Hanger what you own', () => {
+  it('reads a list of clothes', () => {
+    expect(namesIn('I own a white tee, blue jeans and black boots')).toEqual(['white tee', 'blue jeans', 'black boots']);
+    expect(namesIn('i just bought a navy blazer')).toEqual(['navy blazer']);
+    expect(namesIn('Add a red scarf to my closet')).toEqual(['red scarf']);
+    expect(namesIn('i have a black and white shirt and two pairs of grey sweatpants')).toEqual(['black and white shirt', 'grey sweatpants']);
+    expect(namesIn('I’ve got a green dress + gold heels')).toEqual(['green dress', 'gold heels']);
+  });
+  it('leaves plans, questions and stories alone', () => {
+    for (const q of ['i have a date tonight', 'i have a wedding on saturday', 'i have nothing to wear', 'i have black boots, what goes with them', 'do i have a white tee', 'i have a hole in my jeans', 'i have to buy a coat', 'i got a stain on my shirt', 'what do i have', 'i have big feet', 'add a pop of color', 'i have a red dress and need shoes', 'i got a job'])
+      expect(namesIn(q), q).toBeUndefined();
+  });
+  it('makes a piece with the right kind and color', () => {
+    expect(pieceFrom('blue jeans', 'a')).toMatchObject({ shape: 'jeans', name: 'Blue jeans', category: 'bottom' });
+    expect(pieceFrom('gold hoops', 'a')?.shape).toBe('jewelry');
+  });
+  it('does not add twice what already hangs there, unless it is new', () => {
+    expect(saidToOwn('i own a white tee and a red scarf', STARTER.wardrobe)).toMatchObject({ add: ['red scarf'], have: ['white tee'] });
+    expect(saidToOwn('i just bought a white tee', STARTER.wardrobe)?.add).toEqual(['white tee']);
+  });
+});

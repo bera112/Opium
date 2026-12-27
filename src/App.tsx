@@ -12,6 +12,7 @@ import type { Category, Item, Style } from './types';
 import { CATALOG } from './lib/data';
 import { matchBrowserBar } from './lib/wall';
 import { waiting } from './lib/move';
+import { pieceFrom } from './lib/owned';
 import { EMPTY, STARTER, uid, useStore } from './lib/store';
 import { Modal } from './components/Modal';
 import { ItemForm } from './components/ItemForm';
@@ -401,6 +402,11 @@ export default function App() {
       case 'addToCloset':
         if (photo) return setModal({ kind: 'bulk', files: [new File([dataUrlToBlob(photo)], 'photo.jpg', { type: 'image/jpeg' })] });
         return setModal({ kind: 'add' });
+      case 'own': {
+        const pieces = a.names.map((n) => pieceFrom(n, uid('own'))).filter((i): i is Item => !!i);
+        dispatch({ type: 'addItems', items: pieces });
+        return;
+      }
       case 'search': {
         const found = await searchStores({ query: a.query, wardrobe: state.wardrobe, settings: state.findsSettings });
         if (!found.length) flash('No store results for that right now.');
