@@ -1,3 +1,4 @@
+import { codeAsked } from './glossary';
 import type { AssistantTurn } from './assistant';
 import type { Item } from '../types';
 import { priceValue } from './money';
@@ -58,6 +59,9 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
   if (/^(?:what about )?(?:my )?hair$/.test(q)) return 'what should i do with my hair';
   if (/^(?:what about )?(?:my )?make-?up$/.test(q)) return 'what makeup should i wear';
 
+  // A dress code just explained, then "dress me for that".
+  const code = !said.outfits?.length && !said.picks?.length ? codeAsked(mine[mine.length - 1] ?? '') : undefined;
+  if (code && /^(?:(?:ok|so|now|then|please|can you|and) )*(?:(?:dress me|show me(?: an outfit| one)?|make me one|what (?:should|do|can|would) i wear|what do i (?:have|own)|do i have (?:anything|something)|an outfit|give me (?:one|an outfit)|something)(?: (?:for|like) (?:that|it|this))?|(?:for|like) (?:that|this))$/.test(q)) return `what should i wear to ${code}`;
   // In the middle of shopping, a kind of thing is what to look for next.
   const asked = [...mine].reverse().find((t) => /\b(?:buy|shop|find|need|get|under \$?\d+)\b/i.test(t));
   if (said.picks?.length && !said.outfits?.length) {

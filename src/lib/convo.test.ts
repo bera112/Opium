@@ -273,3 +273,9 @@ it('reads the way people really type', () => {
   for (const q of ['need fit 4 school pic day', 'something i can dance in', 'fancy but not too fancy', 'my flight is at 6 am']) expect(talk(q)[0].outfits?.length, q).toBeGreaterThan(0);
   expect(talk('whats good for a first date at like a coffee place')[0].content).not.toMatch(/copy a style/);
 });
+
+it('explains a dress code, then dresses for it', () => {
+  const [a, b] = talk('what does semi formal mean', 'ok dress me for that');
+  expect(a.content).toMatch(/one step below formal/);
+  expect(b.outfits?.length).toBeGreaterThan(0);
+});

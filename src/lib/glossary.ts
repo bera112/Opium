@@ -72,6 +72,21 @@ const TERMS: [RegExp, string, string][] = [
   [/gingham/, 'Gingham', 'an even check in white and one color'],
   [/houndstooth/, 'Houndstooth', 'a small, jagged two-color check'],
   [/herringbone/, 'Herringbone', 'a weave of tiny zigzags, like fish bones'],
+  // What invitations and offices ask for.
+  [/semi[- ]?formal(?: attire| wear)?/, 'Semi-formal', 'one step below formal: a dark suit, or a dressy dress or jumpsuit. A tie is nice but often optional'],
+  [/formal(?: attire| wear)?/, 'Formal', 'a dark suit and tie, or a long or elegant knee-length dress, with proper shoes'],
+  [/festive(?: attire)?|holiday attire/, 'Festive', 'cocktail clothes with a bit of fun: velvet, some shine, or one strong color'],
+  [/creative black tie/, 'Creative black tie', 'black tie with one personal twist, like a velvet jacket, a colored bow tie or a dress in a bold print'],
+  [/white tie/, 'White tie', 'the most formal of all: a black tailcoat with a white bow tie, or a floor-length ball gown. Most people rent it'],
+  [/(?:resort|island|beach|tropical)(?: casual| chic| wear| attire)?/, 'Resort casual', 'light and easy: linen, a loose shirt or a sundress, with loafers or nice sandals. No swimwear at the table'],
+  [/dressy casual(?: attire)?/, 'Dressy casual', 'dark jeans or chinos, or a simple dress, with one sharper piece on top and clean shoes'],
+  [/casual(?: attire| wear)?/, 'Casual', 'whatever you’d wear to lunch with friends, as long as it’s clean and has no holes: jeans, a tee or a knit, sneakers'],
+  [/casual fridays?/, 'Casual Friday', 'a day off from the suit, not from work: dark jeans, a shirt or a knit, clean shoes'],
+  [/business (?:formal|professional)(?: attire)?/, 'Business professional', 'a suit, or a tailored dress or skirt with a jacket, in navy, grey or black, with closed leather shoes'],
+  [/garden party(?: attire)?/, 'Garden party attire', 'light colors and prints: a floral dress, or a light blazer with chinos. Skip thin heels, they sink in grass'],
+  [/come as you are/, 'Come as you are', 'what it says: no dress code. Clean and comfortable is enough'],
+  [/(?:tonal|monochrom(?:e|atic))(?: (?:outfit|look|dressing))?/, 'Tonal', 'several shades of one color in the same outfit, like navy with light blue'],
+  [/colou?r[- ]block(?:ing|ed)?/, 'Color blocking', 'two or three big areas of solid, strong color side by side, with no prints'],
   [/pinstripes?/, 'Pinstripe', 'very thin, pale stripes on dark cloth'],
 ];
 
@@ -81,7 +96,7 @@ const line = ([, name, what]: (typeof TERMS)[number]) => `${name} ${/s$/.test(na
 /** "What's a henley", "loafers vs moccasins". */
 export function meaning(question: string): string | undefined {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.\s]+$/, '').replace(/^(?:(?:hey|so|ok|okay|wait|um) )+/, '');
-  const two = /^(?:what(?:'?s| is| are)? (?:the )?|is there an? )?(?:difference|diff) between (.+?) (?:and|vs\.?|or) (.+)$/.exec(q) ?? /^(.+?) (?:vs\.?|versus) (.+)$/.exec(q) ?? /^(?:are|is) (.+?) (?:and|the same (?:thing )?as) (.+?)(?: the same(?: thing)?)?$/.exec(q);
+  const two = /^(?:what(?:'?s| is| are)? (?:the )?|is there an? )?(?:difference|diff) between (.+?) (?:and|vs\.?|or) (.+)$/.exec(q) ?? /^(?:what(?:'?s| is|s) )?(.+?) (?:vs\.?|versus) (.+)$/.exec(q) ?? /^(?:are|is) (.+?) (?:and|the same (?:thing )?as) (.+?)(?: the same(?: thing)?)?$/.exec(q);
   if (two) {
     const [a, b] = [find(two[1]), find(two[2])];
     return a && b && a !== b ? `${line(a)} ${line(b)}` : undefined;
@@ -90,3 +105,18 @@ export function meaning(question: string): string | undefined {
   const t = one && find(one);
   return t ? line(t) : undefined;
 }
+
+const CODES: [RegExp, string][] = [
+  [/semi[- ]?formal/, 'a semi formal event'],
+  [/festive|holiday attire/, 'a cocktail party'],
+  [/business (?:formal|professional)/, 'a formal business meeting'],
+  [/black tie|white tie|\bformal/, 'a formal event'],
+  [/resort|island|beach|tropical/, 'a summer dinner at a resort'],
+  [/garden party/, 'a garden party'],
+  [/dressy casual|casual friday/, 'a smart casual day at the office'],
+  [/cocktail/, 'a cocktail party'],
+  [/smart casual|business casual/, 'a smart casual event'],
+  [/\bcasual/, 'a casual day out'],
+];
+/** "What is festive attire", then "what should I wear for that": what to dress them for. */
+export const codeAsked = (question: string) => (/^(?:so |ok |hey )*what/i.test(question.trim()) ? CODES.find(([re]) => re.test(question.toLowerCase()))?.[1] : undefined);
