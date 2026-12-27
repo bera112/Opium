@@ -9,7 +9,7 @@ import { aboutLook, inThread, firstShown } from './thread';
 import { meaning as meaningOf } from './glossary';
 import { early, nextFact, colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
-import { shapeIn } from './names';
+import { colorIn, shapeIn } from './names';
 import { pieceFrom, listIn, namesIn, saidToOwn } from './owned';
 import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
@@ -20,7 +20,7 @@ import { gapsIn } from './gaps';
 import { carry, lastAsked, PRICE, tidy, writtenOut } from './talk';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
-import { plural, similarOwned, countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit, suitOf } from './outfits';
+import { plural, similarOwned, countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit, suitOf, suitsIn } from './outfits';
 import { localStyleProfile } from './style';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { DRESSY, dressiness, dressy, shopPicks, weekOf } from './ahead';
@@ -1787,22 +1787,43 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // "My suit" is two pieces on the rail.
   question = question.replace(/^suit(?:ed)? up[?.! ]*$/i, 'wear my suit').replace(/^(?:something |an outfit |a look )?(?:for )?(?:a |the |my )?([a-z' ]+?) in my ((?:[a-z]+ )?suit)[?.! ]*$/i, 'wear my $2 to a $1');
   const jacket = ctx.wardrobe.find((i) => i.shape === 'blazer' && ctx.wardrobe.some((x) => x.shape === 'trousers' && x.color === i.color));
-  const suit = suitOf(ctx.wardrobe) ?? (jacket ? ([jacket, ctx.wardrobe.find((x) => x.shape === 'trousers' && x.color === jacket.color)!] as [Item, Item]) : undefined);
+  const listed = suitsIn(ctx.wardrobe);
+  const suits: [Item, Item][] = listed.length || !jacket ? listed : [[jacket, ctx.wardrobe.find((x) => x.shape === 'trousers' && x.color === jacket.color)!]];
+  // A bathing suit or a tracksuit is something else altogether.
+  const otherSuit = /\b(?:bathing|swim|track|jump|ski|snow|wet|sweat|body|boiler|space|birthday|gym|running|rain|lounge|play|diving|dry|hazmat|union|cat|flight|racing|sun)[- ]?suits?\b/i.test(question);
+  const told = /\b([a-z]+) suit\b/i.exec(question)?.[1].toLowerCase().replace('gray', 'grey');
+  // A color, a cloth or a word from its name says which suit. "Business suit" is any of them.
+  const hue = told ? colorIn(told) : undefined;
+  const whose = told && (hue || /^(?:linen|wool|velvet|corduroy|seersucker|tweed|cotton|silk|satin|checked|striped|pinstripe|pinstriped|plaid|light|dark)$/.test(told) || suits.some(([j]) => j.name.toLowerCase().split(/[^a-z]+/).includes(told) && !/^(?:my|the|a|an)$/.test(told))) ? told : undefined;
+  // "My grey suit" is never the navy one: only the suit they named, or none.
+  const named = otherSuit ? [] : whose ? suits.filter(([j]) => j.name.toLowerCase().replace('gray', 'grey').split(/[^a-z]+/).includes(whose) || (hue && colorName(j.color) === colorName(hue))) : suits;
+  const suit = named[0];
+  const suitName = ([j]: [Item, Item]) => j.name.toLowerCase().replace(/ jacket$/, '').replace(/ blazer$/, ' suit');
   const MY_SUIT = /(?:\b(?:my|the)|\bwear a) (?:[a-z]+ )?suit\b(?! (?:jacket|trousers|pants|case))/i;
   if (suit && /^(?:where(?:'s| is)|find|show(?: me)?|do i (?:have|own)) (?:my |a )?(?:[a-z]+ )?suit[?.! ]*$/i.test(question))
     return { role: 'assistant', at: Date.now(), source: 'device', content: `It hangs as two pieces in Closet: the ${suit[0].name.toLowerCase()} and the ${suit[1].name.toLowerCase()}.`, followUps: ['What goes with my suit?'] };
-  if (!suit && ctx.shopNudges !== false && /^(?:find|get|show|shop for|buy|i (?:want|need|am looking for)|looking for)(?: me)?(?: to buy)? (?:a|an) (?:[a-z]+ )?suit(?: for [a-z ]+)?[?.! ]*$/i.test(question)) {
+  const odd = otherSuit && /\b(?:my|the) ([a-z]+[- ]?suits?)\b/i.exec(question)?.[1].toLowerCase();
+  if (odd && suits.length && !ctx.wardrobe.some((i) => i.name.toLowerCase().replace(/[- ]/g, '').includes(odd.replace(/[- ]/g, '').replace(/s$/, ''))))
+    return { role: 'assistant', at: Date.now(), source: 'device', content: `There’s no ${odd} in your closet yet. If you own one, tell me and I’ll hang it.` };
+  if (!split && MY_SUIT.test(question) && !otherSuit && !/\b(?:buy|need|get a|rent|worth|invest)\b/i.test(question)) {
+    if (!suit && suits.length)
+      return { role: 'assistant', at: Date.now(), source: 'device', content: `There’s no ${whose} suit in your closet. You have ${suits.length > 1 ? suits.map((s) => `the ${suitName(s)}`).join(' and ') : `the ${suitName(suits[0])}`}.`, followUps: [`What goes with my ${suitName(suits[0])}?`] };
+    // Never guess whose one goes.
+    if (named.length > 1 && /\b(?:delete|remove|get rid|got rid|sold|sell|gave|give|donat\w*|lost|threw|cleaners?|wash|laundry|lent|borrow\w*|back|ruined|ripped|too (?:big|small|tight|short|long))\b/i.test(question))
+      return { role: 'assistant', at: Date.now(), source: 'device', content: `Which one: ${named.map((s) => `the ${suitName(s)}`).join(' or ')}?`, followUps: named.slice(0, 3).map((s) => question.replace(MY_SUIT, `my ${suitName(s)}`)) };
+  }
+  if (!suit && !otherSuit && ctx.shopNudges !== false && /^(?:find|get|show|shop for|buy|i (?:want|need|am looking for)|looking for)(?: me)?(?: to buy)? (?:a|an) (?:[a-z]+ )?suit(?: for [a-z ]+)?[?.! ]*$/i.test(question)) {
     const legs = ctx.shop.find((i) => i.shape === 'trousers' && i.styles.includes('formal'));
     const top = ctx.shop.find((i) => i.shape === 'blazer');
     if (top && legs)
       return { role: 'assistant', at: Date.now(), source: 'device', content: `No full suit in Shop right now. The ${top.name.toLowerCase()} with the ${legs.name.toLowerCase()} does the same job almost everywhere, and you can wear each on its own.`, picks: [top, legs].map((i) => ({ itemId: i.id, reason: 'Two halves that work as one' })) };
   }
-  if (!suit && !photo && /^(?:(?:can i|should i|i want to|let me|how do i) )?(?:wear|style) (?:my|a|the) (?:[a-z]+ )?suit(?: today| tonight| tomorrow)?[?.! ]*$/i.test(question) && ctx.wardrobe.length) {
+  if (!suits.length && !otherSuit && !photo && /^(?:(?:can i|should i|i want to|let me|how do i) )?(?:wear|style) (?:my|a|the) (?:[a-z]+ )?suit(?: today| tonight| tomorrow)?[?.! ]*$/i.test(question) && ctx.wardrobe.length) {
     const near = localAnswer('what should i wear to a wedding', ctx);
     return { ...near, content: 'There’s no suit in your closet yet. If you own one, say “I have a navy suit” and I’ll hang it. Until then, this is the smartest you have.' };
   }
   if (suit && /\b(?:buy|need|get|find|find me|want) (?:a|another|a new) (?:[a-z]+ )?suit\b/i.test(question))
-    return { role: 'assistant', at: Date.now(), source: 'device', content: `You already have the ${suit[0].name.toLowerCase().replace(/ jacket$/, '').replace(/ blazer$/, ' suit')}, and one good suit covers weddings, interviews and funerals. A second shirt or tie changes it more than a second suit would.`, followUps: ['What goes with my suit?'] };
+    return { role: 'assistant', at: Date.now(), source: 'device', content: `You already have the ${suitName(suit)}, and one good suit covers weddings, interviews and funerals. A second shirt or tie changes it more than a second suit would.`, followUps: ['What goes with my suit?'] };
   if (suit && !split && MY_SUIT.test(question) && !/\b(?:buy|need|get|rent|worth|invest)\b/i.test(question)) {
     // Someone may call both halves just "Navy suit".
     const plain = (n: string, half: string) => (/\bsuit$/.test(n) ? `${n} ${half}` : n);

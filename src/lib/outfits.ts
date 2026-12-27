@@ -242,15 +242,14 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   return { score, reasons: [...bad, ...reasons] };
 }
 
-/** The two halves of one suit, and whether they're together here. */
-export const suitOf = (items: Item[]): [Item, Item] | undefined => {
-  for (const jacket of items) {
-    if (jacket.shape !== 'blazer' || !/\b(?:suit|tux)/i.test(jacket.name)) continue;
+/** Every suit here, as its two halves. */
+export const suitsIn = (items: Item[]): [Item, Item][] =>
+  items.flatMap((jacket) => {
+    if (jacket.shape !== 'blazer' || !/\b(?:suit|tux)/i.test(jacket.name)) return [];
     const legs = items.find((i) => i.category === 'bottom' && /\b(?:suit|tux)/i.test(i.name) && i.color === jacket.color);
-    if (legs) return [jacket, legs];
-  }
-  return undefined;
-};
+    return legs ? [[jacket, legs] as [Item, Item]] : [];
+  });
+export const suitOf = (items: Item[]): [Item, Item] | undefined => suitsIn(items)[0];
 
 export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
   const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false, tries = MAX_COMBOS, purposes = [] } = opts;
@@ -320,7 +319,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   const rand = mulberry32(seed);
   const results = new Map<string, ScoredOutfit>();
 
-  const suited = suitOf(pool);
+  const suits = suitsIn(pool);
   const consider = (b: Item[], o: Item | null, s: Item | null, a: Item | null) => {
     // A tie needs a collar, and a dress its own waist.
     if (a && !lockIds.has(a.id) && ((a.shape === 'tie' && !b.some((i) => i.shape === 'shirt' || i.shape === 'blouse')) || (a.shape === 'belt' && b[0].category === 'dress'))) return;
@@ -330,7 +329,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
     if (results.has(key)) return;
     const { score, reasons } = scoreOutfit(items, season, occasion);
     // Half a suit wears out faster than the other half, and looks like a mistake.
-    const half = suited && !suitOf(items) && suited.some((i) => !lockIds.has(i.id) && items.includes(i)) ? 0.2 : 0;
+    const half = suits.length && !suitOf(items) && suits.some((s) => s.some((i) => !lockIds.has(i.id) && items.includes(i))) ? 0.2 : 0;
     results.set(key, { key, items, score: Math.max(0, score - half), reasons });
   };
 

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { localAnswer, type AssistantContext, type AssistantTurn } from './assistant';
 import { CATALOG } from './data';
 import { priceValue } from './money';
@@ -344,4 +344,32 @@ it('copes with a suit whose halves are named the same', () => {
   const all = new Map([...CATALOG, ...wardrobe].map((i) => [i.id, i]));
   for (const q of ['wear my suit', 'what goes with my navy suit', 'can i wear my suit to a wedding', 'my suit is at the cleaners', 'delete my suit'])
     expect(localAnswer(q, { ...ctx, wardrobe, lookup: (id: string) => all.get(id) }).content, q).toBeTruthy();
+});
+
+describe('more than one suit', () => {
+  const halves = (c: string) => ['jacket', 'trousers'].map((h) => ({ ...pieceFrom(`${c} suit ${h}`, `${c}-${h}`)! }));
+  const ask = (q: string, ...colors: string[]) => {
+    const wardrobe = [...own, ...colors.flatMap(halves)];
+    const all = new Map([...CATALOG, ...wardrobe].map((i) => [i.id, i]));
+    const a = localAnswer(q, { ...ctx, wardrobe, lookup: (id: string) => all.get(id) });
+    return { say: a.content, touched: JSON.stringify(a.actions ?? []) + JSON.stringify(a.outfits ?? []) };
+  };
+  it('only touches the suit that was named', () => {
+    for (const q of ['delete my grey suit', 'my gray suit is at the cleaners', 'wear my grey suit', 'can i wear my grey suit to a wedding']) {
+      const both = ask(q, 'navy', 'grey');
+      expect(both.touched, q).toContain('grey-jacket');
+      expect(both.touched, q).not.toContain('navy-');
+      const none = ask(q, 'navy');
+      expect(none.touched, q).not.toContain('navy-');
+      expect(none.say, q).toMatch(/no grey suit/);
+    }
+  });
+  it('asks which one before removing', () => {
+    expect(ask('delete my suit', 'navy', 'grey')).toMatchObject({ say: expect.stringMatching(/^Which one/), touched: '[][]' });
+    expect(ask('delete my suit', 'navy').touched).toContain('navy-jacket');
+  });
+  it('knows a bathing suit is not a suit', () => {
+    for (const q of ['wear my bathing suit', 'delete my tracksuit', 'my track suit is in the wash', 'i need a swim suit']) expect(ask(q, 'navy').touched, q).not.toContain('navy-');
+    expect(ask('wear my business suit', 'navy').touched).toContain('navy-jacket');
+  });
 });
