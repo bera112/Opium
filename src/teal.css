@@ -294,6 +294,9 @@ html.kb .app::after { display: none; }
 .page > .filters, .filters { padding-top: 10px; }
 
 /* Packing: tap a piece and it leaves the rail for the bag. */
+.own-rail { margin-top: 14px; }
+.own-rail .item-card { position: relative; }
+.own-rail .card-hit { position: absolute; inset: 0; z-index: 2; padding: 0; border: 0; border-radius: 18px; background: none; }
 .pack-rail { margin-top: 4px; }
 .pack-rail .item-card { position: relative; }
 .pack-rail .item-card .art { transition: opacity 0.3s, transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }

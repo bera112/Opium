@@ -1,6 +1,6 @@
 import { dressFor, inWords, temp, weatherAvailable, type Forecast, type Weather } from './weather';
 import { tasteOf } from './looks';
-import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
+import type { Item, SavedOutfit, Shape, Signal, Season, Style } from '../types';
 import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
@@ -43,7 +43,7 @@ export type AssistantAction =
   | { type: 'own'; label: string; names: string[] }
   /** Follow the weather in this city from now on. */
   | { type: 'city'; label: string; city: string }
-  | { type: 'go'; label: string; to: 'closet' | 'outfits' | 'shop' | 'planner' | 'pack' | 'style' | 'finds'; pack?: { days?: number; occasions?: Style[] } };
+  | { type: 'go'; label: string; to: 'closet' | 'outfits' | 'shop' | 'planner' | 'pack' | 'style' | 'finds'; pack?: { days?: number; occasions?: Style[]; season?: Season; packed?: string[] } };
 
 export interface AssistantTurn {
   role: 'user' | 'assistant';
@@ -52,6 +52,8 @@ export interface AssistantTurn {
   image?: string;
   outfits?: { title: string; itemIds: string[] }[];
   picks?: { itemId: string; reason: string }[];
+  /** Things they own, to look at: "show me my shoes", what to pack. */
+  pieces?: string[];
   actions?: AssistantAction[];
   followUps?: string[];
   /** Store search results shown under this answer. */
@@ -331,6 +333,14 @@ export function tripDays(q: string): number | undefined {
 }
 
 /** A place name: "in Lisbon", "to New York". Uses the original capitalisation. */
+/** Places that are warm, or cold, whatever month it is here. */
+function climateOf(question: string): Season | undefined {
+  const q = question.toLowerCase();
+  if (/\b(?:miami|florida|orlando|hawaii|honolulu|maui|cancun|cancún|tulum|mexico|bahamas|jamaica|caribbean|aruba|puerto rico|dominican|bali|thailand|bangkok|phuket|singapore|vietnam|philippines|maldives|dubai|abu dhabi|cairo|egypt|brazil|rio|costa rica|colombia|india|goa|mumbai|tropical|tropics|cruise|beach|island)\b/.test(q)) return 'summer';
+  if (/\b(?:iceland|reykjavik|alaska|greenland|antarctica|lapland|ski(?:ing)?|snowboard\w*)\b/.test(q)) return 'winter';
+  return undefined;
+}
+
 function placeIn(question: string): string | undefined {
   const m = question.match(/\b(?:in|to)\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+)?)/u);
   return m?.[1];
@@ -1190,11 +1200,11 @@ function closetAnswer(q: string, ctx: AssistantContext, base: AssistantTurn): As
     const more = ctx.shopNudges !== false ? ctx.shop.filter(kind.hit).slice(0, 2) : [];
     return { ...base, content: `Nothing like that in your closet.${more.length ? ' Shop has these.' : ''}`, picks: more.map((i) => ({ itemId: i.id, reason: 'From Shop' })), ...(more.length ? {} : { actions: go }) };
   }
-  const names = mine.slice(0, 6).map((i, n) => `${n ? '' : 'your '}${i.name.toLowerCase()}`);
   const n = NUMBER[mine.length] ?? String(mine.length);
   return {
     ...base,
-    content: `${n.charAt(0).toUpperCase()}${n.slice(1)}: ${list(mine.length > 6 ? [...names, `${mine.length - 6} more`] : names)}.`,
+    content: `${mine.length > 1 ? `${n.charAt(0).toUpperCase()}${n.slice(1)}${mine.length > 9 ? ', and here are nine of them' : ''}` : `Just one, your ${mine[0].name.toLowerCase()}`}. Tap ${mine.length > 1 ? 'any' : many(mine[0].name) ? 'them' : 'it'} to see what goes with ${mine.length < 2 && many(mine[0].name) ? 'them' : 'it'}.`,
+    pieces: mine.slice(0, 9).map((i) => i.id),
     actions: go,
     followUps: [`What goes with my ${mine[0].name.toLowerCase()}?`],
   };
@@ -1727,11 +1737,18 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     const occ = OCCASIONS.find(([re]) => re.test(q))?.[1];
     const occasions: Style[] | undefined = occ ? (occ === 'formal' ? ['casual', 'formal'] : occ === 'smart' ? ['smart', 'casual'] : [occ]) : undefined;
     const what = `${days ? `${days}-day ` : ''}${place ? `trip to ${place}` : 'trip'}`;
+    const season = sceneIn(question).season ?? climateOf(question) ?? currentSeason();
+    const asked = { days: Math.min(days ?? 5, 14), occasions: occasions ?? (['casual'] as Style[]), season };
+    const plan = planTrip(pool, { ...asked, light: true });
+    const go = { type: 'go' as const, label: 'Open the packing list', to: 'pack' as const, pack: { ...asked, packed: [] } };
+    const sky = { summer: 'warm weather', winter: 'the cold', spring: 'spring', fall: 'fall weather' }[season];
+    if (!plan) return { ...base, content: `Your closet can’t cover a ${what} yet. Add ${stillNeeds(ctx.wardrobe) || 'a few more pieces'} and I’ll pack it for you.`, actions: [go] };
     return {
       ...base,
-      content: `I set the packing planner up for your ${what}${occasions ? ` (${occasions.join(' and ')})` : ''}.${place ? ` Pick the weather for ${place} there; I can’t look it up without the AI connection.` : ''}`,
-      actions: [{ type: 'go', label: 'Open the packing planner', to: 'pack', pack: { ...(days ? { days } : {}), ...(occasions ? { occasions } : {}) } }],
-      followUps: ['Plan my week', 'What should I wear today?'],
+      content: `${plan.pieces.length} pieces for ${days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'five days'}${place ? ` in ${place}` : ''}${occasions ? `, ${occasions.join(' and ')}` : ''}, picked for ${sky}. Tick them off as you pack.`,
+      pieces: plan.pieces.map((i) => i.id),
+      actions: [go],
+      followUps: ['What should I wear on the plane?'],
     };
   }
 

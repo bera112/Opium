@@ -389,6 +389,7 @@ export function Ask(p: Props) {
                   Plan all {toPlan(t, ctx.plans).length}
                 </button>
               )}
+              {!!t.pieces?.length && <OwnRail ids={t.pieces} lookup={ctx.lookup} onOpen={p.onOpen} />}
               {!!t.picks?.length && <PickRail turn={t} lookup={ctx.lookup} wished={p.wished} onOpen={p.onOpen} onToggleWish={p.onToggleWish} />}
               {t.results && t.results.length > 0 && (
                 <div className="ask-results">
@@ -410,20 +411,20 @@ export function Ask(p: Props) {
                 </div>
               )}
               {running === `${n}:search` && <p className="muted tiny">Searching stores…</p>}
-              {n === turns.length - 1 && !busy && !!t.followUps?.length && (
-                <div className="ask-actions">
-                  {t.followUps.slice(0, 2).map((f) => (
-                    <button key={f} className="pill" onClick={() => send(f)}>
-                      {f}
-                    </button>
-                  ))}
-                </div>
-              )}
               {!!loose(t).length && (
                 <div className="ask-actions">
                   {loose(t).map((a, k) => (
                     <button key={k} className="pill" disabled={running === `${n}:${a.label}`} onClick={() => act(a, n)}>
                       {running === `${n}:${a.label}` ? 'Working…' : a.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {n === turns.length - 1 && !busy && !!t.followUps?.length && (
+                <div className="ask-actions">
+                  {t.followUps.slice(0, 2).map((f) => (
+                    <button key={f} className="pill" onClick={() => send(f)}>
+                      {f}
                     </button>
                   ))}
                 </div>
@@ -546,6 +547,22 @@ function RevealText({ text, animate }: { text: string; animate: boolean }) {
 }
 
 /** Shop pieces in an answer, hanging the way they do in Shop. Tap one for its store, reasons and outfits. */
+/** Pieces of yours, hung up to look at. Tap one to open it. */
+function OwnRail({ ids, lookup, onOpen }: { ids: string[]; lookup: (id: string) => Item | undefined; onOpen: (i: Item) => void }) {
+  const items = ids.map(lookup).filter((i): i is Item => !!i);
+  if (!items.length) return null;
+  return (
+    <div className="item-grid stage own-rail">
+      {onRails(items, 3, (i) => (
+        <div key={i.id} className="item-card">
+          <button className="card-hit" onClick={() => onOpen(i)} aria-label={`Open ${i.name}`} />
+          <StoredArt item={i} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function PickRail({ turn, lookup, wished, onOpen, onToggleWish }: { turn: AssistantTurn; lookup: (id: string) => Item | undefined; wished: Set<string>; onOpen: (i: Item) => void; onToggleWish: (i: Item) => void }) {
   const picks = turn.picks!.map((pk) => ({ item: lookup(pk.itemId), reason: pk.reason })).filter((x): x is { item: Item; reason: string } => !!x.item);
   if (!picks.length) return null;

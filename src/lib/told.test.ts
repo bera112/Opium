@@ -229,3 +229,17 @@ it('praise followed by a wish does the wish', async () => {
   expect(localAnswer('is this app free', ctx).content).toMatch(/^Free/);
   expect(localAnswer('how do you pick outfits', ctx).outfits).toBeUndefined();
 });
+
+it('shows your things instead of listing them, and packs for the place', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'camel coat, grey sweater, white tee, black tee, white shirt, blue jeans, olive shorts, chinos, brown boots, white sneakers'.split(', ').map((n, k) => pieceFrom(n, `s${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  expect(localAnswer('show me my shoes', ctx).pieces).toEqual(['s8', 's9']);
+  const warm = localAnswer('what should i pack for 4 days in Miami', ctx);
+  expect(warm.pieces).not.toContain('s0');
+  expect(warm.pieces).toContain('s6');
+  expect(warm.content).toMatch(/4 days in Miami.*warm weather/);
+  expect(warm.actions?.[0]).toMatchObject({ to: 'pack', pack: { days: 4, season: 'summer' } });
+  expect(localAnswer('packing for a ski trip', ctx).pieces).toContain('s0');
+});

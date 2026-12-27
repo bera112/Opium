@@ -87,6 +87,12 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   };
   const goal = [...need.keys()].reduce((a, x) => a + target(x), 0) * 100;
 
+  // Somewhere hot, the shorts come along even if long trousers would cover every day.
+  if (o.season === 'summer') {
+    const cool = pool.find((i) => i.shape === 'shorts' && !picked.has(i.id) && outfitsFor([...picked.values(), i], occasions[0]).some((x) => x.items.includes(i)));
+    if (cool) picked.set(cool.id, cool);
+  }
+
   let current = coverage([...picked.values()]);
   while (current < goal && picked.size < max) {
     let best: { item: Item; score: number } | null = null;
