@@ -133,7 +133,15 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
       ) : (
       <>
 
-      {shown.length === 0 && <p className="empty">Nothing here yet.</p>}
+      {shown.length === 0 && (
+        <div className="empty-state calm">
+          <h2>{onlyWish ? (wished.size ? 'No hearts here' : 'No hearts yet') : 'Nothing here right now'}</h2>
+          <p>{onlyWish ? 'Tap the heart on a piece you like and it waits here.' : 'You own what Shop had of these.'}</p>
+          <button className="btn primary" onClick={() => (setOnlyWish(false), onlyWish || setCategory('all'))}>
+            Show everything
+          </button>
+        </div>
+      )}
       <div className="item-grid shop stage" ref={grid}>
         {onRails(shown, 2, (i) => {
           return (
@@ -157,6 +165,14 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
           );
         })}
       </div>
+      {onlyWish && shown.length > 0 && (
+        <p className="sample-note quiet">
+          Only your wishlist.{' '}
+          <button className="inline-link strong" onClick={() => setOnlyWish(false)}>
+            Show everything
+          </button>
+        </p>
+      )}
       </>
       )}
       </div>

@@ -366,3 +366,7 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .outfit-grid.saved.two .look-name { font-size: 0.9375rem; line-height: 1.25; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .name-form { width: 100%; }
 .name-form input { min-width: 0; flex: 1; }
+
+/* The rings around a piece drift past the edges; the page itself never moves sideways. */
+.modal { overflow-x: hidden; }
+.empty-state.calm .btn { margin-top: 20px; }
