@@ -1,8 +1,8 @@
-import { SEASONS, SHAPES, type Item, type Season, type Shape } from '../types';
+import { SHAPES, type Item, type Shape } from '../types';
 import { colorIn, notClothes, shapeIn, usualColor } from './names';
 import { colorName } from './colors';
 import { similarOwned } from './outfits';
-import { stylesFor, worn } from './styles';
+import { seasonsFor, stylesFor } from './styles';
 
 /** Reading "I own a white tee, blue jeans and black boots" as pieces for the closet. */
 
@@ -12,8 +12,6 @@ const ASKS = /\?|\b(?:to|what|which|how|should|would|does|do i|can i|could i|wea
 const HUES = /^(?:(?:light|dark|off|navy|sky)[- ])?[a-z]+$/;
 /** A guess for a piece whose color wasn't said. */
 const USUAL: Partial<Record<Shape, string>> = { jeans: 'denim', jewelry: 'gold', sneakers: 'white', boots: 'brown', belt: 'brown', watch: 'brown', knit: 'grey', hoodie: 'grey', shirt: 'white' };
-const COLD: Shape[] = ['coat', 'scarf', 'gloves', 'beanie'];
-const WARM: Shape[] = ['shorts', 'sandals'];
 
 /** "2 pairs of blue jeans" is "blue jeans"; two of the same dress no better than one. */
 const bare = (part: string) =>
@@ -105,7 +103,7 @@ export function pieceFrom(said: string, id: string, now = Date.now()): Item | un
   const shape = shapeIn(name);
   if (!shape) return undefined;
   const color = colorIn(name) ?? usualColor(name) ?? colorIn(USUAL[shape] ?? 'black')!;
-  const seasons: Season[] = worn({ name }) ? [...SEASONS] : COLD.includes(shape) ? ['fall', 'winter'] : WARM.includes(shape) ? ['spring', 'summer'] : [...SEASONS];
+  const seasons = seasonsFor(shape, name);
   return { id, name: name.charAt(0).toUpperCase() + name.slice(1), shape, category: SHAPES[shape].category, color, styles: stylesFor(shape, name), seasons, addedAt: now };
 }
 

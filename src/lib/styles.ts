@@ -1,4 +1,4 @@
-import type { Item, Shape, Style } from '../types';
+import { SEASONS, type Item, type Season, type Shape, type Style } from '../types';
 
 /** What a piece is usually worn for, going by its type alone. */
 export const DEFAULT_STYLES: Record<Shape, Style[]> = {
@@ -62,6 +62,18 @@ export function stylesFor(shape: Shape, name = ''): Style[] {
   if ((shape === 'scarf' || shape === 'beanie') && worn({ name })) return ['casual', 'smart', 'formal', 'street', 'sporty'];
   if (SPORTY.test(n) && !['dress', 'blazer', 'heels', 'dressShoes', 'coat'].includes(shape)) return ['sporty', 'casual'];
   return BY_NAME[shape]?.find(([re]) => re.test(n))?.[1] ?? DEFAULT_STYLES[shape];
+}
+
+/** When a piece is usually worn, going by its name first and then its type. */
+export function seasonsFor(shape: Shape, name = ''): Season[] {
+  const n = name.toLowerCase();
+  if (worn({ name })) return [...SEASONS];
+  if (/\b(?:puffer|parka|down|fur|shearling|fleece|sherpa|ski|snow|thermal|cable|chunky|wool|cashmere|tweed|velvet|corduroys?|flannel|turtle ?neck|uggs?)\b/.test(n) && !/\bmerino tee|\bfaux fur trim/.test(n)) return ['fall', 'winter'];
+  if (/\b(?:linen|sun ?dress|straw|raffia|sandals|flip ?flops|espadrilles?|swim\w*|trunks|tank|tube|halter|seersucker|hawaiian)\b/.test(n)) return ['spring', 'summer'];
+  if (/\b(?:trench|rain ?coat|windbreaker|anorak)\b/.test(n)) return ['spring', 'fall', 'winter'];
+  if (['coat', 'scarf', 'gloves', 'beanie'].includes(shape)) return /\bsilk\b/.test(n) ? [...SEASONS] : ['fall', 'winter'];
+  if (shape === 'shorts' || shape === 'sandals') return ['spring', 'summer'];
+  return [...SEASONS];
 }
 
 /** Improves a piece that still has its type's standard styles. Anything someone chose themselves stays. */

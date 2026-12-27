@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES, STYLES } from '../types';
-import { DEFAULT_STYLES, stylesFor } from '../lib/styles';
+import { DEFAULT_STYLES, seasonsFor, stylesFor } from '../lib/styles';
 import { PALETTE, colorName, metalName, pieceName } from '../lib/colors';
 import { sits } from '../lib/board';
 import { readLink } from '../lib/link';
@@ -91,6 +91,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
     setShape(s);
     setShapeTouched(true);
     if (!touchedStyles) setStyles(stylesFor(s, name));
+    if (!seasonsTouched) setSeasons(seasonsFor(s, name));
   }
 
   /** "Navy wool coat" already says what it is and what color. */
@@ -106,6 +107,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
     const kind = shapeIn(text);
     if (kind && !shapeTouched) setShape(kind);
     if (!touchedStyles) setStyles(stylesFor(kind && !shapeTouched ? kind : shape, text));
+    if (!seasonsTouched) setSeasons(seasonsFor(kind && !shapeTouched ? kind : shape, text));
     const hue = colorIn(text) ?? usualColor(text);
     if (!colorTouched && !image && (hue || kind === 'jeans' || kind === 'jewelry')) setColor(hue ?? colorIn(kind === 'jeans' ? 'denim' : 'gold')!);
   }
@@ -132,6 +134,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
       if (shapes[0] && !shapeTouched) {
         setShape(shapes[0]);
         if (!touchedStyles) setStyles(stylesFor(shapes[0], name));
+        if (!seasonsTouched) setSeasons(seasonsFor(shapes[0], name));
       }
       if (autoFill) void readPhoto(dataUrl);
     } catch {

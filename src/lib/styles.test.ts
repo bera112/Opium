@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Item, Shape } from '../types';
 import { SHAPES } from '../types';
 import { localAnswer, type AssistantContext } from './assistant';
-import { DEFAULT_STYLES, styled, stylesFor } from './styles';
+import { DEFAULT_STYLES, seasonsFor, styled, stylesFor } from './styles';
 
 const closet = (list: [string, Shape, string][]) =>
   list.map(([name, shape, color], n) => styled({ id: `p${n}`, name, shape, color, category: SHAPES[shape].category, styles: [...DEFAULT_STYLES[shape]], seasons: ['spring', 'summer', 'fall', 'winter'], addedAt: n } as Item));
@@ -30,4 +30,12 @@ it('puts on the suit for an interview, and gym clothes for the gym', () => {
   const look = ask('job interview', office)[0];
   for (const name of ['Navy blazer', 'White dress shirt', 'Grey trousers', 'Black oxfords']) expect(look).toContain(name);
   expect(ask('going to the gym', mixed).flat().some((n) => n === 'Blue jeans' || n === 'Brown loafers' || n === 'White shirt')).toBe(false);
+});
+
+it('knows when a piece is worn from its name', () => {
+  expect(seasonsFor('tee', 'White tee')).toHaveLength(4);
+  expect(seasonsFor('shirt', 'Linen shirt')).toEqual(['spring', 'summer']);
+  expect(seasonsFor('jacket', 'Black puffer')).toEqual(['fall', 'winter']);
+  expect(seasonsFor('coat', 'Trench coat')).not.toContain('summer');
+  expect(seasonsFor('shorts')).toEqual(['spring', 'summer']);
 });

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Item, Season, Shape, Style } from '../types';
-import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES } from '../types';
+import type { Item, Shape, Style } from '../types';
+import { CATEGORIES, CATEGORY_LABEL, SHAPES } from '../types';
 import { PALETTE, pieceName } from '../lib/colors';
 import { PIECE, processPieces, type Photo } from '../lib/image';
 import { describeGarment } from '../lib/ai';
 import { uid } from '../lib/store';
-import { DEFAULT_STYLES } from '../lib/styles';
+import { DEFAULT_STYLES, seasonsFor } from '../lib/styles';
 import { Icon } from './Icon';
 import { OrbStage } from './OrbStage';
 import { onRails, StoredArt } from './Rails';
@@ -75,7 +75,7 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel, onLeft }: Props) {
           const addedAt = now + n + k++ / 100;
           setPieces((ps) => [
             ...ps,
-            { id, image: dataUrl, color, shape, category: SHAPES[shape].category, guesses: shapes, name: pieceName(color, SHAPES[shape].label), styles: DEFAULT_STYLES[shape], seasons: [...SEASONS] as Season[], addedAt, reading: autoFill },
+            { id, image: dataUrl, color, shape, category: SHAPES[shape].category, guesses: shapes, name: pieceName(color, SHAPES[shape].label), styles: DEFAULT_STYLES[shape], seasons: seasonsFor(shape), addedAt, reading: autoFill },
           ]);
           if (autoFill) reads.push(read(id, dataUrl));
         };
@@ -110,7 +110,7 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel, onLeft }: Props) {
       ps.map((p) => {
         if (p.id !== id) return p;
         const q = { ...p, ...next, touched: true };
-        if (next.shape) Object.assign(q, { category: SHAPES[next.shape].category, styles: DEFAULT_STYLES[next.shape] });
+        if (next.shape) Object.assign(q, { category: SHAPES[next.shape].category, styles: DEFAULT_STYLES[next.shape], seasons: seasonsFor(next.shape, q.name) });
         return q.named ? q : { ...q, name: pieceName(q.color, SHAPES[q.shape].label) };
       }),
     );

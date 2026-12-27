@@ -261,10 +261,13 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
     ((season === 'any' || i.seasons.length === 0 || allYear(i) || i.seasons.includes(season) || ((nearSeason || (coatless && i.category === 'outerwear')) && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
       (occasion === 'any' || suitsStyle(i, occasion)));
 
+  // Photos used to be saved for all four seasons: a coat in July and shorts in January still stay home.
+  const off = (i: Item) => i.seasons.length === 4 && ((season === 'summer' && ['coat', 'gloves', 'beanie'].includes(i.shape)) || (season === 'winter' && (i.shape === 'sandals' || (i.shape === 'shorts' && occasion !== 'sporty')))) && !worn(i) && (i.category === 'outerwear' || i.category === 'accessory' || pool.some((o) => o !== i && o.category === i.category && o.shape !== i.shape));
+
   const seen = new Set<string>();
   const all: Item[] = [];
   for (const i of [...lock, ...pool]) {
-    if (seen.has(i.id) || !fits(i) || (!lockIds.has(i.id) && waits(i))) continue;
+    if (seen.has(i.id) || !fits(i) || (!lockIds.has(i.id) && (waits(i) || off(i)))) continue;
     seen.add(i.id);
     all.push(i);
   }
@@ -304,6 +307,8 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   const results = new Map<string, ScoredOutfit>();
 
   const consider = (b: Item[], o: Item | null, s: Item | null, a: Item | null) => {
+    // A tie needs a collar, and a dress its own waist.
+    if (a && !lockIds.has(a.id) && ((a.shape === 'tie' && !b.some((i) => i.shape === 'shirt' || i.shape === 'blouse')) || (a.shape === 'belt' && b[0].category === 'dress'))) return;
     const with2 = beside.length ? beside[Math.floor(rand() * beside.length)] : null;
     const items = sortBySlot([...b, o, s, a, with2].filter((x): x is Item => !!x));
     const key = outfitKey(items);
