@@ -370,7 +370,7 @@ export function todaysOutfit(
   known.set(key, shown);
   offset = Math.max(0, offset);
   while (shown.length <= offset) {
-    const next = pickIdea(wardrobe, shown.length, weather, day, avoid, shown);
+    const next = shown.length ? pickIdea(wardrobe, shown.length, weather, day, avoid, shown) : firstIdea(wardrobe, weather, day, avoid, known);
     if (!next) return undefined;
     shown.push(next);
   }
@@ -379,9 +379,29 @@ export function todaysOutfit(
 
 const ideas = new WeakMap<Item[], Map<string, ScoredOutfit[]>>();
 
-function pickIdea(wardrobe: Item[], offset: number, weather: { season: Season; needsLayer: boolean; wet: boolean } | undefined, day: string, avoid: Set<string> | undefined, shown: ScoredOutfit[]): ScoredOutfit | undefined {
+/** The idea for each day of a week, one after the other, so a day repeats neither of the two before it. */
+function firstIdea(wardrobe: Item[], weather: Parameters<typeof todaysOutfit>[2], day: string, avoid: Set<string> | undefined, known: Map<string, ScoredOutfit[]>): ScoredOutfit | undefined {
+  const d = new Date(`${day}T12:00`);
+  const before: ScoredOutfit[] = [];
+  // A big closet seldom repeats, and looking back a whole week through it takes a while.
+  for (let back = Math.min((d.getDay() + 6) % 7, wardrobe.length > 100 ? 2 : 6); back > 0; back--) {
+    const at = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back));
+    const key = `day ${at} ${JSON.stringify(weather)}`;
+    const o = known.get(key)?.[0] ?? pickIdea(wardrobe, 0, weather, at, undefined, [], before.slice(-2));
+    if (!o) continue;
+    known.set(key, [o]);
+    before.push(o);
+  }
+  return pickIdea(wardrobe, 0, weather, day, avoid, [], before.slice(-2));
+}
+
+function pickIdea(wardrobe: Item[], offset: number, weather: { season: Season; needsLayer: boolean; wet: boolean } | undefined, day: string, avoid: Set<string> | undefined, shown: ScoredOutfit[], before: ScoredOutfit[] = []): ScoredOutfit | undefined {
   const seed = Number(day.replace(/-/g, '')) + offset * 7919;
   const season = weather?.season ?? currentSeason();
+  // No winter coat? Then the trench still beats going without.
+  const mine = new Map(wardrobe.map((i) => [i.id, i]));
+  if ((weather?.needsLayer ?? season === 'winter') && !wardrobe.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes(season))))
+    wardrobe = wardrobe.map((i) => (i.category === 'outerwear' ? { ...i, seasons: [...i.seasons, season] } : i));
   let pool = generateOutfits(wardrobe, { season, seed, limit: 30 });
   if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 30 });
   const now = Date.now();
@@ -391,11 +411,11 @@ function pickIdea(wardrobe: Item[], offset: number, weather: { season: Season; n
     const worn = o.items.reduce((s, i) => s + (i.worn ?? 0), 0) / o.items.length;
     const recent = o.items.filter((i) => i.lastWorn && now - i.lastWorn < 3 * DAY).length;
     const layered = o.items.some((i) => i.category === 'outerwear');
-    // Weather: a layer when it's cool or wet, none when it's hot; no suede-and-shorts in the rain.
+    // Weather: a layer when it's cool or wet, none when it's hot; no suede, satin or open shoes in the rain.
     let w = 0;
     if (weather?.needsLayer) w += layered ? 0.08 : -0.1;
     if (weather && !weather.needsLayer && weather.season === 'summer' && layered) w -= 0.1;
-    if (weather?.wet && o.items.some((i) => i.shape === 'shorts' || i.shape === 'dressShoes')) w -= 0.05;
+    if (weather?.wet) w -= 0.07 * o.items.filter((i) => ['shorts', 'dressShoes', 'heels', 'sandals', 'flats'].includes(i.shape) || /suede|satin|silk|canvas/i.test(i.name)).length;
     const repeat = avoid ? o.items.filter((i) => avoid.has(i.id) && i.category !== 'shoes' && i.category !== 'outerwear').length : 0;
     const turn = o.items.reduce((s, i) => s + mood(i) * (i.category === 'accessory' ? 0.05 : i.category === 'outerwear' ? 0.16 : 0.09), 0) - o.items.length * 0.04;
     return o.score + turn - 0.03 * worn - 0.08 * recent - 0.12 * repeat + w;
@@ -403,11 +423,15 @@ function pickIdea(wardrobe: Item[], offset: number, weather: { season: Season; n
   const last = shown[shown.length - 1];
   const main = (o: ScoredOutfit) => o.items.filter((i) => i.category !== 'shoes' && i.category !== 'accessory').map((i) => i.id);
   // The next idea should look different at a glance, not swap one beanie for a bag.
-  const same = (o: ScoredOutfit) => (last && main(o).every((id) => last.items.some((i) => i.id === id)) ? 0.25 : 0);
+  const alike = (o: ScoredOutfit, x?: ScoredOutfit) => !!x && main(o).every((id) => x.items.some((i) => i.id === id));
+  // Tops are what people notice, so yesterday's top rests a day as well.
+  const top = (o: ScoredOutfit) => o.items.find((i) => i.category === 'top' || i.category === 'dress')?.id;
+  const same = (o: ScoredOutfit) => (alike(o, last) ? 0.25 : 0) + before.reduce((s, x, n) => s + (alike(o, x) ? 0.12 * (n + 1) : 0) + (top(o) === top(x) ? 0.03 * (n + 1) : 0), 0);
   const seen = new Set(shown.map((o) => o.key));
   const fresh = pool.filter((o) => !seen.has(o.key));
   const left = fresh.length ? fresh : pool.filter((o) => o.key !== last?.key);
-  return (left.length ? left : pool).sort((a, b) => rank(b) - same(b) - rank(a) + same(a))[0];
+  const best = (left.length ? left : pool).sort((a, b) => rank(b) - same(b) - rank(a) + same(a))[0];
+  return best && { ...best, items: best.items.map((i) => mine.get(i.id) ?? i) };
 }
 
 /** Pieces you own that are basically the same thing: same type, same or very close color. */
