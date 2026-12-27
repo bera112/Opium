@@ -26,7 +26,7 @@ function facts(i: Item): Facts {
   if (f) return f;
   const n = i.name.toLowerCase();
   const { h, s, l } = hexToHsl(i.color);
-  const goods = i.category === 'shoes' ? i.shape !== 'sneakers' : i.shape === 'belt' || ((i.shape === 'watch' || i.shape === 'gloves') && /leather/.test(n)) || (i.shape === 'bag' && !/canvas|nylon|cotton|straw/.test(n));
+  const goods = i.category === 'shoes' ? i.shape !== 'sneakers' : i.shape === 'belt' || (i.shape === 'watch' && /leather/.test(n)) || (i.shape === 'bag' && !/canvas|nylon|cotton|straw/.test(n));
   f = {
     denim: i.shape === 'jeans' || /\bdenim\b|\bjean\b/.test(n),
     sport: /track|jogger|sweatpant|legging|running|gym|training/.test(n) || (i.styles.length > 0 && i.styles.every((x) => x === 'sporty')),
@@ -103,7 +103,7 @@ export function craft(items: Item[], season?: Season | 'any'): { delta: number; 
     if (shoes?.shape === 'sneakers' || shoes?.shape === 'sandals') delta -= 0.12;
   }
   if (extra?.shape === 'sunglasses') delta += season === 'summer' ? 0.03 : season === 'spring' ? 0.01 : cold ? -0.1 : -0.02;
-  if (extra?.shape === 'gloves') delta += season === 'winter' ? (outer ? 0.01 : -0.1) : season === 'fall' ? -0.04 : -0.3;
+  if (extra?.shape === 'gloves') delta += season === 'winter' ? (outer ? -0.01 : -0.1) : season === 'fall' ? -0.04 : -0.3;
   if (extra?.shape === 'jewelry') delta += top?.shape === 'hoodie' || (bottom && facts(bottom).sport) ? -0.08 : dress || top?.shape === 'blouse' ? 0.02 : 0;
   // Labels say "all year" far too easily: a hoodie in July and bare feet in January are still wrong.
   if (season === 'summer') delta -= 0.09 * items.filter((i) => ['knit', 'hoodie', 'cardigan', 'coat', 'beanie', 'scarf'].includes(i.shape)).length;
