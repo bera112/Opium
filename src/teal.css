@@ -158,12 +158,12 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .ask { min-height: calc(100dvh - 68px - max(14px, var(--top)) - var(--dock)); }
 .ask-composer { bottom: calc(var(--dock) + 12px); }
 .grow-menu, .hold-menu { bottom: calc(var(--dock) + 14px); }
-.ask.is-empty .today .look { height: clamp(170px, calc(100dvh - 238px - max(14px, var(--top)) - var(--dock)), 520px); }
-.mix:not(.open) .look { height: clamp(200px, calc(100dvh - 214px - max(10px, var(--top)) - var(--dock)), 580px); }
-.day-look .look { height: clamp(180px, calc(100dvh - 276px - max(10px, var(--top)) - var(--dock)), 480px); }
+.ask.is-empty .today .look { height: clamp(170px, calc(100dvh - 238px - max(14px, var(--top)) - var(--dock)), 600px); }
+.mix:not(.open) .look { height: clamp(200px, calc(100dvh - 214px - max(10px, var(--top)) - var(--dock)), 660px); }
+.day-look .look { height: clamp(180px, calc(100dvh - 276px - max(10px, var(--top)) - var(--dock)), 560px); }
 /* The welcome is exactly one screen, with both buttons above the home bar. */
 .welcome { min-height: 0; padding-top: 48px; }
-.welcome .look { height: clamp(170px, calc(100dvh - 350px - max(20px, var(--top)) - var(--low)), 520px); }
+.welcome .look { height: clamp(170px, calc(100dvh - 350px - max(20px, var(--top)) - var(--low)), 580px); }
 /* Titles sit level with the close button. */
 .board-head, .settings > h2, .item-form > h2 { min-height: 44px; display: flex; align-items: center; margin-top: calc(max(12px, var(--top)) - max(20px, var(--top))); }
 .board-head h2 { font-size: 1.75rem; }

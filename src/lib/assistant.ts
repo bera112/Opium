@@ -476,9 +476,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     const must = w.swap ?? (pool.some((i) => i.category === 'shoes') ? 'shoes' : undefined);
     const gen = (o: GenerateOptions) =>
       generateOutfits(pool, { occasion: step, lock, limit: Infinity, seed, diverse: false, ...o }).filter((x) => !must || x.items.some((i) => i.category === must));
-    // No winter coat: a fall one over a sweater beats going out without.
-    const coatless = season === 'winter' && !scene.indoors && !pool.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes('winter')));
-    let found = gen({ season, nearSeason: fancy || w.warm !== 0 || scene.rain || coatless });
+    let found = gen({ season, nearSeason: fancy || w.warm !== 0 || scene.rain });
     if (!found.length) found = gen({});
     if (w.other) found = found.filter((o) => !before.has(o.key));
     if (w.than !== undefined) {

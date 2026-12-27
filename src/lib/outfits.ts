@@ -67,7 +67,7 @@ const WARMTH: Partial<Record<Shape, number>> = {
 };
 export const warmth = (items: Item[]) => items.reduce((n, i) => n + (worn(i) ? 0 : (WARMTH[i.shape] ?? 0)), 0);
 /** The least that feels right outside. */
-const WARM_ENOUGH: Partial<Record<Season, number>> = { winter: 5, fall: 3 };
+const WARM_ENOUGH: Partial<Record<Season, number>> = { winter: 6, fall: 3 };
 
 const NEXT_TO: Record<Season, Season[]> = { winter: ['fall', 'spring'], spring: ['winter', 'summer'], summer: ['spring', 'fall'], fall: ['summer', 'winter'] };
 
@@ -234,10 +234,12 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
 export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
   const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false, tries = MAX_COMBOS } = opts;
   const lockIds = new Set(lock.map((i) => i.id));
+  // No winter coat: a fall one over a sweater beats going out without.
+  const coatless = season === 'winter' && !pool.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes('winter')));
   const fits = (i: Item) =>
     lockIds.has(i.id) ||
     worn(i) ||
-    ((season === 'any' || i.seasons.length === 0 || allYear(i) || i.seasons.includes(season) || (nearSeason && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
+    ((season === 'any' || i.seasons.length === 0 || allYear(i) || i.seasons.includes(season) || ((nearSeason || (coatless && i.category === 'outerwear')) && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
       (occasion === 'any' || suitsStyle(i, occasion)));
 
   const seen = new Set<string>();
