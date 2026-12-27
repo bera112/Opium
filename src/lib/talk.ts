@@ -197,6 +197,9 @@ const SLIPS: [RegExp, string][] = [
   [/^(hoodie|sweater|jeans|chinos|boots|sneakers?|loafers?|cardigan|skirt|dress|leather jacket|denim jacket) (?:fits?|outfits?|looks?|ideas?|inspo)(?: ideas?)?[?.! ]*$/i, 'what goes with my $1'],
   [/^(?:what (?:do|should) i wear (?:to|for|at) )?(?:(?:the|a|an|going to the|going to an?) )?(?:amusement park|theme park|water ?park|zoo|aquarium|disney ?(?:land|world)?|six flags|universal|state fair|street fair|flea market)\b.*$/i, 'something casual for walking all day outside'],
   [/^(?:a |the |quick )?(?:dog walk|walk(?:ing)? (?:the|my) dog|errands|grocery (?:run|store|shopping)|groceries)[?.! ]*$/i, 'something casual and easy for errands'],
+  [/\bny eve\b|\bnew year'?s eve\b(?=.*\bat home\b)/i, 'nye'],
+  [/^(?:a )?(?:hot girl|power|evening|morning|night|long) walk[?.! ]*$/i, 'something casual for walking all day outside'],
+  [/^(?:ok(?:ay)?|yes|yeah|cool|nice|good|i like it)?,? ?but (?:not )?(?:the|those|these) (shoes|coat|jacket|top|sweater|pants|trousers|jeans|bag|scarf|boots|heels)[?.! ]*$/i, 'different $1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
