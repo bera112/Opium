@@ -151,3 +151,14 @@ it('answers the everyday questions it used to miss', () => {
   expect(week.outfits!.length).toBeGreaterThan(3);
   expect(week.outfits!.every((o) => o.itemIds.includes(shoe.id))).toBe(true);
 });
+
+it('keeps the outfit in mind when the talk drifts', () => {
+  const talk = (...said: string[]) => said.reduce<ReturnType<typeof localAnswer>[]>((h, t) => [...h, { role: 'user', content: t } as never, localAnswer(t, ctx, undefined, h)], []).filter((t) => t.role === 'assistant');
+  const rain = talk('what should i wear', 'its raining', 'i dont have an umbrella', 'make it warmer');
+  expect(rain[3].content).toMatch(/warm/i);
+  const date = talk('date tonight', 'he likes blue', 'what about the hoodie', 'ok which shoes then');
+  expect(date[1].content).toMatch(/^With blue|blue/);
+  expect(date[2].outfits![0].itemIds.some((id) => ctx.lookup(id)!.shape === 'hoodie')).toBe(true);
+  expect(date[3].content).toMatch(/^The .*(boots|sneakers|loafers)/);
+  expect(talk('party', 'more fun')[1].outfits?.length).toBeGreaterThan(0);
+});

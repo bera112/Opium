@@ -484,6 +484,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     const ranked = found.map((o, n) => {
       let r = o.score + 0.06 * (1 - n / found.length);
       if (scene.color) r += (scene.color.all ? 2.5 : 0.9) * share(o, scene.color);
+      if (scene.color && !scene.color.all && o.items.some(scene.color.hit)) r += 0.2;
       if (scene.season === 'summer' && w.warm <= 0) r -= 0.06 * warmth(o.items);
       if (scene.snow) r += 0.05 * warmth(o.items);
       if (step === 'any' && (occasion === 'smart' || occasion === 'formal')) r -= o.items.reduce((n, i) => n + tooCasual(i), 0);
@@ -572,7 +573,7 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   const slot = change && WORDS.find(([re]) => re.test(change[1]));
   const swap = slot ? closet.find(slot[2])?.category : undefined;
   const other = !swap && /\b(something|anything|someone|what) else\b|\banother\b|\bdifferent\b|\bother (options?|ideas?|looks?|outfits?)\b|\bmore (options|ideas|looks|outfits)\b|^(and |just )?one more( please)?$|\bnot (this|that|these|those|it)\b|don't like|\bnone of (them|those|these)\b|hate (it|them|those|these|that|this)|try again|^(?:so |ok |and )?(?:what|now what)(?: then| now)?[\s!.?]*$|^(again|next|more|nah|nope|no)[\s!.]*$/.test(rest);
-  const withIt = rest.match(/\b(?:with|wear|style|around|using|use|pair) (?:my|the|some|a )\s*([a-z' -]+)/) ?? rest.match(/\b(?:want to|wanna|like to|gonna|going to) wear ([a-z' -]+)/);
+  const withIt = rest.match(/\b(?:with|wear|style|around|using|use|pair) (?:my|the|some|a )\s*([a-z' -]+)/) ?? rest.match(/\b(?:what|how) about (?:my |the |some |a )?(?!shoes\b|tops?\b|bottoms?\b)([a-z' -]+)/) ?? rest.match(/\b(?:want to|wanna|like to|gonna|going to) wear ([a-z' -]+)/);
   const bareWith = withIt ? undefined : rest.match(/^\s*(?:and |ok |but |now )?(?:with|add) (?:an? |some |my |the )?([a-z' -]+)$/);
   if (/\bfewer (pieces|things|items)\b|\bsimpler\b|\bless stuff\b|\bminimal\b|\btoo many (pieces|things)\b/.test(rest)) without.push(meant('accessories', [])!);
   const many = /\b([2-6]|two|three|four|five|six) (?:different |new |more |good )?(?:outfits|looks|ideas|options|fits)\b/.exec(rest)?.[1];
@@ -607,6 +608,8 @@ const occasionIn = (q: string) => {
 
 const SMALL_TALK = /^(ok(ay)?|cool|nice|great|love it|perfect|yes|yeah|thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/;
 
+const NOD = /^(?:Good to know|That one’s beyond me|Good\. What’s next|Nice)/;
+
 /** The question a change refers to, plus everything asked to change since. */
 function thread(question: string, history: AssistantTurn[], closet: Item[]) {
   const now = wishIn(question, closet);
@@ -614,6 +617,7 @@ function thread(question: string, history: AssistantTurn[], closet: Item[]) {
   if ((!now.any && !tint) || NEW_ASK.test(question.toLowerCase())) return undefined;
   const wishes: Wish[] = [now];
   const shown: string[][] = [];
+  const texts: string[] = [];
   let start: string | undefined;
   for (let n = history.length - 1; n >= 0; n--) {
     const t = history[n];
@@ -628,7 +632,13 @@ function thread(question: string, history: AssistantTurn[], closet: Item[]) {
     // "Why this one?" in between doesn't change the subject.
     if (!change && !answered && /^(but )?why\b/.test(t.content.toLowerCase())) continue;
     // The talk moved on to something without outfits: there is nothing to change.
+    // A remark that only got a nod ("Good to know") is not a new subject.
+    if (!change && !answered && NOD.test(history[n + 1]?.content ?? '')) {
+      texts.push(t.content);
+      continue;
+    }
     if (!change && !answered) break;
+    texts.push(t.content);
     wishes.unshift(w);
     start = t.content;
     if (!change) break;
@@ -642,7 +652,7 @@ function thread(question: string, history: AssistantTurn[], closet: Item[]) {
   const latest = [...history].reverse().find((t) => t.outfits?.length)!.outfits![0].itemIds;
   // The weather or color from the first question still counts, unless they just gave another.
   // ("With white shoes" is about the shoes, so the outfit stays the color it was.)
-  const said = [start, ...history.filter((t) => t.role === 'user').slice(-wishes.length).map((t) => t.content), ...(now.keep.length ? [] : [question])].map(sceneIn);
+  const said = [...texts.reverse(), ...(now.keep.length ? [] : [question])].map(sceneIn);
   const scene: Scene = Object.assign({}, ...said.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v))));
   return { start, scene, now, latest, shown, wish: { without: left, warm: last('warm'), dress: last('dress'), other: now.other, swap: now.swap, keep } as Wish };
 }
@@ -776,9 +786,11 @@ function change(t: NonNullable<ReturnType<typeof thread>>, all: Item[], base: As
   // Asked for warmer, but there is nothing warmer to give: say so.
   const short = t.now.warm > 0 && warmth(looks[0].items) <= warmth(before);
   const plain = t.now.dress > 0 && dressiness(looks[0]) <= dressiness({ items: before }) + 0.01;
+  // "She loves red": say whether there is any, not just what is in it.
+  const color = !t.now.any && t.scene.color ? setting({ color: t.scene.color }, looks[0]) || `With ${t.scene.color.word} in it. ` : '';
   const start = short || plain
     ? `${changed({ ...t.now, warm: short ? 0 : t.now.warm, dress: plain ? 0 : t.now.dress })}${short ? 'That’s about as warm as this gets. ' : ''}${plain ? 'That’s the dressiest you have for this. ' : ''}`
-    : lead;
+    : lead || color;
   return {
     ...base,
     content: `${start}${describe(looks[0], !!start)}`,
@@ -826,11 +838,11 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const good = reasons.filter((r) => !BAD.test(r)).slice(0, 2).map((r) => plainly(r));
     return { ...base, content: bad.length ? `Almost. ${bad[0]}, so I’d change that first.` : `Yes, I’d wear it. ${list(good.map((g, n) => (n ? lower(g) : g)))}.`, followUps: ['Something dressier', 'Something else'] };
   }
-  const slot = /^(and |ok |so )?(what |which )?(about )?(the |for )?([a-z]+)\s*\?*$/.exec(q)?.[5];
+  const slot = /^(and |ok |so )*(what |which )?(about )?(the |for )?([a-z]+)(?: then| with (?:it|that|this))?\s*\?*$/.exec(q)?.[5];
   const kind = slot && last?.length ? WORDS.find(([re]) => re.test(slot)) : undefined;
   if (kind && last) {
     const it = last.find(kind[2]);
-    if (it) return { ...base, content: `The ${it.name.toLowerCase()}.`, followUps: [`Different ${kind[1]}`, 'Something else'] };
+    if (it) return { ...base, content: `The ${it.name.toLowerCase()}. ${/s$/.test(it.name) ? 'They go' : 'It goes'} best with the rest.`, followUps: [`Different ${kind[1]}`, 'Something else'] };
   }
   if (/\b(delete|remove|get rid of|throw (out|away))\b/.test(q) && meant(q, ctx.wardrobe))
     return { ...base, content: 'Open it in your closet, tap the three dots and choose Remove. You can undo it right after.', actions: [{ type: 'go', label: 'Open my closet', to: 'closet' }] };
@@ -1431,7 +1443,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
 
   // "Which jacket?", "pick shoes for me": answer with that piece, inside a whole outfit.
-  const asked = /\b(?:which|what|pick|choose|find|suggest)(?: (?:a|an|me|some|out|my|the|pair of|good))* ([a-z]+)(?: (?:should|do|can|could|would) i (?:wear|take|bring|use|put on|pick)\b| for me\b| (?:for|to wear|today|tonight)\b)/.exec(q)?.[1] ?? /\bhelp me (?:pick|choose|find)(?: out)? (?:a|an|some|my|the)(?: pair of)? ([a-z]+)[?.! ]*$/.exec(q)?.[1];
+  // Just "which shoes?", with no outfit on screen.
+  const bare = /^(?:ok(?:ay)?,? |so,? |and |then |but )*(?:which|what|what about(?: the)?|and) ([a-z]+)(?: then| with (?:it|that|this|them)| though)?[?.! ]*$/.exec(q)?.[1];
+  const bareKind = bare && !/^(?:outfit|else|now|next|color|colour|day|time|size|weather)s?$/.test(bare) ? WORDS.find(([re]) => re.test(bare)) : undefined;
+  const asked = bareKind ? bare : (/\b(?:which|what|pick|choose|find|suggest)(?: (?:a|an|me|some|out|my|the|pair of|good))* ([a-z]+)(?: (?:should|do|can|could|would) i (?:wear|take|bring|use|put on|pick)\b| for me\b| (?:for|to wear|today|tonight)\b)/.exec(q)?.[1] ?? /\bhelp me (?:pick|choose|find)(?: out)? (?:a|an|some|my|the)(?: pair of)? ([a-z]+)[?.! ]*$/.exec(q)?.[1]);
   const sort = asked && !/^(outfit|look|clothes|thing|color|colour)s?$/.test(asked) ? WORDS.find(([re]) => re.test(asked)) : undefined;
   if (sort && !first.keep.length) {
     const near = (i: Item) => sort[2](i) || (/jacket|coat/.test(sort[1]) && i.category === 'outerwear');

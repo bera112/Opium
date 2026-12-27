@@ -151,11 +151,15 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
     }
   }
 
+  const blank = mode === 'find' && !!url && !name.trim() && !shapeTouched && !image;
+
   return (
     <form
       className="item-form"
       onSubmit={(e) => {
         e.preventDefault();
+        // Return on the link's own field: nothing says what it is yet, so ask for that first.
+        if (blank) return e.currentTarget.querySelector<HTMLInputElement>('[data-name]')?.focus();
         onSubmit(draft);
       }}
     >
@@ -205,8 +209,9 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
           )}
           <label>
             Name
-            <input value={name} onChange={(e) => onName(e.target.value)} placeholder={draft.name} />
+            <input data-name value={name} onChange={(e) => onName(e.target.value)} placeholder={draft.name} />
           </label>
+          {blank && <p className="muted no-place">The link doesn’t say what it is. Type a name, like “black wool coat”.</p>}
           {notClothes(name) && !shapeTouched && <p className="muted no-place">Hanger dresses you in what people see, so there’s no place for {notClothes(name)}.</p>}
           <label>
             Type

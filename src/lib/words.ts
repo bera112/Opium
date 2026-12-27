@@ -155,10 +155,12 @@ export function sceneIn(question: string): Scene {
     q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??
     q.match(new RegExp(`\\b(something|wear|dressed|outfit|look|dress me)(?: all)? in (?:all )?(${COLOR})\\b(?! \\w)`)) ??
     q.match(new RegExp(`\\b(something|wearing|wear|a|an) (${COLOR})(?: (?:outfit|look|fit)|$|[?.!,])`));
-  if (c) {
+  const liked = c ?? q.match(new RegExp(`\\b(he|she|they|i) (?:really )?(?:likes?|loves?) (${COLOR})\\b(?! \\w)`));
+  if (liked) {
+    const c = liked;
     const names = FAMILY[c[2]];
     scene.color = { word: c[2], all: /all|head|mono|tonal|only|dressed/.test(c[1]), hit: (i) => names.includes(colorName(i.color)) };
-  } else if (/\bcolou?rful|\bbright|\bpop of colou?r|\bmake it pop\b|\bmore colou?r\b/.test(q)) scene.color = { word: 'color', all: false, hit: (i) => !isNeutral(i.color) };
+  } else if (/\bmore (?:fun|interesting|playful|exciting)\b|\bless (?:boring|plain|basic|bland)\b|\b(?:too|so|kinda|bit) (?:boring|plain|basic|bland)\b(?!.*\bcloset\b)|\badd (?:some |more |a bit of |a little )?colou?r\b|\bcolou?rful|\bbright|\bpop of colou?r|\bmake it pop\b|\bmore colou?r\b/.test(q)) scene.color = { word: 'color', all: false, hit: (i) => !isNeutral(i.color) };
   else if (/\bmonochrom|\btonal\b|\bone colou?r\b/.test(q)) scene.color = { word: 'black', all: true, hit: (i) => FAMILY.black.includes(colorName(i.color)) };
   else if (/\bneutrals?\b/.test(q)) scene.color = { word: 'neutrals', all: true, hit: (i) => isNeutral(i.color) };
   else if (/\bfuneral|\bmemorial\b|\bwake\b/.test(q)) scene.color = { word: 'dark', all: false, hit: (i) => ['Black', 'Charcoal', 'Navy', 'Indigo'].includes(colorName(i.color)) };

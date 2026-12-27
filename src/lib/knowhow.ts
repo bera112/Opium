@@ -165,6 +165,6 @@ export function knowHow(question: string): string | undefined {
   const beside = BESIDE.find(([re]) => re.test(q))?.[1];
   if (beside) return beside;
   // "My coat is at the cleaners, what should I wear?" is about an outfit.
-  if (/\b(should|can|could|do|to) i? ?wear\b(?!.*\b(with|together)\b)|\boutfits?\b/.test(q) && !/\bi'?m .*\b(short|petite|skinny|thin|slim|tall|fat|big|chubby|heavy|overweight|curvy|plus size)\b/.test(q)) return undefined;
+  if (/\b(should|can|could|do|to) i? ?wear\b(?!.*\b(with|together|belt)\b)|\boutfits?\b/.test(q) && !/\bi'?m .*\b(short|petite|skinny|thin|slim|tall|fat|big|chubby|heavy|overweight|curvy|plus size)\b/.test(q)) return undefined;
   return FACTS.find(([re]) => re.test(q))?.[1] ?? pairing(q);
 }
