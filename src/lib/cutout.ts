@@ -104,11 +104,11 @@ export function cutOut(c: HTMLCanvasElement): HTMLCanvasElement | null {
  * Cuts along a 320×320 garment mask from the on-device model. Works on a bed, a floor or a
  * hanger. Null when the mask is empty or covers everything, so the caller can try another way.
  */
-export function cutWithMask(c: HTMLCanvasElement, mask: Uint8ClampedArray): HTMLCanvasElement | null {
+export function cutWithMask(c: HTMLCanvasElement, mask: Uint8ClampedArray, least = 0.02): HTMLCanvasElement | null {
   const S = 320;
   const keep = mainPieces(mask, S);
   const share = keep.reduce((n, v) => n + (v > 127 ? 1 : 0), 0) / keep.length;
-  if (share < 0.02 || share > 0.97) return null;
+  if (share < least || share > 0.97) return null;
   const m = document.createElement('canvas');
   m.width = m.height = S;
   const mg = m.getContext('2d')!;
@@ -127,8 +127,8 @@ export function cutWithMask(c: HTMLCanvasElement, mask: Uint8ClampedArray): HTML
   return cropToContent(out);
 }
 
-/** Drops specks (a floor gap, a stray sock): keeps the largest piece and anything a tenth its size, like the other shoe. */
-export function mainPieces(mask: Uint8ClampedArray, size: number): Uint8ClampedArray {
+/** The separate pieces in a mask, biggest first, each as its own mask. Specks (a floor gap, a stray sock) are left out. */
+export function partsOf(mask: Uint8ClampedArray, size: number): Uint8ClampedArray[] {
   const id = new Int32Array(mask.length);
   const area = [0];
   for (let s = 0; s < mask.length; s++) {
@@ -145,7 +145,63 @@ export function mainPieces(mask: Uint8ClampedArray, size: number): Uint8ClampedA
     }
   }
   const min = Math.max(...area) / 10;
-  return mask.map((v, i) => (id[i] && area[id[i]] >= min ? v : 0));
+  return area
+    .map((a, n) => ({ a, n }))
+    .filter((p) => p.n && p.a >= min)
+    .sort((x, y) => y.a - x.a)
+    .map(({ n }) => mask.map((v, i) => (id[i] === n ? v : 0)));
+}
+
+export const together = (masks: Uint8ClampedArray[]) => masks[0].map((_, i) => masks.reduce((m, k) => Math.max(m, k[i]), 0));
+
+/** Keeps the largest piece and anything a tenth its size, like the other shoe. */
+export function mainPieces(mask: Uint8ClampedArray, size: number): Uint8ClampedArray {
+  const parts = partsOf(mask, size);
+  return parts.length ? together(parts) : mask.map(() => 0);
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** Where a mask is, as fractions of the picture. */
+export function boxOf(mask: Uint8ClampedArray, size: number): Box {
+  let [x0, y0, x1, y1] = [size, size, -1, -1];
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] < 40) continue;
+    const x = i % size;
+    const y = Math.floor(i / size);
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  return { x: x0 / size, y: y0 / size, w: Math.max(0, x1 - x0 + 1) / size, h: Math.max(0, y1 - y0 + 1) / size };
+}
+
+/**
+ * Which parts belong to one piece: the two shoes of a pair, the two ends of a belt, or parts that
+ * lie across each other. `kinds` is what each part looks like on its own.
+ */
+export function pairUp(boxes: Box[], kinds: ('shoes' | 'belt' | 'other')[]): number[][] {
+  const groups: number[][] = [];
+  const left = new Set(boxes.keys());
+  const over = (a: Box, b: Box) => (Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))) / Math.min(a.w * a.h, b.w * b.h);
+  const gap = (a: Box, b: Box) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
+  for (const n of boxes.keys()) {
+    if (!left.has(n)) continue;
+    left.delete(n);
+    const group = [n];
+    if (kinds[n] !== 'other') {
+      const mate = [...left].filter((m) => kinds[m] === kinds[n]).sort((a, b) => gap(boxes[n], boxes[a]) - gap(boxes[n], boxes[b]))[0];
+      if (mate != null) (group.push(mate), left.delete(mate));
+    }
+    for (const m of [...left]) if (kinds[m] === 'other' && kinds[n] === 'other' && over(boxes[n], boxes[m]) > 0.45) (group.push(m), left.delete(m));
+    groups.push(group);
+  }
+  return groups;
 }
 
 /**

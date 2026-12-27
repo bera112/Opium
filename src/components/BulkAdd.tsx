@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES } from '../types';
 import { PALETTE, pieceName } from '../lib/colors';
-import { PIECE, processPhoto } from '../lib/image';
+import { PIECE, processPieces, type Photo } from '../lib/image';
 import { describeGarment } from '../lib/ai';
 import { uid } from '../lib/store';
 import { DEFAULT_STYLES } from '../lib/styles';
@@ -44,7 +44,8 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel, onLeft }: Props) {
   const ready = useRef<Item[]>([]);
   ready.current = pieces.map(({ guesses: _g, named: _n, touched: _t, reading: _r, ...item }) => ({ ...item, name: item.name.trim() || pieceName(item.color, SHAPES[item.shape].label) }));
   const working = done < total;
-  const perRow = total === 1 ? 1 : total <= 4 ? 2 : 3;
+  const count = Math.max(total, pieces.length);
+  const perRow = count === 1 ? 1 : count <= 4 ? 2 : 3;
   const open = pieces.find((p) => p.id === openId);
 
   useEffect(() => {
@@ -66,17 +67,24 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel, onLeft }: Props) {
     const reads: Promise<void>[] = [];
     for (const [n, f] of files.slice(0, MOST).entries()) {
       try {
-        const { dataUrl, color, shapes = [] } = await processPhoto(f, PIECE, { cutout: true });
+        let k = 0;
+        const hang = ({ dataUrl, color, shapes = [] }: Photo) => {
+          if (!alive.current) return;
+          const shape = shapes[0] ?? 'tee';
+          const id = uid('own');
+          const addedAt = now + n + k++ / 100;
+          setPieces((ps) => [
+            ...ps,
+            { id, image: dataUrl, color, shape, category: SHAPES[shape].category, guesses: shapes, name: pieceName(color, SHAPES[shape].label), styles: DEFAULT_STYLES[shape], seasons: [...SEASONS] as Season[], addedAt, reading: autoFill },
+          ]);
+          if (autoFill) reads.push(read(id, dataUrl));
+        };
+        const found = await processPieces(f, PIECE, true, hang);
         if (!alive.current) return;
-        const shape = shapes[0] ?? 'tee';
-        const id = uid('own');
-        setPieces((ps) => [
-          ...ps,
-          { id, image: dataUrl, color, shape, category: SHAPES[shape].category, guesses: shapes, name: pieceName(color, SHAPES[shape].label), styles: DEFAULT_STYLES[shape], seasons: [...SEASONS] as Season[], addedAt: now + n, reading: autoFill },
-        ]);
-        if (autoFill) reads.push(read(id, dataUrl));
+        // Photos that had to be cut out another way come back all at once.
+        if (!k) found.forEach(hang);
         // Two readings at a time keep it quick without flooding the service.
-        if (reads.length >= 2) await reads.shift();
+        while (reads.length >= 2) await reads.shift();
       } catch {
         setUnread((x) => x + 1);
       }
@@ -121,9 +129,9 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel, onLeft }: Props) {
 
   return (
     <div className="bulk" data-noswipe>
-      <h2>{total === 1 ? 'Your piece' : 'Your pieces'}</h2>
+      <h2>{count === 1 ? 'Your piece' : 'Your pieces'}</h2>
       <p className="muted" role="status">
-        {working ? (total === 1 ? 'Cutting it out of the photo…' : `Hanging up ${Math.min(done + 1, total)} of ${total}…`) : pieces.length ? total === 1 ? 'Tap it to fix anything that’s off.' : 'Tap a piece to fix anything that’s off.' : 'None of these could be added.'}
+        {working ? (total === 1 ? 'Cutting it out of the photo…' : `Hanging up ${Math.min(done + 1, total)} of ${total}…`) : pieces.length ? count === 1 ? 'Tap it to fix anything that’s off.' : 'Tap a piece to fix anything that’s off.' : 'None of these could be added.'}
       </p>
       {total > 1 && <i className="bulk-progress" aria-hidden="true" style={{ '--done': done / total, opacity: working ? 1 : 0 } as React.CSSProperties} />}
 
