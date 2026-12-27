@@ -178,3 +178,11 @@ it('does not suggest the same outfit for every plan in a conversation', () => {
   expect(new Set(looks).size).toBeGreaterThanOrEqual(4);
   expect(t[2].outfits![0].itemIds.map((id) => by.get(id)!.shape)).not.toContain('jeans');
 });
+
+it('hears the temperature however it is said', () => {
+  for (const q of ['its 75 and sunny', 'sunny and 75', '75 today', "it's 75 what should i wear"]) {
+    const shapes = talk(q)[0].outfits![0].itemIds.map((id) => by.get(id)!.shape);
+    expect(shapes, q).not.toContain('coat');
+    expect(shapes, q).not.toContain('knit');
+  }
+});
