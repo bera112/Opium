@@ -80,6 +80,8 @@ const SLIPS: [RegExp, string][] = [
   [/^what (?:can|should|do) i wear (?:for )?(?:the next )?([2-6]|two|three|four|five|six) days(?: in a row)?[?.! ]*$/i, 'show me $1 outfits'],
   [/^(?:can|should|could) i wear red (?:to|at) (?:a|the|my .*?) wedding\b.*/i, 'is red okay for a wedding'],
   [/\bmake ?up (?:for|with) (?:this|that|my) (?:outfit|look)\b/i, 'makeup'],
+  [/^(?:it'?s |finally )?sweater weather[!. ]*$/i, 'what goes with my sweater'],
+  [/^layering(?: ideas| tips| help)?[?.! ]*$/i, 'how to layer'],
   [/^compare (?:my |the )?(.+?) (?:and|with|to|vs\.?|versus) (?:my |the )?(.+)$/i, '$1 or $2'],
   [/^how (?:many days|long)(?: has it been| is it)?(?: ago)? since i(?:'ve| have)? (?:last )?(?:wore|worn) /i, 'when did i last wear '],
   [/^(?:which|what) (?:piece|item|thing|of my (?:clothes|pieces))(?: of mine)? (?:costs?|cost) (?:me )?(?:the )?most\??$/i, 'what is my most expensive piece'],

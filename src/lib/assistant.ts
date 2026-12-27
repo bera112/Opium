@@ -973,6 +973,25 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/^(?:please |can you )*(?:clear|delete|remove|cancel|reset|empty|undo) (?:my |the |all my |all )?(?:week|plans?|calendar|planner|planned outfits?)[\s.!]*$/.test(q))
     return { ...base, content: Object.keys(ctx.plans).length ? 'You can do that in Week: open a day, tap the three dots, then “Remove the plan”.' : 'Your week is already empty.', actions: [{ type: 'go', label: 'Open my week', to: 'planner' }] };
   const shown = history[history.length - 1]?.outfits ?? [];
+  // "Umbrella?", "warm enough for shorts?": the forecast answers, or the month does.
+  const bring = /^(?:so |and |hey )*(?:(?:do|should|will|would) i (?:need|bring|take|wear|pack|want) |is it |bring )?(?:cold enough for |too cold for |(?:warm|hot) enough (?:for|to wear) )?(?:an? |my |some )?(umbrella|gloves|scarf|hat|beanie|shorts|sunscreen|sunglasses)(?: (?:today|tonight|tomorrow|outside|weather))*[\s?.!]*$/.exec(q)?.[1];
+  if (bring && (bring === 'umbrella' || /\b(?:need|bring|take|enough|too cold|should|do i)\b/.test(q)) && !shown.length) {
+    const ahead = /tomorrow/.test(q);
+    const w = ctx.forecast?.[ahead ? weekdayIn(q)! : dayKey()];
+    const mine = ctx.wardrobe.find((i) => !i.away && meant(bring, ctx.wardrobe)?.hit(i));
+    const which = mine ? `Your ${mine.name.toLowerCase()} would do.` : '';
+    const about = w ? `It’${ahead ? 'll be' : 's'} ${inWords(w)}, down to ${temp(w.low)}.` : '';
+    const month = new Date().toLocaleDateString('en-US', { month: 'long' });
+    const cold = currentSeason() === 'winter';
+    const say = (yes: boolean, blind: string) => `${w ? `${yes !== /too cold/.test(q) ? 'Yes' : 'No'}. ${about}` : blind} ${(w ? !yes : bring === 'shorts') ? '' : which}`.trim();
+    const wet = !!w && (w.rainChance >= 50 || /Rain|Drizzle|Thunder/.test(w.label));
+    const text =
+      bring === 'umbrella' ? say(wet, 'I don’t have your forecast. If the sky looks grey, a small one in the bag costs you nothing.')
+      : bring === 'shorts' ? say(!!w && w.high >= 20, cold ? `Not in ${month}, unless you’re somewhere warm. From about ${temp(20)} they’re comfortable.` : `From about ${temp(20)} they’re comfortable. Below that, light trousers.`)
+      : bring === 'sunscreen' || bring === 'sunglasses' ? say(!!w && !wet && w.label !== 'Cloudy', 'If you’ll be outside for more than half an hour, yes. Even in winter.')
+      : say(!!w && w.low <= 5, cold ? `In ${month}, most likely. Below ${temp(4)} you’ll be glad of it.` : `Only below about ${temp(4)}.`);
+    return { ...base, content: text, followUps: ['What should I wear today?'] };
+  }
   // "Do I need a jacket?" is about the day, not about buying one.
   if (/^(?:so |and |but )*(?:do i|does (?:this|it|that)|should i|will i|would i|is it) (?:even |really )?(?:need|wear|bring|take|cold enough for) (?:a |my )?(?:jacket|coat|layer)(?: (?:with (?:this|it|that)|today|tonight|tomorrow|for (?:this|it)|on top|outside|over (?:this|it)))*[\s?.!]*$/.test(q)) {
     const now = currentSeason();
