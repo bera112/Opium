@@ -24,7 +24,7 @@ export function plainly(reason: string, n = 0): string {
   const hit = SAY.find(([re]) => re.test(reason));
   if (!hit) return reason;
   const m = hit[0].exec(reason)!;
-  return hit[1][n % hit[1].length].replace('$1', (m[1] ?? '').toLowerCase());
+  return hit[1][n % hit[1].length].replace('$1', (m[1] ?? '').toLowerCase().replace(/^(forest|sage)$/, '$1 green'));
 }
 /** The same outfit always gets the same words. */
 export const pickOf = (ids: string) => [...ids].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);

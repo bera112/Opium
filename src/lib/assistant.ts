@@ -259,7 +259,7 @@ const OCCASIONS: [RegExp, Style][] = [
 ];
 
 /** When the closet has nothing for an occasion, the next closest thing to try. */
-const NEXT_BEST: Record<Style, Style[]> = { formal: ['smart'], smart: ['casual'], sporty: ['casual'], street: ['casual'], casual: [] };
+const NEXT_BEST: Record<Style, Style[]> = { formal: ['smart'], smart: [], sporty: [], street: ['casual'], casual: [] };
 const DRESSY: Record<Style, number> = { formal: 3, smart: 2, casual: 0, street: 0, sporty: -1 };
 /** How dressed up one piece is. Something you'd also wear casually (jeans) counts for less. */
 const dressy = (i: Item) => Math.max(...i.styles.map((x) => DRESSY[x]), 0) - (i.styles.some((x) => DRESSY[x] <= 0) ? 1 : 0);
@@ -332,8 +332,9 @@ export function describe(o: ScoredOutfit, brief = false): string {
 /** What you'd leave at home for a wedding, if you own something else for that spot. */
 const RELAXED = new Set<Shape>(['tee', 'hoodie', 'jeans', 'shorts', 'sneakers', 'cap', 'beanie']);
 function dressedUp(pool: Item[]): Item[] {
-  const has = new Set(pool.filter((i) => !RELAXED.has(i.shape)).map((i) => i.category));
-  return pool.filter((i) => !RELAXED.has(i.shape) || (i.category !== 'accessory' && !has.has(i.category)));
+  const relaxed = (i: Item) => RELAXED.has(i.shape) || (i.styles.includes('sporty') && !i.styles.includes('smart'));
+  const has = new Set(pool.filter((i) => !relaxed(i)).map((i) => i.category));
+  return pool.filter((i) => !relaxed(i) || (i.category !== 'accessory' && !has.has(i.category)));
 }
 
 /** How much of an outfit is in the asked color. Bags and hats count for less than clothes. */
@@ -400,6 +401,10 @@ function varied(ranked: { o: ScoredOutfit; r: number }[], n: number, accessories
 }
 
 /** Looks for an occasion, relaxing step by step (formal → smart → anything) so there is always an answer. */
+/** How far a piece is from dressed up, for closets without a complete smart outfit: a shirt with jeans beats a hoodie. */
+const TOO_CASUAL: Partial<Record<Shape, number>> = { hoodie: 0.25, shorts: 0.3, tee: 0.14, jeans: 0.09, sneakers: 0.09, sandals: 0.12, cap: 0.2, beanie: 0.12, jacket: 0.05 };
+const tooCasual = (i: Item) => (i.styles.includes('sporty') && !i.styles.includes('smart') ? 0.25 : 0) + (TOO_CASUAL[i.shape] ?? (i.styles.some((s) => s === 'smart' || s === 'formal') ? 0 : 0.12));
+
 function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wish = NO_WISH, lock: Item[] = [], shown: string[][] = [], scene: Scene = {}): { looks: ScoredOutfit[]; relaxed?: Style | 'any' } {
   const season = scene.season ?? currentSeason();
   const fancy = occasion === 'formal' || w.dress > 0;
@@ -440,18 +445,33 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       if (scene.color) r += 0.9 * share(o, scene.color);
       if (scene.season === 'summer' && w.warm <= 0) r -= 0.06 * warmth(o.items);
       if (scene.snow) r += 0.05 * warmth(o.items);
+      if (step === 'any' && (occasion === 'smart' || occasion === 'formal')) r -= o.items.reduce((n, i) => n + tooCasual(i), 0);
       r -= 0.04 * o.items.filter((i) => (i.lastWorn ?? 0) > recent && i.category !== 'shoes' && i.category !== 'outerwear').length;
       if (w.warm) r += 0.08 * w.warm * warmth(o.items);
       if (w.dress) r += 0.2 * w.dress * dressiness(o);
       if (fancy) r += 0.25 * dressiness(o) + (o.items.some((i) => i.shape === 'shirt' || i.shape === 'blouse' || i.category === 'dress') ? 0.12 : 0);
       else if (occasion && step === 'any') r -= 0.2 * Math.abs(dressiness(o) - DRESSY[occasion]);
+      // Properly dressed up means all of it: a suit jacket over a polo is only halfway there.
+      if (occasion === 'formal' && !scene.festive) r -= 0.07 * o.items.filter((i) => i.category !== 'accessory' && !i.styles.includes('formal')).length;
+      if (occasion === 'formal' && scene.festive) r -= 0.04 * o.items.filter((i) => ['top', 'bottom', 'shoes'].includes(i.category) && !i.styles.includes('formal')).length;
+      // Something to move in, even when nothing was made for it.
+      if (occasion === 'sporty') r -= 0.2 * o.items.filter((i) => !i.styles.includes('sporty') && !['tee', 'hoodie', 'shorts', 'sneakers'].includes(i.shape)).length;
       // Weddings and the like: a dress is the easy answer, and a colorful one when it’s warm.
       if (scene.festive && !w.swap) r -= 0.07 * o.items.filter((i) => ['knit', 'hoodie', 'cardigan', 'jeans'].includes(i.shape) || (i.shape === 'bag' && /canvas/i.test(i.name))).length;
       if (scene.festive && !w.swap && o.items.some((i) => i.category === 'dress')) r += 0.1 + ((season === 'summer' || season === 'spring') && o.items.some((i) => i.category === 'dress' && !isNeutral(i.color)) ? 0.14 : 0);
       if (w.other) r -= 0.12 * o.items.filter((i) => seen.has(i.id) && i.category !== 'shoes').length;
       return { o, r };
     });
-    return { looks: varied(ranked, w.count ?? 3, w.swap === 'accessory'), relaxed: step === occasion || !occasion ? undefined : step };
+    const want = w.count ?? 3;
+    const looks = varied(ranked, want, w.swap === 'accessory');
+    // One idea isn't much of a choice: add a couple of the next best kind.
+    if (looks.length < 2 && occasion && !w.swap && !shown.length && step !== 'any' && season !== 'summer') {
+      const have = new Set(looks.map((o) => o.key));
+      const wider = gen({ season, nearSeason: true, occasion: 'any' }).filter((o) => !have.has(o.key));
+      const near = wider.map((o) => ({ o, r: o.score - o.items.reduce((n, i) => n + (fancy || occasion === 'smart' ? tooCasual(i) : 0), 0) - 0.1 * o.items.filter((i) => looks[0]?.items.includes(i)).length }));
+      looks.push(...varied(near, want - looks.length));
+    }
+    return { looks, relaxed: step === occasion || !occasion ? undefined : step };
   }
   return { looks: [] };
 }
@@ -1252,7 +1272,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const pick = looks[0]?.items.map((i) => i.id) ?? [];
   const note =
     occasion && relaxed
-      ? relaxed === 'any'
+      ? occasion === 'sporty'
+        ? 'Nothing made for sports yet, so this is the easiest to move in. '
+        : relaxed === 'any'
         ? `You don’t have a full ${occasion} outfit yet, so this is the closest. `
         : `You don’t have a full ${occasion} outfit yet, so this is ${relaxed === 'smart' ? 'the smartest you own' : `your best ${relaxed} option`}. `
       : '';

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES, STYLES } from '../types';
+import { DEFAULT_STYLES, stylesFor } from '../lib/styles';
 import { PALETTE, colorName, pieceName } from '../lib/colors';
 import { colorIn, readLink, shapeIn } from '../lib/link';
 import { PIECE, processPhoto } from '../lib/image';
@@ -24,15 +25,6 @@ interface Props {
   /** What you own, to warn about duplicates. */
   wardrobe?: Item[];
 }
-
-export const DEFAULT_STYLES: Record<Shape, Style[]> = {
-  tee: ['casual'], shirt: ['smart', 'casual'], blouse: ['smart', 'casual'], knit: ['casual', 'smart'], cardigan: ['casual', 'smart'], hoodie: ['casual', 'street'],
-  jacket: ['casual'], blazer: ['smart', 'formal'], coat: ['smart', 'casual'],
-  jeans: ['casual', 'street'], trousers: ['smart', 'casual'], shorts: ['casual'], skirt: ['casual', 'smart'],
-  dress: ['casual', 'smart'], jumpsuit: ['casual', 'smart'], sneakers: ['casual', 'street'], boots: ['casual', 'smart'], dressShoes: ['smart', 'formal'],
-  heels: ['smart', 'formal'], flats: ['casual', 'smart'], sandals: ['casual'],
-  bag: ['casual', 'smart'], cap: ['casual', 'sporty'], beanie: ['casual', 'street'], scarf: ['casual', 'smart'], belt: ['casual', 'smart'],
-};
 
 function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -88,7 +80,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
   function pickShape(s: Shape) {
     setShape(s);
     setShapeTouched(true);
-    if (!touchedStyles) setStyles(DEFAULT_STYLES[s]);
+    if (!touchedStyles) setStyles(stylesFor(s, name));
   }
 
   /** "Navy wool coat" already says what it is and what color. */
@@ -102,10 +94,8 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
 
   function learn(text: string) {
     const kind = shapeIn(text);
-    if (kind && !shapeTouched) {
-      setShape(kind);
-      if (!touchedStyles) setStyles(DEFAULT_STYLES[kind]);
-    }
+    if (kind && !shapeTouched) setShape(kind);
+    if (!touchedStyles) setStyles(stylesFor(kind && !shapeTouched ? kind : shape, text));
     const hue = colorIn(text);
     if (hue && !colorTouched && !image) setColor(hue);
   }
@@ -131,7 +121,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
       setGuesses(shapes);
       if (shapes[0] && !shapeTouched) {
         setShape(shapes[0]);
-        if (!touchedStyles) setStyles(DEFAULT_STYLES[shapes[0]]);
+        if (!touchedStyles) setStyles(stylesFor(shapes[0], name));
       }
       if (autoFill) void readPhoto(dataUrl);
     } catch {

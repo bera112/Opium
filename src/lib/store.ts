@@ -5,6 +5,7 @@ import { photoFields } from './photos';
 import { STARTER_WARDROBE } from './data';
 import type { AssistantTurn } from './assistant';
 import { currentSeason, dayKey } from './outfits';
+import { styled } from './styles';
 import { fill, keepPhotos, slim } from './photobox';
 
 export interface State {
@@ -178,11 +179,11 @@ export function reducer(state: State, action: Action): State {
 function baseReducer(state: State, action: Action): State {
   switch (action.type) {
     case 'addItem':
-      return { ...state, wardrobe: [action.item, ...state.wardrobe] };
+      return { ...state, wardrobe: [styled(action.item), ...state.wardrobe] };
     case 'addItems':
-      return { ...state, wardrobe: [...action.items, ...state.wardrobe] };
+      return { ...state, wardrobe: [...action.items.map(styled), ...state.wardrobe] };
     case 'updateItem': {
-      const swap = (list: Item[]) => list.map((i) => (i.id === action.item.id ? action.item : i));
+      const swap = (list: Item[]) => list.map((i) => (i.id === action.item.id ? (i.name !== action.item.name || i.shape !== action.item.shape ? styled(action.item) : action.item) : i));
       return { ...state, wardrobe: swap(state.wardrobe), wishlist: swap(state.wishlist) };
     }
     case 'removeItem':
@@ -324,7 +325,7 @@ export function mend(saved: Partial<State>): State {
   const pieces = (v: unknown) =>
     listOf<Item>(v, (i) => typeof i.id === 'string' && i.shape in SHAPES).map((i) =>
       typeof i.name === 'string' && /^#[0-9a-f]{3,8}$/i.test(i.color) && Array.isArray(i.styles) && Array.isArray(i.seasons) && i.category
-        ? i
+        ? styled(i)
         : {
             ...i,
             name: typeof i.name === 'string' ? i.name : SHAPES[i.shape].label,

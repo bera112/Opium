@@ -5,7 +5,7 @@ import { PALETTE, pieceName } from '../lib/colors';
 import { PIECE, processPhoto } from '../lib/image';
 import { describeGarment } from '../lib/ai';
 import { uid } from '../lib/store';
-import { DEFAULT_STYLES } from './ItemForm';
+import { DEFAULT_STYLES } from '../lib/styles';
 import { Icon } from './Icon';
 import { OrbStage } from './OrbStage';
 import { onRails, StoredArt } from './Rails';
