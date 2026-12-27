@@ -4,11 +4,10 @@ import type { Category, Item } from '../types';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { PALETTE, colorName } from '../lib/colors';
 import { plural } from '../lib/outfits';
-import { FilePick } from '../components/FilePick';
+import { FirstPieces } from '../components/FirstPieces';
 import { SEASONS, type Season } from '../types';
 import { onRails, StoredArt } from '../components/Rails';
 import { Icon } from '../components/Icon';
-import { OrbStage } from '../components/OrbStage';
 import { Words, usePages, type Word } from '../components/Words';
 import type { CloudStatus } from '../lib/cloud';
 import { WardrobeStats } from '../components/WardrobeStats';
@@ -17,7 +16,7 @@ import { STARTER_WARDROBE } from '../lib/data';
 
 interface Props {
   wardrobe: Item[];
-  onAdd: () => void;
+  onManual: () => void;
   onOpen: (item: Item) => void;
   onShopCategory: (c: Category) => void;
   onLoadStarter: () => void;
@@ -55,7 +54,7 @@ const SORTS: Record<Sort, string> = { recent: 'Newest first', most: 'Most worn',
 const SAMPLE_IDS = new Set(STARTER_WARDROBE.map((i) => i.id));
 const DAYS = 24 * 3600 * 1000;
 
-export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, sampleNoticeHidden, onHideSample, onBulk, onAllBack, onSearch, onEdge }: Props) {
+export function Wardrobe({ wardrobe, onManual, onOpen, onLoadStarter, onClear, sampleNoticeHidden, onHideSample, onBulk, onAllBack, onSearch, onEdge }: Props) {
   const away = wardrobe.filter((i) => i.away);
   const [filter, setFilter] = useState<Category | 'all' | 'away'>('all');
   const [color, setColor] = useState('all');
@@ -119,22 +118,7 @@ export function Wardrobe({ wardrobe, onAdd, onOpen, onLoadStarter, onClear, samp
 
   if (!wardrobe.length) {
     return (
-      <div className="empty-state">
-        <OrbStage />
-        <h2>No clothes yet</h2>
-        <p>Add what you own. A photo is enough.</p>
-        <div className="actions center">
-          <button className="btn primary" onClick={onAdd}>
-            <Icon name="plus" size={16} /> Add your first piece
-          </button>
-          <FilePick className="btn ghost" accept="image/*" multiple onFiles={onBulk}>
-            <Icon name="camera" size={16} /> Add several photos
-          </FilePick>
-          <button className="btn ghost" onClick={onLoadStarter}>
-            Load a sample wardrobe
-          </button>
-        </div>
-      </div>
+      <FirstPieces title="Your closet is empty" text="Photograph a few pieces on a bed or the floor. Hanger cuts them out and hangs them up here." onPhotos={onBulk} onManual={onManual} onSample={onLoadStarter} />
     );
   }
 

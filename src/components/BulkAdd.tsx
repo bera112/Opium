@@ -1,27 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES } from '../types';
-import { colorName } from '../lib/colors';
+import { PALETTE, pieceName } from '../lib/colors';
 import { processPhoto } from '../lib/image';
 import { describeGarment } from '../lib/ai';
 import { uid } from '../lib/store';
 import { DEFAULT_STYLES } from './ItemForm';
 import { Icon } from './Icon';
+import { OrbStage } from './OrbStage';
+import { onRails, StoredArt } from './Rails';
+import { ShapeChips } from './ShapeChips';
 
-interface Row {
-  key: string;
-  image: string;
-  color: string;
-  shape: Shape;
-  /** Likely types from the photo, best first. */
+/** A photo's piece while you check it: the finished item plus what we guessed. */
+interface Piece extends Item {
   guesses: Shape[];
-  name: string;
-  styles: Style[];
-  seasons: Season[];
-  brand: string;
-  status: 'reading' | 'ready' | 'failed';
-  touched: boolean;
+  /** The name was typed or read from the photo, so it no longer follows the type and color. */
+  named?: boolean;
+  touched?: boolean;
+  reading?: boolean;
 }
+
+const MOST = 60;
 
 interface Props {
   files: File[];
@@ -30,160 +29,146 @@ interface Props {
   onCancel: () => void;
 }
 
-/** Add a batch of photos at once; Claude fills in each piece while you review. */
+/** Adding photos: each piece is cut out and hung up in front of you. Tap one to correct it. */
 export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [preparing, setPreparing] = useState(true);
+  const total = Math.min(files.length, MOST);
+  const [pieces, setPieces] = useState<Piece[]>([]);
   const [done, setDone] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const [openId, setOpenId] = useState<string>();
+  const alive = useRef(true);
   const started = useRef(false);
-
-  const patch = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
+  const working = done < total;
+  const perRow = total === 1 ? 1 : total <= 4 ? 2 : 3;
+  const open = pieces.find((p) => p.id === openId);
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    (async () => {
-      const prepared: Row[] = [];
-      for (const f of files.slice(0, 24)) {
-        try {
-          const { dataUrl, color, shapes = [] } = await processPhoto(f, 420, { cutout: true });
-          prepared.push({ key: uid('row'), image: dataUrl, color, shape: shapes[0] ?? 'tee', guesses: shapes, name: '', styles: DEFAULT_STYLES[shapes[0] ?? 'tee'], seasons: [...SEASONS], brand: '', status: autoFill ? 'reading' : 'ready', touched: false });
-        } catch {
-          /* skip unreadable files */
-        }
-        setDone((n) => n + 1);
-      }
-      setRows(prepared);
-      setPreparing(false);
-      if (!autoFill) return;
-      // Two at a time keeps it quick without flooding the service.
-      let next = 0;
-      const worker = async () => {
-        while (next < prepared.length) {
-          const r = prepared[next++];
-          try {
-            const g = await describeGarment(r.image);
-            setRows((rs) =>
-              rs.map((x) =>
-                x.key !== r.key || x.touched
-                  ? x.key === r.key
-                    ? { ...x, status: 'ready' }
-                    : x
-                  : {
-                      ...x,
-                      status: g.isClothing ? 'ready' : 'failed',
-                      shape: g.isClothing ? g.shape : x.shape,
-                      name: g.name || x.name,
-                      color: g.color || x.color,
-                      styles: g.styles.length ? g.styles : DEFAULT_STYLES[g.shape],
-                      seasons: g.seasons.length ? g.seasons : x.seasons,
-                      brand: g.brand,
-                    },
-              ),
-            );
-          } catch {
-            setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, status: 'failed' } : x)));
-          }
-        }
-      };
-      await Promise.all([worker(), worker()]);
-    })();
-  }, [files, autoFill]);
+    alive.current = true;
+    if (!started.current) {
+      started.current = true;
+      void run();
+    }
+    return () => void (alive.current = false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const reading = rows.filter((r) => r.status === 'reading').length;
-
-  function submit() {
+  async function run() {
     const now = Date.now();
-    onAdd(
-      rows.map((r, n) => ({
-        id: uid('own'),
-        name: r.name.trim() || `${colorName(r.color)} ${SHAPES[r.shape].label.toLowerCase()}`,
-        shape: r.shape,
-        category: SHAPES[r.shape].category,
-        color: r.color,
-        styles: r.styles.length ? r.styles : ['casual'],
-        seasons: r.seasons,
-        brand: r.brand || undefined,
-        image: r.image,
-        addedAt: now + n,
-      })),
+    const reads: Promise<void>[] = [];
+    for (const [n, f] of files.slice(0, MOST).entries()) {
+      try {
+        const { dataUrl, color, shapes = [] } = await processPhoto(f, 420, { cutout: true });
+        if (!alive.current) return;
+        const shape = shapes[0] ?? 'tee';
+        const id = uid('own');
+        setPieces((ps) => [
+          ...ps,
+          { id, image: dataUrl, color, shape, category: SHAPES[shape].category, guesses: shapes, name: pieceName(color, SHAPES[shape].label), styles: DEFAULT_STYLES[shape], seasons: [...SEASONS] as Season[], addedAt: now + n, reading: autoFill },
+        ]);
+        if (autoFill) reads.push(read(id, dataUrl));
+        // Two readings at a time keep it quick without flooding the service.
+        if (reads.length >= 2) await reads.shift();
+      } catch {
+        setUnread((x) => x + 1);
+      }
+      if (!alive.current) return;
+      setDone(n + 1);
+    }
+  }
+
+  async function read(id: string, image: string) {
+    const g = await describeGarment(image).catch(() => null);
+    setPieces((ps) =>
+      ps.map((p) => {
+        if (p.id !== id) return p;
+        if (!g?.isClothing || p.touched) return { ...p, reading: false };
+        const styles: Style[] = g.styles.length ? g.styles : DEFAULT_STYLES[g.shape];
+        return { ...p, reading: false, shape: g.shape, category: SHAPES[g.shape].category, name: g.name || p.name, named: !!g.name, color: g.color || p.color, styles, seasons: g.seasons.length ? g.seasons : p.seasons, brand: g.brand || undefined };
+      }),
     );
   }
 
+  const change = (id: string, next: Partial<Piece>) =>
+    setPieces((ps) =>
+      ps.map((p) => {
+        if (p.id !== id) return p;
+        const q = { ...p, ...next, touched: true };
+        if (next.shape) Object.assign(q, { category: SHAPES[next.shape].category, styles: DEFAULT_STYLES[next.shape] });
+        return q.named ? q : { ...q, name: pieceName(q.color, SHAPES[q.shape].label) };
+      }),
+    );
+  const leaveOut = (id: string) => (setPieces((ps) => ps.filter((p) => p.id !== id)), setOpenId(undefined));
+
+  function submit() {
+    onAdd(pieces.map(({ guesses: _g, named: _n, touched: _t, reading: _r, ...item }) => ({ ...item, name: item.name.trim() || pieceName(item.color, SHAPES[item.shape].label) })));
+  }
+
+  const left = files.length - total;
+  const notes = [
+    unread ? `${unread === 1 ? 'One file' : `${unread} files`} couldn’t be opened as a photo, so ${unread === 1 ? 'it was' : 'they were'} left out.` : '',
+    left ? `That’s ${MOST} at once. Add the other ${left} next.` : '',
+  ].filter(Boolean);
+
   return (
-    <div className="bulk">
-      <h2>Add {files.length === 1 ? 'a photo' : `${files.length} photos`}</h2>
-      <p className="muted">
-        {preparing
-          ? `Cutting out your clothes (${done} of ${Math.min(files.length, 24)})…`
-          : autoFill
-            ? reading
-              ? `Reading your photos (${rows.length - reading} of ${rows.length} done). Fix anything it gets wrong.`
-              : 'Check the details, then add them to your wardrobe.'
-            : 'Fix any type that looks wrong, then add them.'}
+    <div className="bulk" data-noswipe>
+      <h2>{total === 1 ? 'Your piece' : 'Your pieces'}</h2>
+      <p className="muted" role="status">
+        {working ? (total === 1 ? 'Cutting it out of the photo…' : `Hanging up ${Math.min(done + 1, total)} of ${total}…`) : pieces.length ? total === 1 ? 'Tap it to fix anything that’s off.' : 'Tap a piece to fix anything that’s off.' : 'None of these could be added.'}
       </p>
-      <ul className="bulk-rows">
-        {rows.map((r) => (
-          <li key={r.key} className={`bulk-row ${r.status}`}>
-            <img src={r.image} alt="" />
-            <div className="bulk-fields">
-              <input
-                value={r.name}
-                placeholder={r.status === 'reading' ? 'Reading…' : `${colorName(r.color)} ${SHAPES[r.shape].label.toLowerCase()}`}
-                onChange={(e) => patch(r.key, { name: e.target.value, touched: true })}
-                aria-label="Name"
-              />
-              <div className="bulk-line">
-                <select
-                  value={r.shape}
-                  onChange={(e) => {
-                    const s = e.target.value as Shape;
-                    patch(r.key, { shape: s, styles: DEFAULT_STYLES[s], touched: true });
-                  }}
-                  aria-label="Type"
-                >
-                  {r.guesses.length > 0 && (
-                    <optgroup label="Looks like">
-                      {r.guesses.map((g) => (
-                        <option key={g} value={g}>
-                          {SHAPES[g].label}
+      {total > 1 && <i className="bulk-progress" aria-hidden="true" style={{ '--done': done / total, opacity: working ? 1 : 0 } as React.CSSProperties} />}
+
+      {!pieces.length && (working ? <OrbStage mood="thinking" /> : <OrbStage />)}
+      <div className="item-grid stage bulk-grid" data-n={perRow}>
+        {onRails(pieces, perRow, (p) => (
+          <button key={p.id} className={`item-card bare ${p.id === openId ? 'on' : ''}`} onClick={() => setOpenId(p.id === openId ? undefined : p.id)} aria-label={`${p.name}. Change`}>
+            <StoredArt item={p} />
+            <span className="bulk-name">{p.reading ? 'Looking…' : p.name}</span>
+          </button>
+        ))}
+      </div>
+      {!working && notes.map((n) => <p key={n} className="muted tiny bulk-note">{n}</p>)}
+
+      <div className="bulk-foot">
+        {open ? (
+          <div className="bulk-fix" role="group" aria-label={`Change ${open.name}`}>
+            <input value={open.named ? open.name : ''} placeholder={open.name} onChange={(e) => change(open.id, { name: e.target.value, named: !!e.target.value })} aria-label="Name" />
+            <ShapeChips guesses={open.guesses.includes(open.shape) ? open.guesses : [open.shape, ...open.guesses.slice(0, 2)]} shape={open.shape} onPick={(shape) => change(open.id, { shape })} />
+            <div className="swatches one-line" role="group" aria-label="Color">
+              {PALETTE.map((c) => (
+                <button type="button" key={c.hex} className={`swatch ${c.hex === open.color ? 'on' : ''}`} style={{ background: c.hex }} title={c.name} aria-label={c.name} aria-pressed={c.hex === open.color} onClick={() => change(open.id, { color: c.hex })} />
+              ))}
+            </div>
+            <div className="bulk-fix-row">
+              <select value={open.shape} onChange={(e) => change(open.id, { shape: e.target.value as Shape })} aria-label="Type">
+                {CATEGORIES.map((c) => (
+                  <optgroup key={c} label={CATEGORY_LABEL[c]}>
+                    {(Object.keys(SHAPES) as Shape[])
+                      .filter((s) => SHAPES[s].category === c)
+                      .map((s) => (
+                        <option key={s} value={s}>
+                          {SHAPES[s].label}
                         </option>
                       ))}
-                    </optgroup>
-                  )}
-                  {CATEGORIES.map((c) => (
-                    <optgroup key={c} label={CATEGORY_LABEL[c]}>
-                      {(Object.keys(SHAPES) as Shape[])
-                        .filter((s) => SHAPES[s].category === c && !r.guesses.includes(s))
-                        .map((s) => (
-                          <option key={s} value={s}>
-                            {SHAPES[s].label}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-                </select>
-                {r.status === 'reading' && (
-                  <span className="bulk-status">
-                    Reading
-                  </span>
-                )}
-                {r.status === 'failed' && <span className="bulk-status muted">Fill in by hand</span>}
-              </div>
+                  </optgroup>
+                ))}
+              </select>
+              <button className="btn ghost" onClick={() => leaveOut(open.id)}>
+                Leave out
+              </button>
+              <button className="btn primary" onClick={() => setOpenId(undefined)}>
+                <Icon name="check" size={16} /> Done
+              </button>
             </div>
-            <button className="btn ghost small icon-only" onClick={() => setRows(rows.filter((x) => x.key !== r.key))} aria-label="Leave this one out">
-              <Icon name="close" size={14} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="form-actions">
-        <button className="btn ghost" onClick={onCancel}>
-          Cancel
-        </button>
-        <button className="btn primary" disabled={!rows.length || preparing} onClick={submit}>
-          Add {rows.length} {rows.length === 1 ? 'piece' : 'pieces'}
-        </button>
+          </div>
+        ) : !working && !pieces.length ? (
+          <button className="btn primary" onClick={onCancel}>
+            Back
+          </button>
+        ) : (
+          <button className="btn primary" disabled={working} onClick={submit}>
+            {working ? 'One moment' : `Add ${pieces.length === 1 ? 'it' : `all ${pieces.length}`} to your closet`}
+          </button>
+        )}
       </div>
     </div>
   );

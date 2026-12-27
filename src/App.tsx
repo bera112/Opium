@@ -510,6 +510,8 @@ export default function App() {
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
             onToggleWish={toggleWish}
             onAction={runAction}
+            onPhotos={(files) => setModal({ kind: 'bulk', files })}
+            onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             today={
               // Waits for the welcome screen to close, so your first look makes its entrance in front of you.
               welcome ? undefined : <TodayCard
@@ -536,17 +538,17 @@ export default function App() {
         {tab === 'wardrobe' && (
           <Wardrobe
             wardrobe={state.wardrobe}
-            onAdd={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             onOpen={open}
             onShopCategory={(c) => {
               setShopCategory(c);
               setTab('shop');
             }}
+            onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             onLoadStarter={() => dispatch({ type: 'replace', state: { ...STARTER, outfits: state.outfits } })}
             onClear={() => {
               const before = state;
               dispatch({ type: 'replace', state: { ...EMPTY, body: state.body, findsSettings: state.findsSettings } });
-              flash('Wardrobe cleared', () => {
+              flash('Closet cleared', () => {
                 dispatch({ type: 'replace', state: before });
                 setToast(null);
               });
@@ -652,7 +654,8 @@ export default function App() {
         )}
         {tab === 'outfits' && (
           <Outfits
-            onAdd={() => setModal({ kind: 'add' })}
+            onPhotos={(files) => setModal({ kind: 'bulk', files })}
+            onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             wardrobe={available}
             wishlist={state.wishlist}
             owned={owned}
@@ -756,7 +759,7 @@ export default function App() {
             onUnwish={(id) => dispatch({ type: 'unwish', id })}
             onBuy={(item) => {
               dispatch({ type: 'buy', item });
-              flash(`${item.name} added to your wardrobe`);
+              flash(`${item.name} added to your closet`);
             }}
             onEdit={(item) => setModal({ kind: 'form', mode: owned.has(item.id) ? 'wardrobe' : 'find', item })}
             onRemove={(item) => {
@@ -946,7 +949,6 @@ export default function App() {
               window.setTimeout(() => window.scrollTo({ top: 0 }), 50);
               if (start === 'own') {
                 if (state.wardrobe.every((i) => i.id.startsWith('own-') && !i.image?.startsWith('data:'))) dispatch({ type: 'replace', state: { ...state, ...EMPTY, welcomed: true, theme: state.theme, aiConsent: state.aiConsent, aiConsentFor: state.aiConsentFor } });
-                setModal({ kind: 'form', mode: 'wardrobe' });
               }
             }}
           />

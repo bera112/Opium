@@ -4,6 +4,7 @@ import { SEASONS, STYLES } from '../types';
 import { currentSeason, generateOutfits } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
+import { FirstPieces } from '../components/FirstPieces';
 import { OrbStage } from '../components/OrbStage';
 import { Icon } from '../components/Icon';
 import { Words, usePages, type Word } from '../components/Words';
@@ -24,7 +25,8 @@ interface Props {
   view: OutfitsView;
   setView: (v: OutfitsView) => void;
   /** Open the add form: the next step when there aren't enough clothes for an outfit. */
-  onAdd?: () => void;
+  onPhotos: (files: File[]) => void;
+  onManual: () => void;
   /** Swiped past the first or last word: go to the neighbouring tab. */
   onEdge: (dir: 'left' | 'right') => void;
 }
@@ -38,7 +40,9 @@ const WORDS: Word<OutfitsView>[] = [
   { id: 'pack', label: 'Trip' },
 ];
 
-export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onTryOn, planner, saved, pack, view, setView, onAdd, onEdge }: Props) {
+const listed = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);
+
+export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onTryOn, planner, saved, pack, view, setView, onPhotos, onManual, onEdge }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');
   const [season, setSeason] = useState<Season | 'any'>(currentSeason());
   const [mixWishlist, setMixWishlist] = useState(false);
@@ -85,19 +89,12 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
         </div>
       )}
       {!canDress && (view === 'mix' || view === 'ideas') ? (
-        <div className="empty-state next-step">
-          <OrbStage />
-          <h2>Outfits start with three pieces</h2>
-          <p>Add a top, a bottom and a pair of shoes, or a dress and shoes. Each takes about 10 seconds.</p>
-          <p className="muted tiny">
-            Still needed: {need.filter(([, ok]) => !ok).map(([label]) => `a ${label}`).join(', ')}.
-          </p>
-          {onAdd && (
-            <button className="btn primary" onClick={onAdd}>
-              <Icon name="plus" size={16} /> Add a piece
-            </button>
-          )}
-        </div>
+        <FirstPieces
+          title={wardrobe.length ? 'Almost there' : 'Outfits start with three pieces'}
+          text={wardrobe.length ? `Add ${listed(need.filter(([, ok]) => !ok).map(([label]) => `a ${label}`))}, and outfits start here.` : 'A top, a bottom and a pair of shoes is enough to begin. Or a dress and shoes.'}
+          onPhotos={onPhotos}
+          onManual={onManual}
+        />
       ) : view === 'pack' ? (
         pack
       ) : view === 'mix' ? (
@@ -160,7 +157,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
           <h2>No outfits match</h2>
           <p>
             {wardrobe.length < 3
-              ? 'Add at least a top, a bottom and a pair of shoes to your wardrobe.'
+              ? 'Add at least a top, a bottom and a pair of shoes to your closet.'
               : 'Try another occasion or season, unlock a piece, or mix in your wishlist.'}
           </p>
         </div>

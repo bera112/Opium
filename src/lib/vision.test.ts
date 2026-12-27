@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rankShapes } from './vision';
+import { rankShapes, shapeOdds } from './vision';
 import { mainPieces } from './cutout';
 import { refill, strip } from './split';
 import { EMPTY } from './store';
@@ -12,7 +12,7 @@ describe('photo recognition', () => {
     group[5] = 0.9; // pants
     const shape = Array(26).fill(0.01);
     shape[25] = 0.5; // trousers
-    expect(rankShapes(group, shape).slice(0, 2)).toEqual(['trousers', 'jeans']);
+    expect(rankShapes([shapeOdds(group, shape)]).slice(0, 2)).toEqual(['trousers', 'jeans']);
   });
   it('drops specks but keeps both shoes', () => {
     const m = new Uint8ClampedArray(400);

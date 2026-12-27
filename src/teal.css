@@ -176,8 +176,6 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .board-head .board-bgs .bg-dot { width: 20px; height: 20px; }
 /* No word left alone on the last line. */
 .empty-state h2, .detail h2, .welcome p, .empty-state p { text-wrap: balance; }
-/* A finger leaves no hover behind. */
-@media (hover: none) { .modal-close:hover, .icon-btn:hover, .gear:hover { background: none; } }
 /* Changing a piece needs more room below, so the board gives some up and Shuffle stays in reach. */
 .board { transition: height 0.4s var(--ease); }
 .board-screen .board { aspect-ratio: auto; height: min(calc((min(100vw, var(--phone)) - 2 * var(--pad)) * 1.25), calc(100dvh - 268px - max(12px, var(--top)) - var(--low))); }
@@ -195,3 +193,44 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .pack-day .day-pieces { display: grid; grid-template-columns: repeat(5, minmax(0, 44px)); gap: 6px; overflow: visible; flex: 1; min-width: 0; }
 .pack-day .day-pieces button { width: 100%; min-width: 0; }
 .pack-day .day-pieces .art.mini { width: 100%; height: auto; aspect-ratio: 1; }
+
+/* ---------- Adding photos: each piece is hung up in front of you ---------- */
+.backdrop:has(.bulk) { padding: 0; background: transparent; }
+.backdrop > .modal:has(.bulk) { min-height: 100dvh; border-radius: 0; box-shadow: none; background: transparent; padding: max(12px, var(--top)) var(--pad) 0; }
+html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
+.bulk { min-height: calc(100dvh - max(12px, var(--top))); display: flex; flex-direction: column; }
+.bulk h2 { font-size: 1.75rem; min-height: 44px; display: flex; align-items: center; margin: 0; }
+.bulk > .muted { margin: 2px 0 14px; }
+.bulk-progress { display: block; height: 3px; border-radius: 2px; margin: 0 0 14px; background: linear-gradient(var(--brand) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat var(--line); transition: background-size 0.6s var(--ease), opacity 0.4s; }
+.item-grid.stage.bulk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.item-grid.stage.bulk-grid[data-n='1'] { grid-template-columns: minmax(0, 230px); justify-content: center; }
+.item-grid.stage.bulk-grid[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bulk-grid[data-n='1'] > :is(.rod, .shelf) { justify-self: center; width: min(100vw, var(--phone)); }
+.bulk-grid[data-n='1'] .bulk-name { font-size: 1.0625rem; margin-top: 14px; }
+.item-grid.bulk-grid > .item-card { margin-bottom: 18px; transition: opacity 0.3s; }
+.bulk-name { display: block; margin-top: 8px; font-size: 0.8125rem; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; color: var(--ink); }
+.bulk-grid:has(.on) > .item-card:not(.on) { opacity: 0.4; }
+.bulk-foot { position: sticky; bottom: 0; z-index: 3; margin: auto calc(var(--pad) * -1) 0; padding: 26px var(--pad) calc(14px + var(--low)); }
+.bulk-foot > .btn { width: 100%; height: 52px; font-size: 1.0625rem; }
+.bulk-fix { display: flex; flex-direction: column; gap: 12px; margin: 0 -6px; padding: 14px; border-radius: 26px; background: var(--grain), var(--surface); animation: rise-in 0.35s var(--ease) backwards; }
+:root[data-theme='light'] .bulk-fix { background: var(--soft), var(--grain), var(--surface); }
+.bulk-fix input { height: 46px; width: 100%; border: 1px solid var(--line); border-radius: 14px; background: var(--glass-ctl); color: var(--ink); padding: 0 14px; font: inherit; font-size: 1rem; font-weight: 600; }
+.bulk-fix input::placeholder { color: var(--ink); opacity: 0.75; }
+.bulk-fix .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.swatches.one-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 12px; margin: 0 -14px; padding: 5px 14px; }
+.swatches.one-line .swatch { flex: none; width: 32px; height: 32px; }
+.bulk-fix-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.bulk-fix-row select { min-width: 0; height: 44px; font-size: 1rem; }
+.bulk-fix-row .btn { height: 44px; padding: 0 16px; white-space: nowrap; }
+.bulk-note { text-align: center; }
+
+/* ---------- Nothing here yet: the same scene on every tab ---------- */
+.empty-state.first-pieces { padding: 0 12px; }
+.first-pieces .orb-stage { margin: clamp(30px, 9dvh, 84px) auto 44px; }
+:not(.page *):not(.ask-home *):not(.ask *).first-pieces { padding-top: calc(var(--top) + 40px); }
+@media (max-height: 700px) { .first-pieces .orb-stage { zoom: 0.76; margin: 34px auto 40px; } .first-pieces h2 { font-size: 1.5rem; } .first-pieces p { margin-bottom: 16px; } }
+.first-pieces h2 { font-size: 1.75rem; }
+.empty-state.first-pieces p { font-size: 1rem; line-height: 1.45; max-width: 19em; margin: 10px auto 24px; text-wrap: balance; }
+.first-pieces > .btn { height: 52px; min-width: 200px; font-size: 1.0625rem; }
+.quiet-ways { display: flex; justify-content: center; gap: 20px; white-space: nowrap; margin-top: 12px; }
+.ask-home:has(.today) .first-piece { display: none; }

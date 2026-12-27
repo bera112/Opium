@@ -34,7 +34,7 @@
 .words { position: relative; display: flex; flex: 1; min-width: 0; gap: 20px; overflow-x: auto; scrollbar-width: none; padding: 0 28px 0 0; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
 .words::-webkit-scrollbar { display: none; }
 .word { position: relative; flex: none; border: 0; background: none; padding: 6px 0 14px; min-height: 48px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; color: color-mix(in srgb, var(--ink) 38%, var(--bg)); }
-.word:hover { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
+@media (hover: hover) { .word:hover { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); } }
 .word.on { color: var(--ink); }
 .word-new { position: absolute; top: 8px; right: -9px; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
 .words.glides { --glide-bg: radial-gradient(circle at 50% calc(100% - 6px), var(--brand) 3px, transparent 3.6px); --glide-shadow: none; }
@@ -75,7 +75,8 @@
 
 /* ---------- Looks in a list ---------- */
 .outfit-grid { gap: 40px 22px; }
-.outfit, .outfit:hover { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; transform: none; }
+.outfit { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; transform: none; }
+@media (hover: hover) { .outfit:hover { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; transform: none; } }
 .outfit-line { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 1rem; color: var(--muted); }
 .outfit-line > :first-child { margin-right: auto; }
 .outfit-line .more-menu { bottom: calc(100% + 4px); }
@@ -93,7 +94,7 @@
 .week::-webkit-scrollbar { display: none; }
 .week .cal-day { flex: 0 0 calc((100% - var(--pad) * 0) / 7); aspect-ratio: auto; min-height: 76px; gap: 6px; }
 .cal-day small { color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
-.cal-day:hover { background: none; }
+@media (hover: hover) { .cal-day:hover { background: none; } }
 .cal-day .n, .cal-day.is-today .n { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 1.0625rem; font-weight: 600; background: none; }
 .cal-day.is-today .n { color: var(--brand); }
 .cal-day.on .n { background: var(--brand); color: var(--brand-ink); }
@@ -201,7 +202,8 @@ header.top:has(.navbar.growing)::before { background: rgba(0, 0, 0, 0.62) !impor
 .store-search .search-field { min-height: 48px; border: 0; background: var(--tile-2); }
 .store-search .search-row .icon-btn { width: 44px; height: 44px; flex: none; }
 .new-dot { display: inline-block; width: 7px; height: 7px; margin: 0 6px 2px 0; border-radius: 50%; background: var(--brand); }
-.find, .find:hover { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.find { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+@media (hover: hover) { .find:hover { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; } }
 .find-art { padding: 0; }
 .find-art .art { aspect-ratio: 1; }
 .find-body, .store-search .find-body { padding: 10px 0 0; gap: 1px; }

@@ -10,6 +10,7 @@ import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
 import { OutfitBoard } from '../components/OutfitBoard';
 import { Icon } from '../components/Icon';
+import { FirstPieces } from '../components/FirstPieces';
 import { OrbStage } from '../components/OrbStage';
 import { setAiBusy } from '../lib/aiBusy';
 import { gsap, useGSAP, reducedMotion } from '../lib/motion';
@@ -35,6 +36,8 @@ interface Props {
   onToggleWish: (item: Item) => void;
   /** Runs a button the assistant offered. Store searches resolve to results shown in the chat. */
   onAction: (a: AssistantAction, photo?: string) => Promise<Item[] | void>;
+  onPhotos: (files: File[]) => void;
+  onManual: () => void;
   /** Today's outfit, shown above the suggestions. */
   today?: ReactNode;
   /** Earlier conversations, newest first. */
@@ -280,10 +283,11 @@ export function Ask(p: Props) {
 
       {empty && (
         <section className="ask-home">
-          {/* Steps aside (in CSS) whenever there's a look to show, so this screen is never empty. */}
-          <div className="ask-orb">
-            <OrbStage size={120} />
-          </div>
+          {asking && (
+            <div className="ask-orb">
+              <OrbStage size={120} />
+            </div>
+          )}
           {asking ? (
           <div className="ask-examples">
             <ul className="ask-suggest">
@@ -302,11 +306,12 @@ export function Ask(p: Props) {
           )}
           {!asking && (
             <div className="first-piece">
-              <h2>{ctx.wardrobe.length ? 'Almost there' : 'Start with one piece'}</h2>
-              <p className="muted">{ctx.wardrobe.length ? 'With a top, a bottom and shoes, today’s outfit shows up here.' : 'Add something you wear a lot. It takes about 10 seconds.'}</p>
-              <button className="pill solid" onClick={() => void p.onAction({ type: 'addToCloset', label: 'Add' })}>
-                <Icon name="plus" size={16} /> {ctx.wardrobe.length ? "Add a piece" : "Add your first piece"}
-              </button>
+              <FirstPieces
+                title={ctx.wardrobe.length ? 'Almost there' : 'Let’s meet your clothes'}
+                text={ctx.wardrobe.length ? 'With a top, a bottom and shoes, today’s outfit shows up here.' : 'Photograph a top, a bottom and shoes. Your first outfit shows up here.'}
+                onPhotos={p.onPhotos}
+                onManual={p.onManual}
+              />
             </div>
           )}
 

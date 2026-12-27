@@ -1,7 +1,7 @@
-import { hexToHsl, rgbToHex } from './colors';
+import { hexToHsl, mainColor } from './colors';
 import type { Shape } from '../types';
 import { cropToContent, cutOut, cutWithMask } from './cutout';
-import { look } from './vision';
+import { look, rankShapes } from './vision';
 import { relayed } from './ai';
 
 /** Resize a photo for storage and estimate the garment's main color. */
@@ -26,8 +26,10 @@ export async function processPhoto(file: File, max = 480, opts: { cutout?: boole
       const corner = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data[3] < 16;
       const clear = corner(0, 0) && corner(canvas.width - 1, 0) && corner(0, canvas.height - 1) && corner(canvas.width - 1, canvas.height - 1);
       const seen = await look(canvas, !clear);
-      shapes = seen?.shapes ?? [];
       const cut = clear ? cropToContent(canvas) : (seen?.mask && cutWithMask(canvas, seen.mask)) || cutOut(canvas);
+      // A second look without the bedspread behind it settles most wrong guesses.
+      const again = cut && !clear && seen ? await look(cut, false) : null;
+      shapes = seen ? rankShapes(again ? [seen.odds, again.odds] : [seen.odds]) : [];
       if (cut) {
         const color = dominantColor(cut.getContext('2d')!, cut.width, cut.height, true);
         return { dataUrl: small(cut), color, cutout: true, shapes };
@@ -66,25 +68,7 @@ function dominantColor(ctx: CanvasRenderingContext2D, w: number, h: number, whol
   const cw = whole ? w : Math.max(1, Math.floor(w * 0.5));
   const ch = whole ? h : Math.max(1, Math.floor(h * 0.5));
   const { data } = ctx.getImageData(x0, y0, cw, ch);
-  const buckets = new Map<string, { r: number; g: number; b: number; n: number }>();
-  for (let i = 0; i < data.length; i += 16) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    if (data[i + 3] < 128) continue; // transparent (cut-out background)
-    if (r > 238 && g > 238 && b > 238) continue;
-    const k = `${r >> 5},${g >> 5},${b >> 5}`;
-    const e = buckets.get(k) ?? { r: 0, g: 0, b: 0, n: 0 };
-    e.r += r;
-    e.g += g;
-    e.b += b;
-    e.n++;
-    buckets.set(k, e);
-  }
-  let best: { r: number; g: number; b: number; n: number } | undefined;
-  for (const e of buckets.values()) if (!best || e.n > best.n) best = e;
-  if (!best) return '#f4f4f0';
-  const hex = rgbToHex(best.r / best.n, best.g / best.n, best.b / best.n);
+  const hex = mainColor(data, !whole) ?? '#f4f4f0';
   return hexToHsl(hex).l > 0.97 ? '#f4f4f0' : hex;
 }
 

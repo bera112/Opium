@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES, STYLES } from '../types';
-import { PALETTE, colorName } from '../lib/colors';
+import { PALETTE, colorName, pieceName } from '../lib/colors';
 import { processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
@@ -52,12 +52,13 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
   const [url, setUrl] = useState(initial?.url ?? '');
   const [image, setImage] = useState(initial?.image);
   const [busy, setBusy] = useState(false);
+  const [unread, setUnread] = useState(false);
   const [guesses, setGuesses] = useState<Shape[]>([]);
   const [touchedStyles, setTouchedStyles] = useState(!!initial);
 
   const draft: Item = {
     id: initial?.id ?? uid(mode === 'find' ? 'find' : 'own'),
-    name: name.trim() || `${colorName(color)} ${SHAPES[shape].label.toLowerCase()}`,
+    name: name.trim() || pieceName(color, SHAPES[shape].label),
     shape,
     category: SHAPES[shape].category,
     color,
@@ -91,6 +92,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
   async function onPhoto(file?: File) {
     if (!file) return;
     setBusy(true);
+    setUnread(false);
     try {
       const { dataUrl, color: detected, shapes = [] } = await processPhoto(file, 420, { cutout: true });
       setImage(dataUrl);
@@ -101,6 +103,8 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
         if (!touchedStyles) setStyles(DEFAULT_STYLES[shapes[0]]);
       }
       if (autoFill) void readPhoto(dataUrl);
+    } catch {
+      setUnread(true);
     } finally {
       setBusy(false);
     }
@@ -140,13 +144,14 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
         <div className="form-preview">
           <ItemArt item={draft} className="big" />
           <FilePick className="btn ghost small" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
-            {busy ? 'Cutting it out…' : image ? 'Change photo' : 'Upload photo'}
+            {busy ? 'Cutting it out…' : image ? 'Change photo' : 'Add a photo'}
           </FilePick>
           {image && (
             <button type="button" className="link" onClick={() => setImage(undefined)}>
               Use illustration instead
             </button>
           )}
+          {unread && <p className="autofill muted" role="alert">That file couldn’t be opened as a photo. Try another one.</p>}
           {reading === 'busy' && (
             <p className="autofill busy">
               Reading the photo…
@@ -288,7 +293,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
           </button>
         )}
         <button type="submit" className="btn primary" disabled={busy}>
-          {initial ? 'Save changes' : mode === 'find' ? 'Add to wishlist' : 'Add to wardrobe'}
+          {initial ? 'Save changes' : mode === 'find' ? 'Add to wishlist' : 'Add to closet'}
         </button>
       </div>
     </form>

@@ -103,25 +103,84 @@ export function harmony(a: string, b: string): { score: number; kind: HarmonyKin
   return { score: loud ? 0.25 : 0.4, kind: 'clash' };
 }
 
+/** CIE Lab: distances here match how different two colors look. */
+export function lab(r: number, g: number, b: number): [number, number, number] {
+  const lin = (v: number) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const [R, G, B] = [lin(r), lin(g), lin(b)];
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+  const y = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+  const z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/** Real cloth is often duller or darker than the swatch that shares its name. */
+const ALSO: [string, string][] = [['Black', '#303030'], ['Brown', '#4a3830'], ['Olive', '#6e6a4e'], ['Olive', '#7d785c'], ['Forest', '#1b322d'], ['Forest', '#373b30'], ['Navy', '#1d2436'], ['Burgundy', '#46101a']];
+const SHADES = [...PALETTE.map((p) => [p.name, p.hex]), ...ALSO].map(([name, hex]) => ({ name, lab: lab(...hexToRgb(hex)) }));
+const GREYS = ['White', 'Grey', 'Charcoal', 'Black'];
+const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
 export function colorName(hex: string): string {
-  const [r, g, b] = hexToRgb(hex);
-  // Near-grey colors get a grey name, never a pastel one (a cool grey isn't lavender).
-  const { s: sat, l } = hexToHsl(hex);
-  const grey = (p: { name: string }) => ['White', 'Grey', 'Charcoal', 'Black'].includes(p.name);
-  // A dark but clearly colored piece (deep burgundy, dark brown) isn't black.
-  const names = sat < 0.12 ? PALETTE.filter(grey) : sat > 0.35 && l > 0.09 && l < 0.5 ? PALETTE.filter((p) => !grey(p)) : PALETTE;
+  const [l, a, b] = lab(...hexToRgb(hex));
+  const chroma = Math.hypot(a, b);
+  const hue = (Math.atan2(b, a) * 180) / Math.PI;
+  // Near-grey colors get a grey name, never a pastel one (a cool grey isn't lavender),
+  // and a dark but clearly colored piece (deep burgundy, dark brown) isn't black.
+  const names =
+    chroma < 5 && l < 88 ? SHADES.filter((p) => GREYS.includes(p.name)) : chroma > (l < 12 ? 9 : 12) ? SHADES.filter((p) => !GREYS.includes(p.name)) : SHADES;
   let best = names[0];
   let bestD = Infinity;
   for (const p of names) {
-    const [pr, pg, pb] = hexToRgb(p.hex);
-    // Weighted RGB distance — cheap and good enough for naming.
-    const d = 2 * (r - pr) ** 2 + 4 * (g - pg) ** 2 + 3 * (b - pb) ** 2;
+    const [pl, pa, pb] = p.lab;
+    const pc = Math.hypot(pa, pb);
+    // Hue counts most: a pale beige is still beige, not pink. It says little about near-greys.
+    const turn = chroma > 5 && pc > 5 ? hueGap(hue, (Math.atan2(pb, pa) * 180) / Math.PI) : 0;
+    const d = ((l - pl) / 1.4) ** 2 + (chroma - pc) ** 2 + (0.45 * turn * Math.min(1, chroma / 15)) ** 2;
     if (d < bestD) {
       bestD = d;
       best = p;
     }
   }
   return best.name;
+}
+
+/**
+ * The color you'd call a garment, from its pixels. Folds, soles and shadows are darker than the
+ * cloth and prints are a minority, so: leave the darkest part out, then find the biggest group
+ * of pixels that look alike. Undefined when there's nothing to go on.
+ */
+export function mainColor(data: ArrayLike<number>, skipWhite = false): string | undefined {
+  const px: [number, number, number, number, number, number][] = [];
+  const step = Math.max(1, Math.floor(data.length / 4 / 12000)) * 4;
+  for (let i = 0; i + 3 < data.length; i += step) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    if (data[i + 3] < 250 || (skipWhite && r > 238 && g > 238 && b > 238)) continue;
+    px.push([...lab(r, g, b), r, g, b]);
+  }
+  if (!px.length) return undefined;
+  px.sort((a, b) => a[0] - b[0]);
+  const lit = px.slice(Math.floor(px.length * 0.2));
+  const groups = new Map<string, typeof px>();
+  for (const p of lit) {
+    const k = `${Math.round(p[0] / 14)},${Math.round(p[1] / 12)},${Math.round(p[2] / 12)}`;
+    const g = groups.get(k);
+    if (g) g.push(p);
+    else groups.set(k, [p]);
+  }
+  const seed = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+  const mean = (list: typeof px, n: number) => list.reduce((t, p) => t + p[n], 0) / list.length;
+  const c = [mean(seed, 0), mean(seed, 1), mean(seed, 2)];
+  // Light and shade across the same cloth belong together, so lightness may differ more than hue.
+  const same = lit.filter((p) => ((p[0] - c[0]) / 2) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2 < 144);
+  return rgbToHex(mean(same, 3), mean(same, 4), mean(same, 5));
+}
+
+/** What to call a piece nobody has named yet: "Beige trousers", "Light jeans", "Black loafers". */
+export function pieceName(hex: string, label: string): string {
+  const color = colorName(hex);
+  const kind = label.toLowerCase().split(' / ')[0];
+  if (kind === 'jeans') return ({ 'Sky blue': 'Light jeans', 'Light denim': 'Light jeans', Denim: 'Blue jeans', Indigo: 'Dark blue jeans', Navy: 'Dark blue jeans' } as Record<string, string>)[color] ?? `${color} jeans`;
+  return `${color} ${kind}`;
 }
 
 /** Outline color that stays visible on both very light and very dark garments. */
