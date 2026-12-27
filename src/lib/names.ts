@@ -6,10 +6,10 @@ import { familyOf } from './words';
 
 /** What each kind is called in names. The last word usually says what it is, so the latest match wins. */
 const CALLED: [RegExp, Shape][] = [
-  [/\bt-?shirts?\b|\btees?\b|\btank\b|\bcami(?:sole)?s?\b|\bhenleys?\b|\bcrop(?:ped)? tops?\b|\btube tops?\b|\bhalter tops?\b|\bbodysuits?\b|\bjerseys?\b|\bsports bras?\b/g, 'tee'],
+  [/\bt-?shirts?\b|\btees?\b|\btank\b|\bcami(?:sole)?s?\b|\bhenleys?\b|\bcrop(?:ped)? tops?\b|\btube tops?\b|\bhalter tops?\b|\bbodysuits?\b|\bjerseys?\b|\bsports bras?\b|\b(?:v|crew|scoop)[- ]necks?\b/g, 'tee'],
   [/(?<!t-)(?<!t)\bshirts?\b|\bpolos?\b|\boxford\b(?! shoes?)|\bflannels?\b|\bkurtas?\b|\bguayaberas?\b|\bbutton[- ]?(?:down|up)\b|\bdashikis?\b|\bkameez\b/g, 'shirt'],
   [/\bblouses?\b|\btunics?\b|\bcorsets?\b|\bbustiers?\b/g, 'blouse'],
-  [/\bsweaters?\b|\bjumpers?\b|\bpullovers?\b|\bcrewnecks?\b|\bturtlenecks?\b|\bknits?\b|\b(?:quarter|half|1\/4|1\/2)[- ]zips?\b|\b(?:sweater|knit(?:ted)?) vests?\b/g, 'knit'],
+  [/\bsweaters?\b|\bjumpers?\b|\bpullovers?\b|\bcrewnecks?\b|\b(?:turtle|mock|roll|polo) ?-?necks?\b|\bzip[- ]?ups?\b|\bknits?\b|\b(?:quarter|half|1\/4|1\/2)[- ]zips?\b|\b(?:sweater|knit(?:ted)?) vests?\b/g, 'knit'],
   [/\bcardigans?\b|\bcardis?\b|\bkimonos?\b|\bshrugs?\b/g, 'cardigan'],
   [/\bhoodies?\b|\bsweatshirts?\b/g, 'hoodie'],
   [/(?<!suit )(?<!tux )(?<!tuxedo )\bjackets?\b|\bfleeces?\b|\bshackets?\b|\bgilets?\b|\banoraks?\b|\bbombers?\b|\bpuffers?\b|\bparkas?\b|\bovershirts?\b|\bwindbreakers?\b|(?<!sweater )(?<!knit )(?<!knitted )\bvests?\b|\bwaistcoats?\b|\bsherpas?\b/g, 'jacket'],
@@ -21,7 +21,7 @@ const CALLED: [RegExp, Shape][] = [
   [/\bskirts?\b|\bskorts?\b|\bkilts?\b/g, 'skirt'],
   [/\bdress(?:es)?\b(?! (?:shoes?|shirts?|pants?))|(?<!(?:graduation|grad|cap and|hospital) )\bgowns?\b|\bsun ?dress(?:es)?\b|\babayas?\b|\bkaftans?\b|\bcaftans?\b|\bthobes?\b|\bthawbs?\b|\bjubbas?\b|\bsar(?:i|ee)s?\b|\bjilba{1,2}bs?\b|\blehengas?\b|\blbd\b|\bagbadas?\b|\bboubous?\b|\bcheongsams?\b|\bqipaos?\b|\bhanboks?\b|\bao dai\b/g, 'dress'],
   [/\bjumpsuits?\b|\brompers?\b|\boveralls?\b|\bdungarees\b|\bcatsuits?\b|\bunitards?\b/g, 'jumpsuit'],
-  [/\bsneakers?\b|\btrainers?\b|\brunners?\b|\brunning shoes?\b|\b(?:tennis|gym|basketball) shoes?\b|\bconverse\b|\bchucks?\b|\bchuck taylors?\b|\bvans\b|\bair (?:force|max|jordan)(?: ones?)?(?: \d+)?s?\b|\bjordans?\b(?: \d+s?)?|\b(?:nike )?dunks?\b|\bnew balances?\b(?: \d+s?)?|\byeezys?\b|\bsambas?\b|\bgazelles?\b|\bstan smiths?\b|\bhokas?\b|\basics\b|\bkicks\b|\bhigh[- ]tops?\b/g, 'sneakers'],
+  [/\bsneakers?\b|\btrainers?\b|\brunners?\b|\brunning shoes?\b|\b(?:tennis|gym|basketball) shoes?\b|\bconverse\b|\bchucks?\b|\bchuck taylors?\b|\bvans\b|\baf-?1s?\b|\bair (?:force|max|jordan)(?: ones?)?(?: \d+)?s?\b|\bjordans?\b(?: \d+s?)?|\b(?:nike )?dunks?\b|\bnew balances?\b(?: \d+s?)?|\byeezys?\b|\bsambas?\b|\bgazelles?\b|\bstan smiths?\b|\bhokas?\b|\basics\b|\bkicks\b|\bhigh[- ]tops?\b/g, 'sneakers'],
   [/\bboots?\b|\bbooties?\b|\btimberlands?\b|\btimbs?\b|\b(?:doc|dr\.?) martens?\b|\bdocs\b|\buggs?\b/g, 'boots'],
   [/\bloafers?\b|\bdress shoes?\b|\boxford shoes?\b|\boxfords\b|\bmoccasins?\b|\bmonk straps?\b|\bbrogues?\b|\bderb(?:y|ies)\b/g, 'dressShoes'],
   [/\bheels?\b|\bpumps?\b|\bstilettos?\b|\bwedges?\b|\bslingbacks?\b|\bplatforms\b|\bkitten heels?\b/g, 'heels'],
@@ -49,7 +49,7 @@ export function shapeIn(name: string): Shape | undefined {
 
 /** Things people own that Hanger has no place for yet, so the form can say so. */
 export const notClothes = (name: string): string | undefined =>
-  shapeIn(name) ? undefined : /\b(socks?|umbrella|perfume|underwear|bras?|boxers|bikini|swimsuit|pajamas|pyjamas|robe|slippers|wallet|suspenders|scrubs|headband|shapewear|lingerie)\b/.exec(name.toLowerCase())?.[1];
+  shapeIn(name) ? undefined : /\b(socks?|pocket squares?|umbrella|perfume|underwear|bras?|boxers|bikini|swimsuit|pajamas|pyjamas|robe|slippers|wallet|suspenders|scrubs|headband|shapewear|lingerie)\b/.exec(name.toLowerCase())?.[1];
 
 /** Shop words for colors, as the palette knows them. */
 const SHADES: [RegExp, string][] = [

@@ -18,9 +18,31 @@ const WARM: Shape[] = ['shorts', 'sandals'];
 /** "2 pairs of blue jeans" is "blue jeans"; two of the same dress no better than one. */
 const bare = (part: string) =>
   part
+    .replace(/\([^)]*\)?/g, ' ')
+    .replace(/\bblk\b/g, 'black')
+    .replace(/\b(?:wht|whte)\b/g, 'white')
+    .replace(/\b(?:gry|gra?ey)\b/g, 'grey')
+    .replace(/\b(?:fav(?:e|ou?rite)?s?) /g, '')
+    .replace(/ (?:x ?\d+|\d+ ?x|from (?:my |the )?[a-z' ]+|(?:that )?i (?:love|never wear))$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
     .replace(/^(?:(?:and|also|plus|a|an|the|my|some|one|two|three|four|five|six|several|many|few|couple|lots?|bunch|of|\d+|new|pairs?|this|these|really|nice)\b\.? ?)+/, '')
     .replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '')
     .trim();
+
+/** "White tee blue jeans black boots", said without commas: a new color after a finished piece starts the next one. */
+const PLAIN = /\b(?:tees?|t-?shirts?|shirts?|jeans|pants|trousers|chinos|joggers|leggings|shorts|skirts?|dress|boots|shoes|sneakers|loafers|heels|sandals|hoodie|sweater|sweatshirt|cardigan|jacket|coat|blazer|belt|scarf|hat|cap|beanie|bag|tote)$/;
+function apart(text: string): string[] {
+  const words = text.split(' ');
+  for (let i = 1; i < words.length - 1; i++) {
+    const head = words.slice(0, i).join(' ');
+    const tail = words.slice(i).join(' ');
+    if (!PLAIN.test(head) || !(colorIn(words[i]) || /^(?:light|dark|bright|pale)$/.test(words[i])) || /\bdenim$/.test(tail)) continue;
+    const next = shapeIn(tail);
+    if (next && next !== shapeIn(head)) return [head, ...apart(tail)];
+  }
+  return [text];
+}
 
 /** The names said, or nothing when the sentence isn't a plain list of clothes. */
 export function namesIn(question: string): string[] | undefined {
@@ -31,7 +53,7 @@ export function namesIn(question: string): string[] | undefined {
   if (!rest || ASKS.test(rest)) return undefined;
   const names: string[] = [];
   let hue = '';
-  for (const part of rest.split(/ *(?:,|;|\+|&|\band\b) */).map(bare).filter(Boolean)) {
+  for (const part of rest.split(/ *(?:,|;|\+|&|\band\b) */).map(bare).flatMap(apart).filter(Boolean)) {
     // "A black and white shirt": the first half is only a color.
     if (!shapeIn(part) && HUES.test(part) && colorIn(part)) {
       hue += `${part} and `;

@@ -50,3 +50,11 @@ it('puts a hijab with every outfit, in any season and on every trip day', async 
 it('takes a matching set as two pieces', () => {
   expect(listIn('white linen co-ord set, green short set').names).toEqual(['white linen shirt', 'white linen trousers', 'green shirt', 'green shorts']);
 });
+
+it('reads messy lists: no commas, short words, notes in brackets', async () => {
+  const { listIn } = await import('./owned');
+  expect(listIn('white tee blue jeans black boots').names).toEqual(['white tee', 'blue jeans', 'black boots']);
+  expect(listIn('blk hoodie, nike af1s, black boots (a bit old), white hanes tees x3, grey sweater from grandma').names).toEqual(['black hoodie', 'nike af1s', 'black boots', 'white hanes tees', 'grey sweater']);
+  for (const one of ['oxford blue shirt', 'jean jacket blue denim', 'black and white shirt', 'air force white sneakers', 'converse black high tops', 'polo white shirt', 'navy blue jeans']) expect(listIn(one).names, one).toHaveLength(1);
+  expect(pieceFrom('black turtle neck', 'a')?.shape).toBe('knit');
+});
