@@ -1558,7 +1558,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   if (known) return { ...base, content: known, followUps: ['What should I wear today?'] };
 
   // Wanting to buy less, or asking what isn't getting worn: always answer from the closet.
-  const letGo = /\bget rid of|\bdonate|\bdeclutter|\bclean out|\bshould i (sell|toss|throw)|\b(throw|toss|give) (it |them |stuff |things |clothes )?(out|away)\b|\bclear out\b/.test(q);
+  const letGo = /\bget rid of|\bdonate|\bdeclutter|\bclean out\b|\bshould i (sell|toss|throw)|\b(throw|toss|give) (it |them |stuff |things |clothes )?(out|away)\b|\bclear out\b/.test(q);
   if (letGo || /buy less|stop buying|shop less|spend less|not wearing|not worn|don.?t wear|haven.?t (i )?worn|never wear|forgot|neglect|least worn|unworn|declutter|sitting in my|what i (already )?(own|have)/.test(q)) {
     if (!pool.length) return { ...base, content: 'Add your clothes first, and I’ll show you what’s getting forgotten.', actions: [{ type: 'go', label: 'Add clothes', to: 'closet' }] };
     const tracked = pool.some((i) => i.worn);
@@ -1733,7 +1733,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     };
   }
 
-  if (!/\bwear\b/.test(q) && (/\b(going|go|flying|off|headed|heading) to\b/.test(q) && (tripDays(q) ?? 0) > 1 && !/work|school|gym/.test(q) || /pack|trip|travel|\b(on|for|my|our|summer|winter|beach|ski|city) holidays?\b(?! (party|dinner|outfit))|vacation|getaway|flying|flight/.test(q))) {
+  if (!/\bwear\b|\b(?:outfits?|look|clothes) (?:for|on) (?:a |the |my )?(?:\w+ )?(?:flight|plane|airport)\b/.test(q) && (/\b(going|go|flying|off|headed|heading) to\b/.test(q) && (tripDays(q) ?? 0) > 1 && !/work|school|gym/.test(q) || /pack|trip|travel|\b(on|for|my|our|summer|winter|beach|ski|city) holidays?\b(?! (party|dinner|outfit))|vacation|getaway|flying|flight/.test(q))) {
     const days = tripDays(q);
     const place = placeIn(question);
     const occ = OCCASIONS.find(([re]) => re.test(q))?.[1];

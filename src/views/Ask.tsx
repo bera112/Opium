@@ -26,7 +26,9 @@ const planFor = (t: AssistantTurn, ids: string[]) => t.actions?.find((a) => a.ty
 /** The days of a planned week that aren't in the calendar yet. */
 const toPlan = (t: AssistantTurn, plans: AssistantContext['plans'] = {}) =>
   (t.actions ?? []).flatMap((a) => (a.type === 'plan' && t.outfits?.some((o) => same(a.itemIds, o.itemIds)) && !same(plans[a.day] ?? [], a.itemIds) ? [{ day: a.day, itemIds: a.itemIds }] : []));
-const loose = (t: AssistantTurn) => (t.actions ?? []).filter((a) => a.type !== 'plan' || !t.outfits?.some((o) => same(a.itemIds, o.itemIds)));
+/** Everything in the photo has been added since: no second "Add to my closet". */
+const added = (t: AssistantTurn, mine: Item[]) => !!t.seen?.length && t.seen.every((s) => mine.some((i) => i.shape === s.shape && (i.addedAt ?? 0) > s.addedAt));
+const loose = (t: AssistantTurn, mine: Item[]) => (t.actions ?? []).filter((a) => (a.type !== 'plan' || !t.outfits?.some((o) => same(a.itemIds, o.itemIds))) && (a.type !== 'addToCloset' || !added(t, mine)));
 
 interface Props {
   ctx: AssistantContext;
@@ -434,9 +436,9 @@ export function Ask(p: Props) {
                 </div>
               )}
               {running === `${n}:search` && <p className="muted tiny">Searching stores…</p>}
-              {!!loose(t).length && (
+              {!!loose(t, ctx.wardrobe).length && (
                 <div className="ask-actions">
-                  {loose(t).map((a, k) => (
+                  {loose(t, ctx.wardrobe).map((a, k) => (
                     <button key={k} className="pill" disabled={running === `${n}:${a.label}`} onClick={() => act(a, n)}>
                       {running === `${n}:${a.label}` ? 'Working…' : a.label}
                     </button>
