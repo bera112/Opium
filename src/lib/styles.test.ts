@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import type { Item, Shape } from '../types';
 import { SHAPES } from '../types';
 import { localAnswer, type AssistantContext } from './assistant';
+import { generateOutfits } from './outfits';
+import { pieceFrom } from './owned';
 import { DEFAULT_STYLES, seasonsFor, styled, stylesFor } from './styles';
 
 const closet = (list: [string, Shape, string][]) =>
@@ -38,4 +40,15 @@ it('knows when a piece is worn from its name', () => {
   expect(seasonsFor('jacket', 'Black puffer')).toEqual(['fall', 'winter']);
   expect(seasonsFor('coat', 'Trench coat')).not.toContain('summer');
   expect(seasonsFor('shorts')).toEqual(['spring', 'summer']);
+});
+
+it('keeps sweaters out of July, crop tops out of January and sports bras at the gym', () => {
+  expect(seasonsFor('knit', 'Cream sweater')).not.toContain('summer');
+  expect(seasonsFor('knit', 'Light cotton sweater')).toContain('summer');
+  expect(seasonsFor('hoodie', 'Grey hoodie')).not.toContain('summer');
+  expect(seasonsFor('tee', 'Crop top')).not.toContain('winter');
+  const own = ['sports bra', 'black tee', 'mini skirt', 'gym shorts', 'white sneakers'].map((n, k) => pieceFrom(n, `z${k}`)!);
+  const names = (o: object) => generateOutfits(own, { season: 'summer', limit: Infinity, diverse: false, ...o }).flatMap((x) => x.items.map((i) => i.name));
+  expect(names({})).not.toContain('Sports bra');
+  expect(names({ occasion: 'sporty', purposes: ['gym'] })).toContain('Sports bra');
 });

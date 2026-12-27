@@ -250,7 +250,8 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
     const p = purposeOf(i);
     if (!p || purposes.includes(p)) return false;
     if (p === 'sun') return season === 'fall' || season === 'winter' || purposes.includes('gym') || purposes.includes('wet');
-    if (p === 'gym' && (occasion === 'sporty' || season === 'summer')) return false;
+    // Gym shorts are fine on a summer day for someone with no others. A sports bra isn't a top.
+    if (p === 'gym' && (occasion === 'sporty' || (season === 'summer' && i.shape === 'shorts' && !pool.some((x) => x.shape === 'shorts' && !purposeOf(x))))) return false;
     return p === 'bride' || p === 'xmas' || p === 'bed' || everyday.has(i.category) || i.category === 'accessory' || i.category === 'outerwear';
   };
   // No winter coat: a fall one over a sweater beats going out without.
@@ -262,7 +263,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
       (occasion === 'any' || suitsStyle(i, occasion)));
 
   // Photos used to be saved for all four seasons: a coat in July and shorts in January still stay home.
-  const off = (i: Item) => i.seasons.length === 4 && ((season === 'summer' && ['coat', 'gloves', 'beanie'].includes(i.shape)) || (season === 'winter' && (i.shape === 'sandals' || (i.shape === 'shorts' && occasion !== 'sporty')))) && !worn(i) && (i.category === 'outerwear' || i.category === 'accessory' || pool.some((o) => o !== i && o.category === i.category && o.shape !== i.shape));
+  const off = (i: Item) => i.seasons.length === 4 && ((season === 'summer' && ['coat', 'gloves', 'beanie', 'hoodie', 'knit'].includes(i.shape)) || (season === 'winter' && (i.shape === 'sandals' || /\b(?:crop(?:ped)? (?:top|tee|tank)|bralette|tube top)\b/i.test(i.name) || (i.shape === 'shorts' && occasion !== 'sporty')))) && !worn(i) && (i.category === 'outerwear' || i.category === 'accessory' || pool.some((o) => o !== i && o.category === i.category && o.shape !== i.shape));
 
   const seen = new Set<string>();
   const all: Item[] = [];

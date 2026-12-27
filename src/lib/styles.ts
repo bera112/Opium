@@ -71,6 +71,8 @@ export function seasonsFor(shape: Shape, name = ''): Season[] {
   if (/\b(?:puffer|parka|down|fur|shearling|fleece|sherpa|ski|snow|thermal|cable|chunky|wool|cashmere|tweed|velvet|corduroys?|flannel|turtle ?neck|uggs?)\b/.test(n) && !/\bmerino tee|\bfaux fur trim/.test(n)) return ['fall', 'winter'];
   if (/\b(?:linen|sun ?dress|straw|raffia|sandals|flip ?flops|espadrilles?|swim\w*|trunks|tank|tube|halter|seersucker|hawaiian)\b/.test(n)) return ['spring', 'summer'];
   if (/\b(?:trench|rain ?coat|windbreaker|anorak)\b/.test(n)) return ['spring', 'fall', 'winter'];
+  if (/\b(?:crop(?:ped)? (?:top|tee|tank)|bralette|bustier)\b/.test(n)) return ['spring', 'summer', 'fall'];
+  if ((shape === 'knit' || shape === 'hoodie') && !/\b(?:cotton|light(?:weight)?|thin|silk|sleeveless|vest|summer)\b/.test(n)) return ['spring', 'fall', 'winter'];
   if (['coat', 'scarf', 'gloves', 'beanie'].includes(shape)) return /\bsilk\b/.test(n) ? [...SEASONS] : ['fall', 'winter'];
   if (shape === 'shorts' || shape === 'sandals') return ['spring', 'summer'];
   return [...SEASONS];
