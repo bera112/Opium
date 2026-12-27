@@ -112,6 +112,8 @@ const COLOR = Object.keys(FAMILY).join('|');
 export interface Scene {
   season?: Season;
   snow?: boolean;
+  /** Around freezing or below: a sweater under the coat, not a tee. */
+  frozen?: boolean;
   rain?: boolean;
   wind?: boolean;
   /** Exercise indoors: shorts are fine in January. */
@@ -145,19 +147,21 @@ export const MOURNING = /\bfuneral|\bmemorial(?: service)?\b(?! day| weekend)|\b
 export function sceneIn(question: string): Scene {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/gray/g, 'grey');
   const scene: Scene = {};
-  const t = q.match(/(-?\d{1,3}) ?(?:°|degrees?\b|deg\b) ?(f|c)?/);
+  const t = q.match(/(-?\d{1,3}) ?(?:°|degrees?\b|deg\b) ?(f|c)?(?![a-z])/);
   if (t) {
     const n = Number(t[1]);
     const f = t[2] === 'f' || (t[2] !== 'c' && (n > 45 || fahrenheit())) ? n : n * 1.8 + 32;
     scene.season = f >= 76 ? 'summer' : f >= 60 ? 'spring' : f >= 46 ? 'fall' : 'winter';
     if (f < 68) scene.cool = true;
+    if (f <= 34) scene.frozen = true;
   } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1];
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
+  if (/\bfreezing\b(?! rain)|\bbelow zero\b|\bsub-?zero\b|\bfrostbite|\barctic\b|\b(?:ice|snow)[- ]?(?:skat|board)|\bski(?:ing)?\b|\bsledding\b/.test(q)) scene.frozen = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
   if (/\bwindy?\b|\bbreezy\b|\bgusty\b/.test(q)) scene.wind = true;
   if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|\bphilharmonic\b|\bbroadway\b/.test(q)) scene.festive = true;
   if (/\bgym\b|\bworkout|\byoga|\bpilates|\bspin class|\bbasketball|\bdance/.test(q)) scene.gym = true;
-  if (/\bzoom\b|\bvideo call|\bat home\b|\bfrom home\b|\bwfh\b|\bloung/.test(q)) scene.indoors = true;
+  if (/\bzoom\b|\bvideo call|\bat home\b|\bfrom home\b|\bwfh\b|\bloung|\b(?:staying|stay|day|night) in\b(?! (?:the|a|my))/.test(q)) scene.indoors = true;
   const c =
     q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??
     q.match(new RegExp(`\\b(something|wear|dressed|outfit|look|dress me)(?: all)? in (?:all )?(${COLOR})\\b(?! \\w)`)) ??

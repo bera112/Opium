@@ -76,7 +76,7 @@ const isOnly = (i: Item, s: Style, others: Style[]) => i.styles.includes(s) && !
 /** Jeans and trousers get worn all year, whatever the label says. Shorts and linen don't. */
 export const allYear = (i: Item) => (i.shape === 'jeans' || i.shape === 'trousers') && !/linen/i.test(i.name);
 /** Suits the occasion. A smart dress is right for a wedding even when nobody called it formal. */
-export const suitsStyle = (i: Item, s: Style) => i.styles.includes(s) || (s === 'formal' && i.category === 'dress' && i.styles.includes('smart'));
+export const suitsStyle = (i: Item, s: Style) => i.styles.includes(s) || (s === 'formal' && (i.category === 'dress' || i.shape === 'coat') && i.styles.includes('smart'));
 
 /** The next look for Shuffle: one of the best, and as different as possible from the last few. Best first in `pool`. */
 export function nextLook<T extends { items: Item[]; score: number }>(pool: T[], recent: string[][]): T | undefined {

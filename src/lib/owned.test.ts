@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { namesIn, pieceFrom, saidToOwn } from './owned';
+import { namesIn, pieceFrom, saidToOwn, listIn } from './owned';
 import { STARTER } from './store';
 
 describe('telling Hanger what you own', () => {
@@ -45,4 +45,8 @@ it('puts a hijab with every outfit, in any season and on every trip day', async 
   }
   const trip = planTrip(own, { days: 3, season: 'summer', occasions: ['casual'], capacity: 'carry-on' } as never);
   for (const d of trip!.days) expect(d.items.some((i) => /hijab/.test(i.name))).toBe(true);
+});
+
+it('takes a matching set as two pieces', () => {
+  expect(listIn('white linen co-ord set, green short set').names).toEqual(['white linen shirt', 'white linen trousers', 'green shirt', 'green shorts']);
 });

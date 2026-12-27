@@ -40,10 +40,15 @@ export function namesIn(question: string): string[] | undefined {
     const name = hue + part;
     hue = '';
     // Every part has to be a piece, or this is some other story.
-    if (name.split(' ').length > 7 || !(shapeIn(name) || notClothes(name) || /(?:^| )(?:suit|tux(?:edo)?|tracksuit|sweatsuit)$/.test(name))) return undefined;
+    if (name.split(' ').length > 7 || !(shapeIn(name) || notClothes(name) || /(?:^| )(?:suit|tux(?:edo)?|tracksuit|sweatsuit|co-?ords?(?: set)?|(?:matching|two[- ]piece|short|lounge) set)$/.test(name))) return undefined;
     // A suit is two pieces here.
     if (/(?:^| )(?:suit|tux(?:edo)?)$/.test(name) && !/(?:jump|swim|track|sweat|bathing) ?suit$/.test(name)) names.push(`${name} jacket`, name.replace(/(?:suit|tux(?:edo)?)$/, 'suit trousers'));
     else if (/(?:^| )(?:track|sweat) ?suit$/.test(name)) names.push(name.replace(/ ?suit$/, ' jacket').replace('sweat jacket', 'sweatshirt'), name.replace(/ ?suit$/, ' pants').replace('sweat pants', 'sweatpants'));
+    // A matching set is a shirt with trousers, or with shorts.
+    else if (/(?:^| )(?:co-?ords?(?: set)?|(?:matching|two[- ]piece|short|lounge) set)$/.test(name)) {
+      const cloth = name.replace(/ ?(?:co-?ords?(?: set)?|(?:matching|two[- ]piece|short|lounge) set)$/, '');
+      names.push(`${cloth} shirt`.trim(), `${cloth} ${/\bshort set$/.test(name) ? 'shorts' : 'trousers'}`.trim());
+    }
     else if (/(?:shalwar|salwar) kameez$/.test(name)) names.push(name.replace(/(?:shalwar|salwar) kameez$/, 'kameez'), name.replace(/ kameez$/, ''));
     else names.push(name);
   }

@@ -63,3 +63,16 @@ it('answers for every color people say, swatch or not', () => {
   for (const c of ['maroon', 'khaki', 'emerald', 'olive', 'rust', 'mustard', 'cobalt', 'charcoal', 'sage', 'terracotta', 'gray', 'dark green'])
     for (const q of [c, `what goes with ${c}`, `something ${c}`, `${c} dress`, `do i own anything ${c}`, `i need ${c} shoes`, `no ${c}`, `is ${c} ok with black`]) expect(localAnswer(q, ctx).content, q).toBeTruthy();
 });
+
+it('reads temperatures the way people type them', async () => {
+  const { sceneIn } = await import('./words');
+  const { tidy } = await import('./talk');
+  const s = (q: string) => sceneIn(tidy(q)).season;
+  expect(s('is 40 degrees cold')).toBe('winter');
+  expect(s('60 degrees chilly?')).toBe('spring');
+  expect(s('its 30c outside')).toBe('summer');
+  expect(s('30f')).toBe('winter');
+  expect(s('in the low 40s')).toBe('winter');
+  expect(s('minus 10 celsius')).toBe('winter');
+  expect(sceneIn(tidy('0 degrees')).frozen).toBe(true);
+});

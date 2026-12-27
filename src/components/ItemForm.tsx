@@ -74,7 +74,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
   };
 
   // A list typed into the name: each gets its own hanger.
-  const listed = onSubmitAll && !image && !shapeTouched && /,| and |&|\+|suit$|tuxedo$|kameez$/i.test(name.trim()) ? listIn(name) : undefined;
+  const listed = onSubmitAll && !image && !shapeTouched && /,| and |&|\+|suit$|tuxedo$|kameez$|co-?ord| set$/i.test(name.trim()) ? listIn(name) : undefined;
   const several = listed && listed.names.length > 1 ? listed.names.map((n, k) => pieceFrom(n, `${draft.id}-${k}`)).filter((i): i is Item => !!i) : undefined;
 
   const similar = several ? [] : similarOwned(draft, wardrobe);

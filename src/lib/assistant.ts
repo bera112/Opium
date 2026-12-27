@@ -266,6 +266,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b/, 'casual'],
   [/\bnikk?ah\b|\bwalima\b|\bquincea|\b(?:bar|bat) mitzvah\b/, 'formal'],
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
+  [/\bjury\b/, 'smart'],
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
@@ -394,6 +395,7 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
   }
   if (scene.wind) drop((i) => i.shape === 'skirt' || i.shape === 'cap');
   if (scene.cool) drop((i) => i.shape === 'shorts' || i.shape === 'sandals');
+  if (scene.frozen) drop((i) => i.shape === 'heels' || i.shape === 'flats' || i.shape === 'sandals');
   if (scene.snow) drop((i) => i.category === 'shoes' && i.shape !== 'boots');
   return pool;
 }
@@ -433,6 +435,7 @@ function setting(scene: Scene, look: ScoredOutfit | undefined, warmer = false): 
   if (scene.snow) return look.items.some((i) => i.shape === 'boots') ? 'Warm layers, and boots for the snow. ' : 'Warm layers for the snow. You’ll want boots if you can get some. ';
   if (scene.rain) return look.items.some((i) => i.category === 'outerwear') ? 'A layer on top for the rain. ' : 'Take an umbrella with this one. ';
   if (scene.wind) return look.items.some((i) => i.category === 'outerwear') ? 'A layer to keep the wind out, and nothing that blows around. ' : 'Nothing here blows around. ';
+  if (scene.frozen && !look.items.some((i) => i.category === 'outerwear')) return 'You’ll want a real coat over this. ';
   if (scene.season === 'summer' && !warmer) return warm <= 2.5 ? 'Light enough for the heat. ' : 'The lightest that still fits the occasion. ';
   if (scene.season === 'winter') return warm >= 6 ? 'Warm enough for the cold. ' : '';
   return '';
@@ -473,7 +476,9 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     const must = w.swap ?? (pool.some((i) => i.category === 'shoes') ? 'shoes' : undefined);
     const gen = (o: GenerateOptions) =>
       generateOutfits(pool, { occasion: step, lock, limit: Infinity, seed, diverse: false, ...o }).filter((x) => !must || x.items.some((i) => i.category === must));
-    let found = gen({ season, nearSeason: fancy || w.warm !== 0 || scene.rain });
+    // No winter coat: a fall one over a sweater beats going out without.
+    const coatless = season === 'winter' && !scene.indoors && !pool.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes('winter')));
+    let found = gen({ season, nearSeason: fancy || w.warm !== 0 || scene.rain || coatless });
     if (!found.length) found = gen({});
     if (w.other) found = found.filter((o) => !before.has(o.key));
     if (w.than !== undefined) {
@@ -483,6 +488,10 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     if (w.dressThan !== undefined) {
       const better = found.filter((o) => w.dress * (dressiness(o) - w.dressThan!) > 0.01);
       if (better.length) found = better;
+    }
+    if (scene.frozen && !scene.snow) {
+      const wrapped = found.filter((o) => o.items.some((i) => i.category === 'outerwear'));
+      if (wrapped.length) found = wrapped;
     }
     if (scene.snow || scene.rain) {
       const ready = found.filter((o) => o.items.some((i) => i.category === 'outerwear') && (!scene.snow || o.items.some((i) => i.shape === 'boots')));
@@ -504,7 +513,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       // A camel coat isn't for a funeral, whatever is under it.
       if (scene.color?.word === 'dark') r -= 0.2 * o.items.filter((i) => !scene.color!.hit(i) && !['shirt', 'blouse', 'jewelry', 'watch'].includes(i.shape)).length;
       if (scene.season === 'summer' && w.warm <= 0) r -= 0.06 * warmth(o.items);
-      if (scene.snow) r += 0.05 * warmth(o.items);
+      if (scene.snow || scene.frozen) r += 0.05 * warmth(o.items);
       if (step === 'any' && (occasion === 'smart' || occasion === 'formal')) r -= o.items.reduce((n, i) => n + tooCasual(i), 0);
       r -= 0.04 * o.items.filter((i) => (i.lastWorn ?? 0) > recent && i.category !== 'shoes' && i.category !== 'outerwear').length;
       if (w.warm) r += 0.08 * w.warm * warmth(o.items);
@@ -832,7 +841,7 @@ const MOODS: [RegExp, string][] = [
   [/\bmy ex\b/, 'Wear what makes you stand up straight. '],
   [/\bhurry|\b(i'?m|running|am) late\b|\b\d+ minutes\b|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
   [/\blook (so |really |too )?(fat|ugly|bad|awful|terrible)\b/, 'That’s the clothes, not you. This one is easy to feel good in. '],
-  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired|insecure|awful|sick|meh)\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick|hungover)\b|\blazy day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
+  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired|insecure|awful|sick|meh)\b|\bchill(?:ing|in)?\b|\bat home\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick|hungover)\b|\blazy day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
   [/\blike (?:an? )?(?!that|this|these|those|it\b|wearing\b|to\b)[a-z]+ [a-z]+$|\b(?:like|dress like) an? (?!that|this)[a-z]+$|\binspired by|\baesthetic\b|\b[a-z]+core\b/, 'I can’t copy a style without the AI connection, so this is the best of your own. '],
   [/\b(?:too|so|feel(?:ing)?|kinda|a bit) (?:boring|plain|basic)\b/, 'Let’s try something else. '],
   [/\bphoto ?shoot|\b(?:family|graduation) (?:pictures|photos)\b|\bpicture day\b|\bheadshot/, 'Plain colors photograph best, so nothing busy. '],
@@ -1323,6 +1332,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
 
   if (/^(hi+|hiya|hey+|hello|yo|good (morning|afternoon|evening))( there| hanger)?[\s!.?]*$/.test(q))
     return { ...base, content: 'Hi! What are you getting dressed for?', followUps: ['What should I wear today?', 'Plan my week'] };
+  if (/^(?:you(?:'re| are)? (?:suck|useless|dumb|stupid|bad|terrible|trash|the worst|not helpful)|this (?:sucks|is (?:useless|dumb|stupid|trash))|i hate (?:you|this app)|that'?s (?:wrong|dumb|stupid|not helpful))[\s!.]*$/.test(q)) return { ...base, content: 'Fair enough. Tell me what was off: the color, the fit, too dressy, too plain. Or name one piece you want to wear and I’ll build around it.' };
   if (/^((perfect|great|nice|ok(ay)?|cool|awesome|love it|amazing|good)[\s,!.]*)*(thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/.test(q)) return { ...base, content: 'Anytime.' };
   if (/^((perfect|great|nice|cool|awesome|amazing|love it|i love it|i like it|good|yes|yeah|ok(ay)?)[\s,!.]*)+$/.test(q)) {
     const on = [...history].reverse().find((t) => t.role === 'assistant')?.outfits?.[0]?.itemIds;
