@@ -2123,7 +2123,9 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
       // No black belt, but there is a brown one.
       const tint = !found.length && !rain ? colorsIn(wantq)[0] : undefined;
       const any = tint ? meant(wantq.replace(new RegExp(`\\b${tint}\\b`, 'g'), ''), []) : undefined;
-      if (any) found = pickBy(any.hit);
+      // Lavender is purple enough, and an olive bomber is a green jacket.
+      const kin = any && tint ? pickBy((i) => any.hit(i) && !!familyOf(tint)?.includes(colorName(i.color))) : [];
+      if (any) found = kin.length ? kin : pickBy(any.hit);
       const limit = budget != null ? ` under ${money0(budget)}` : '';
       // Nothing in the budget: say what the closest one costs.
       const over = !found.length && budget != null
@@ -2150,15 +2152,16 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
       const twin = one && (verdict || warm) ? (warm ? ctx.wardrobe.find(fits) : similarOwned(one, ctx.wardrobe)[0] ?? ctx.wardrobe.find((i) => i.shape === one.shape && colorName(i.color) === colorName(one.color))) : undefined;
       const count = does ? `${plural(does.partners, 'piece')} you own` : '';
       const said =
-        over ? `Nothing like that${limit} right now. The closest is the ${one!.name.toLowerCase()} at ${money0(priceValue(one!)!)}.`
+        over ? `Nothing like that${limit} right now. The closest ${many(one!.name) ? 'are' : 'is'} the ${one!.name.toLowerCase()} at ${money0(priceValue(one!)!)}.`
         : twin ? (verdict ? `I’d skip it. Your ${twin.name.toLowerCase()} already ${many(twin.name) ? 'do' : 'does'} that job.` : `Your ${twin.name.toLowerCase()} already ${many(twin.name) ? 'cover' : 'covers'} that. If you want another, this one is warm too.`)
         : verdict && ctx.wardrobe.length < 8 ? `${does.partners ? `${them ? 'They go' : 'It goes'} with ${count}. ` : ''}Add more of your clothes and I can give you a real yes or no.`
         : verdict ? (does.outfits >= 8 ? `Yes, if you like ${them ? 'them. They go' : 'it. It goes'} with ${count} and ${them ? 'make' : 'makes'} ${countOutfits(does.outfits, 'new outfit')}.` : does.outfits ? `Only if you love ${them ? 'them. They make' : 'it. It makes'} just ${countOutfits(does.outfits, 'outfit')} with what you own.` : `I’d skip ${them ? 'them. They don’t' : 'it. It doesn’t'} go with much of what you own.`)
+        : kin.length && one && does?.partners ? `The ${one.name.toLowerCase()} ${them ? 'are' : 'is'} the closest to ${tint}, and ${them ? 'go' : 'goes'} with ${count}.`
         : found.length === 1 && does?.partners ? `The ${one.name.toLowerCase()} ${many(one.name) ? 'go' : 'goes'} with ${count}.`
         : undefined;
       return {
         ...base,
-        content: said && (!any || over) ? said : any && found.length ? `Not in ${tint} right now, but ${found.length === 1 ? 'this one works' : 'these work'} with your clothes.` : found.length ? `${found.length === 1 ? 'This' : 'These'} would work hardest with your clothes${limit}.` : `Nothing like that${limit} in Shop right now.`,
+        content: said && (!any || over || kin.length) ? said : any && found.length ? `Not in ${tint} right now, but ${found.length === 1 ? 'this one works' : 'these work'} with your clothes.` : found.length ? `${found.length === 1 ? 'This' : 'These'} would work hardest with your clothes${limit}.` : `Nothing like that${limit} in Shop right now.`,
         picks: found.map(({ i, n }) => ({ itemId: i.id, reason: n ? `${countOutfits(n, 'new outfit')} with your clothes` : 'A new direction for your closet' })),
         actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: question }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
       };

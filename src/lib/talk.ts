@@ -172,6 +172,8 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:that'?s |its |it'?s |this is |looks )?(?:a bit |way |a little |kinda )?too (?:goth(?:ic|y)?|emo|dark|gloomy|depressing|sad|black)[?.! ]*$/i, 'lighter colors please'],
   [/^(?:make it |something |a bit |more )*(?:softer|gentler?|sweeter|less (?:harsh|edgy|tough|aggressive))[?.! ]*$/i, 'lighter colors please'],
   [/^(?:less|fewer) (stripes|prints|patterns|logos|layers|jewelry|black|color|colour|denim|leather)[?.! ]*$/i, 'no $1'],
+  [/^(?:what'?s|whats|what is|name|tell me|pick) (?:the )?(?:one|single|1) (?:thing|piece|item) (?:that )?(?:i should|should i|to) (?:buy|get)(?: next| first)?[?.! ]*$/i, 'what should i buy first'],
+  [/^(?:i (?:have|got) )?(?:birthday|christmas|gift|holiday) (?:money|cash|card)s?,? ?(?:(?:so )?what should i (?:get|buy)|to spend|ideas)?[?.! ]*$/i, 'what should i buy next'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
@@ -311,7 +313,13 @@ export function carry(question: string, before: string, had: Had): string | unde
     if (use) return `${bare} for ${use}`;
     if (/^(any |show me |got |something |anything )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under ${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
     const cap = /^(?:and |ok |but |something |ones? |anything )*(under|below|less than|up to|max) [$£€₺¥₹₩]?(\d+)( dollars| bucks)?$/.exec(q);
-    if (cap) return `${bare} under ${cap[2]}`;
+    if (cap) return `${bare.replace(/ (?:under|below|less than|up to|max) \$?\d+/, '')} under ${cap[2]}`;
+    // "I need new shoes", then "not sneakers".
+    const less = /^(?:and |but |ok )*(?:not|no|nothing(?: in)?|anything but|without) (?:an? |any |more |another )*([a-z]+)$/.exec(q)?.[1];
+    if (less && kindOf(prev) && (kindOf(less) || SHADE.test(less) || /^(?:leather|suede|wool|denim|heels?|laces)$/.test(less)) && !kindOf(prev)![0].includes(less)) return `${prev.replace(/^i (?:want|need) (?:to (?:buy|get) )?/, 'find me ')}, not ${less}`;
+    const tint = /^(?:and |but |ok |maybe )*(?:something|anything|ones?|one|in|some) (?:in )?([a-z]+)$/.exec(q)?.[1];
+    const wanted = kindOf(prev.replace(/, not .*$/, ''))?.[0];
+    if (tint && wanted && SHADE.test(tint) && !SHADE.test(prev)) return prev.replace(/^i (?:want|need) (?:to (?:buy|get) )?/, 'find me ').replace(wanted, `${tint} ${wanted}`);
   }
   // A gift stays a gift: "he's into golf".
   if (/\b(?:gift|present)\b/.test(prev) && /^(?:and |but |oh )*(?:he|she|they)(?:'?s|'?re| is| are| likes?| loves?| wears?| plays?| already| has| have)\b/.test(q)) return `${bare}, ${q}`;

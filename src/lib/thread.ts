@@ -65,6 +65,9 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
   // In the middle of shopping, a kind of thing is what to look for next.
   const asked = [...mine].reverse().find((t) => /\b(?:buy|shop|find|need|get|under \$?\d+)\b/i.test(t));
   if (said.picks?.length && !said.outfits?.length) {
+    // "Do I need these?" about what was just found: the first one gets an honest answer.
+    const first = lookup(said.picks[0].itemId);
+    if (first && /^(?:but |ok |so |and )*(?:(?:do i (?:really |actually )?need|should i (?:buy|get)|would you (?:buy|get)) (?:these|those|them|it|this|that|one|any of (?:these|those|them))|(?:is|are) (?:it|they|these|those|this|that) worth it)$/.test(q)) return `should i buy the ${first.name.toLowerCase()}`;
     const more = /^(?:maybe |like |something like |more like |i was thinking (?:of |about )?|i want |looking for )?(?:an? |some )([a-z]+(?: [a-z]+)?)$/.exec(q)?.[1];
     if (more && meant(more, []) && !/\b(?:outfit|look|bit|lot)\b/.test(more)) return `find me a ${more}`;
     if (shapeWord(q) && q.split(' ').length <= 2 && !own.some((i) => meant(q, [])!.hit(i))) return `find me ${/s$/.test(q) ? '' : 'a '}${q}`;

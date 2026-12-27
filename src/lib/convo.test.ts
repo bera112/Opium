@@ -296,3 +296,13 @@ it('never calls a light jacket enough for a freezing day', () => {
   expect(talk('is the wool coat warm enough for 15 degrees')[0].content).toMatch(/^Yes, with a sweater/);
   expect(talk('my daughter needs a dress for prom')[0].outfits).toBeUndefined();
 });
+
+it('keeps shopping, one wish at a time', () => {
+  const names = (t: { picks?: { itemId: string }[] }) => (t.picks ?? []).map((p) => p.itemId).join();
+  const [, cheap, calm] = talk('i need new shoes', 'under 150', 'not sneakers');
+  expect(names(cheap)).toMatch(/runner|sneaker/);
+  expect(names(calm)).not.toMatch(/runner|sneaker/);
+  expect(calm.content).toMatch(/under \$150/);
+  // Lavender counts as purple.
+  expect(talk('find me a purple sweater')[0].content).toMatch(/lavender/);
+});
