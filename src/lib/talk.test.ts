@@ -17,7 +17,7 @@ it('fills in what a follow-up leaves out', () => {
   expect(carry('and my sweater?', 'How do I wash my jeans?', none)).toBe('how do i wash my sweater');
   expect(carry('what about a blue one', 'do i have a white shirt', none)).toBe('do i have a blue shirt');
   expect(carry('in grey', 'show me hoodies', { outfits: false, picks: true })).toBe('show me grey hoodies');
-  expect(carry('cheaper ones', 'show me hoodies under $90', { outfits: false, picks: true, low: 64 })).toBe('show me hoodies under $63');
+  expect(carry('cheaper ones', 'show me hoodies under $90', { outfits: false, picks: true, low: 64 })).toBe('show me hoodies under 63');
 });
 
 it('leaves whole questions alone', () => {

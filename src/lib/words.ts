@@ -28,7 +28,7 @@ export const WORDS: [RegExp, string, (i: Item) => boolean][] = [
   [/\bbottoms?\b/, 'bottoms', (i) => i.category === 'bottom'],
   [/\bcoats?\b/, 'coat', (i) => i.shape === 'coat'],
   [/\bblazers?\b/, 'blazer', (i) => i.shape === 'blazer'],
-  [/\bjackets?\b/, 'jacket', (i) => i.shape === 'jacket'],
+  [/\bjackets?\b/, 'jacket', (i) => i.shape === 'jacket' || i.shape === 'blazer'],
   [/\bouterwear\b|\blayers?\b/, 'layer', (i) => i.category === 'outerwear'],
   [/\bhoodies?\b/, 'hoodie', (i) => i.shape === 'hoodie'],
   [/\bcardigans?\b/, 'cardigan', (i) => i.shape === 'cardigan'],

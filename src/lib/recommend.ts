@@ -1,3 +1,4 @@
+import { priceValue } from './money';
 import type { Category, Item, SavedOutfit, Shape, Signal, SignalKind, Style } from '../types';
 import { CATEGORIES, SEASONS, SHAPES, STYLES } from '../types';
 import { colorName, hexToHsl, isNeutral } from './colors';
@@ -197,7 +198,7 @@ export function recommend(candidates: Item[], wardrobe: Item[], taste: Taste, op
   const owned = new Set(wardrobe.map((i) => i.id));
   const ownedF = wardrobe.map((i) => ({ i, f: features({ ...i, price: undefined, seasons: [] }) }));
   const r = rng(opts.seed ?? Number(new Date().toISOString().slice(0, 10).replace(/-/g, '')));
-  const pool = candidates.filter((c) => !owned.has(c.id) && (opts.maxPrice == null || c.price == null || c.price <= opts.maxPrice));
+  const pool = candidates.filter((c) => !owned.has(c.id) && (opts.maxPrice == null || c.price == null || priceValue(c)! <= opts.maxPrice));
 
   // Utility is relative within a category: scarves "go with everything" by nature.
   const stats = new Map(pool.map((c) => [c.id, matchStats(c, wardrobe)]));

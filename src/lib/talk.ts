@@ -1,3 +1,4 @@
+import { priceValue } from './money';
 import type { Item } from '../types';
 import { WORDS } from './words';
 import { PALETTE } from './colors';
@@ -30,15 +31,17 @@ const kindOf = (s: string) => {
 };
 const FILLER = /\b(my|the|a|an|some|one|ones|it|them|those|instead|ones?|please|then)\b/g;
 
+const worth = (i?: Item) => (i && priceValue(i)) ?? Infinity;
+
 /** The whole question a short follow-up stands for, or nothing when it stands on its own. */
 export function carry(question: string, before: string, had: Had): string | undefined {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
   const prev = before.toLowerCase().replace(/[?!]+$/g, '').trim();
-  const bare = prev.replace(/\b(under|below|less than|up to|max) \$?\d+( dollars| bucks)?/g, '').replace(/\s+/g, ' ').trim();
+  const bare = prev.replace(/\b(under|below|less than|up to|max) [$£€₺¥₹₩]?\d+( dollars| bucks)?/g, '').replace(/\s+/g, ' ').trim();
   if (had.picks) {
-    if (/^(any |show me |got |something |anything )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under $${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
-    const cap = /^(?:and |ok |but |something |ones? |anything )*(under|below|less than|up to|max) \$?(\d+)( dollars| bucks)?$/.exec(q);
-    if (cap) return `${bare} under $${cap[2]}`;
+    if (/^(any |show me |got |something |anything )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under ${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
+    const cap = /^(?:and |ok |but |something |ones? |anything )*(under|below|less than|up to|max) [$£€₺¥₹₩]?(\d+)( dollars| bucks)?$/.exec(q);
+    if (cap) return `${bare} under ${cap[2]}`;
   }
   const lead = /^(and|ok|what about|how about|what if|maybe|or|in|same for|also|now)\b/.test(q);
   const rest = q.replace(/^(?:(?:and|ok|what about|how about|what if|maybe|or|in|same for|also|now|for)\b ?)+/, '').trim();
@@ -68,7 +71,7 @@ export function lastAsked(history: Said[], lookup: (id: string) => Item | undefi
   let had: Had = { outfits: false, picks: false };
   for (const t of history) {
     if (t.role === 'user') asked = (asked && carry(t.content, asked, had)) ?? t.content;
-    else had = { outfits: !!t.outfits?.length, picks: !!t.picks?.length, low: Math.min(...(t.picks ?? []).map((p) => lookup(p.itemId)?.price ?? Infinity)) };
+    else had = { outfits: !!t.outfits?.length, picks: !!t.picks?.length, low: Math.min(...(t.picks ?? []).map((p) => worth(lookup(p.itemId)))) };
   }
   if (had.low === Infinity) had.low = undefined;
   return { asked, had };

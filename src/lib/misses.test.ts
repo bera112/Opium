@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Item } from '../types';
 import { localAnswer, type AssistantContext } from './assistant';
+import { setDisplayCurrency } from './money';
 import { todaysOutfit } from './outfits';
 import { STARTER } from './store';
 
@@ -36,4 +37,25 @@ it('brings a light coat in winter when there is no warm one', () => {
   const o = todaysOutfit(light, 0, { season: 'winter', needsLayer: true, wet: false }, '2026-01-07')!;
   expect(o.items.some((i) => i.category === 'outerwear')).toBe(true);
   expect(o.items.every((i) => light.includes(i))).toBe(true);
+});
+
+it('talks about money in the currency you picked', () => {
+  const shop = [{ id: 'shop-cap', name: 'Navy cap', shape: 'cap', category: 'accessory', color: '#22304f', styles: ['casual'], seasons: [], price: 30, addedAt: 0 }] as unknown as Item[];
+  const c = { ...ctx, shop, lookup: (id: string) => [...W, ...shop].find((i) => i.id === id) };
+  setDisplayCurrency('TRY');
+  try {
+    // A $30 cap is about 1,230 lira: over a budget of 40 lira, under one of 2,000.
+    expect(localAnswer('Show me something under 40', c).picks ?? []).toHaveLength(0);
+    const a = localAnswer('Show me something under 2000 lira', c);
+    expect(a.picks).toHaveLength(1);
+    expect(a.content).not.toContain('$');
+  } finally {
+    setDisplayCurrency('USD');
+  }
+});
+
+it('answers with the piece you asked about', () => {
+  expect(localAnswer('pick shoes for me', ctx).content).toMatch(/^The .*(sneakers|boots|loafers)\. /);
+  expect(localAnswer('what bag should i take', ctx).content).toMatch(/^You have one: the .*tote\. /);
+  expect(localAnswer('capsule wardrobe from my clothes', ctx).content).toMatch(/^Start with these \d+: /);
 });
