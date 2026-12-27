@@ -1082,6 +1082,22 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/\bjoke\b|make me laugh/.test(q)) return { ...base, content: 'Why did the jeans break up with the belt? It was always holding them back. Now, what are we wearing?', followUps: ['What should I wear today?'] };
   if (/\b(love you|you'?re (the best|great|amazing|awesome|good)|good job|well done)\b/.test(q)) return { ...base, content: 'You make it easy. Good clothes.' };
   if (/\b(how do i look(?! (?:taller|slimmer|thinner|expensive|rich|classy|put|more|older|younger|better))|do i look (good|ok|okay|nice))\b/.test(q)) return { ...base, content: 'I can’t see you, but tell me what you have on, like “rate jeans and a grey sweater”, and I’ll tell you what I think.' };
+  if (/^(?:so |hey )*(?:how|why) (?:do|did|does|are) (?:you|this|it|hanger|the app) (?:pick|choose|decide|picking|choosing|make|work)\b/.test(q) && !last?.length)
+    return { ...base, content: 'I try every mix of what you own and score it: colors that go together, the same level of dressy, warm enough for the day. Then I leave out what you wore lately, and learn from what you save and skip.', followUps: ['What should I wear today?', 'Surprise me'] };
+  if (/\b(?:is|are) (?:this|it|the|hanger|you)(?: app)? (?:really |actually )?free\b|\bhow much (?:is|does) (?:(?:this|the) app|hanger)(?: cost)?[ ?]*$|\bdo i have to pay\b|\bsubscription\b/.test(q))
+    return { ...base, content: 'Free, and no account. When something in Shop catches your eye, you buy it from the store itself.', followUps: ['What should I wear today?'] };
+  if (/\bdo you (?:sell|ship|deliver)\b|\bcan i buy (?:clothes |stuff |things )?(?:here|from you)\b/.test(q))
+    return { ...base, content: 'I don’t sell anything myself. Shop shows pieces that would go with your closet, and each one opens in the store that sells it.', actions: [{ type: 'go', label: 'See all in Shop', to: 'shop' }] };
+  if (/\bwho (?:made|built|created|runs|owns) (?:you|this|the app|hanger)\b/.test(q))
+    return { ...base, content: 'I’m Hanger, and I only work with clothes. Settings has the contact details of the people behind me.', followUps: ['What should I wear today?'] };
+  if (/\bwheel ?chair\b/.test(q))
+    return { ...base, content: 'Clothes cut for sitting: a higher back waist, a bit more length in the leg, stretch, and nothing bulky or with back pockets under you. Short jackets sit better than long coats, and slim sleeves stay clear of the wheels.', followUps: ['Something comfortable', 'What should I wear today?'] };
+  if (/\bmy (?:boyfriend|girlfriend|husband|wife|mom|mum|dad|mother|father|friends?|sister|brother|partner|boss|parents)\b.*\b(?:hates?|doesn'?t like|don'?t like|didn'?t like|made fun of|laughed at|makes? fun)\b/.test(q))
+    return { ...base, content: 'You’re the one wearing it. If it fits and you feel like yourself in it, keep it. If they had a point, tell me which piece and I’ll swap it.', followUps: ['Something different', 'What should I wear today?'] };
+  if (/\b(?:my )?(?:favou?rite|fav) colou?r\b/.test(q) && !colorsIn(q).length)
+    return { ...base, content: 'Which one is it? Say it like “something with green” and I’ll build around it.', followUps: ['Something with blue', 'Something with green'] };
+  if (/\bwhat (?:should|can|do) (?:my |the )(?:son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate|date) wear\b/.test(q))
+    return { ...base, content: 'I only know your closet, not theirs. Tell me what you’re wearing it to and I’ll dress you to match.', followUps: ['What should I wear today?'] };
   if (/\b(outfit|clothes|something|wear|dress|style)\b.*\bfor my (son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate)\b(?! ?'?s)(?!.*\b(wedding|party|birthday|graduation|dinner)\b)/.test(q))
     return { ...base, content: 'I only know your closet, not theirs. Tell me what you’re wearing it to and I’ll dress you to match.', followUps: ['What should I wear today?'] };
   if (/^(you'?re|youre|you are|u r|ur) (so |really )?(dumb|stupid|bad|useless|wrong|trash|ass)|^(that|this)('s| is|s)? (is )?(bad|ugly|trash|awful|terrible)/.test(q))

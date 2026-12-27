@@ -217,3 +217,15 @@ it('answers everyday care questions about the thing asked, not with an outfit', 
     expect(a.outfits ?? [], q).toHaveLength(0);
   }
 });
+
+it('praise followed by a wish does the wish', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'camel coat, grey sweater, white shirt, blue jeans, black trousers, brown boots, white sneakers'.split(', ').map((n, k) => pieceFrom(n, `p${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  const a = localAnswer('what should i wear', ctx);
+  const h = [{ role: 'user', content: 'what should i wear' }, a] as never;
+  for (const [q, type] of [['love it, save it', 'save'], ['great, i’ll wear it', 'wear'], ['perfect, plan it for friday', 'plan']]) expect(localAnswer(q, ctx, undefined, h).actions?.[0].type, q).toBe(type);
+  expect(localAnswer('is this app free', ctx).content).toMatch(/^Free/);
+  expect(localAnswer('how do you pick outfits', ctx).outfits).toBeUndefined();
+});
