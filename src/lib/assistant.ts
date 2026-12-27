@@ -22,6 +22,7 @@ import { requireAiConsent } from './consent';
 import { plural, similarOwned, countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
 import { localStyleProfile } from './style';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
+import { DRESSY, dressiness, dressy, shopPicks, weekOf } from './ahead';
 import { ONE_FAMILY, learnTaste, recommend, wants, type RecPick } from './recommend';
 
 /**
@@ -32,6 +33,8 @@ import { ONE_FAMILY, learnTaste, recommend, wants, type RecPick } from './recomm
  * With Claude available (the artifact, a server with ANTHROPIC_API_KEY, or Vercel AI Gateway) it answers
  * anything. Without it, a smaller on-device brain still handles the common asks.
  */
+
+export { shopPicks, weekOf };
 
 export type AssistantAction =
   | { type: 'tryOn'; label: string; itemIds: string[] }
@@ -148,12 +151,6 @@ export function recall(t: AssistantTurn, streamed: boolean): string {
 }
 
 const daysAgo = (t?: number) => (t ? Math.round((Date.now() - t) / 86400000) : undefined);
-
-/** The recommender's view, shared by the assistant and the For you strip. */
-export function shopPicks(ctx: Pick<AssistantContext, 'wardrobe' | 'shop' | 'saved' | 'signals' | 'lookup' | 'maxPrice'>, limit = 24): RecPick[] {
-  const taste = learnTaste(ctx.wardrobe, ctx.saved, ctx.signals, ctx.lookup);
-  return recommend(ctx.shop, ctx.wardrobe, taste, { limit, maxPrice: ctx.maxPrice });
-}
 
 function contextFor(ctx: AssistantContext) {
   const taste = learnTaste(ctx.wardrobe, ctx.saved, ctx.signals, ctx.lookup);
@@ -328,11 +325,6 @@ const OCCASIONS: [RegExp, Style][] = [
 
 /** When the closet has nothing for an occasion, the next closest thing to try. */
 const NEXT_BEST: Record<Style, Style[]> = { formal: ['smart'], smart: [], sporty: [], street: ['casual'], casual: [] };
-const DRESSY: Record<Style, number> = { formal: 3, smart: 2, casual: 0, street: 0, sporty: -1 };
-/** How dressed up one piece is. Something you'd also wear casually (jeans) counts for less. */
-const dressy = (i: Item) => Math.max(...i.styles.map((x) => DRESSY[x]), 0) - (i.styles.some((x) => DRESSY[x] <= 0) ? 1 : 0) - (offDuty(i) ? 1 : 0);
-const dressiness = (o: { items: Item[] }) => o.items.reduce((s, i) => s + dressy(i), 0) / o.items.length;
-
 const weekdayIn = (q: string): string | undefined => {
   const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
   const d = new Date();
@@ -914,36 +906,6 @@ const tweaks = (w: Wish = NO_WISH, occasion?: Style) => [
   ...(!w.warm ? [currentSeason() === 'summer' ? 'Something lighter' : 'Something warmer'] : !w.dress && occasion !== 'formal' ? ['Something dressier'] : []),
   'Something else',
 ];
-
-/** Different outfits for the coming days, reusing the same pieces as little as the closet allows. */
-export function weekOf(pool: Item[], occasion: Style | undefined, seed: number, days: number, w: Wish = NO_WISH, before: string[] = []): ScoredOutfit[] {
-  const season = currentSeason();
-  const from = (o: GenerateOptions) => generateOutfits(pool, { limit: 240, seed, diverse: false, ...o });
-  let left = from({ occasion: occasion ?? 'any', season });
-  if (left.length < days) left = [...left, ...from({ season }), ...from({})];
-  // Weak looks (a bare tee in December) only fill in when there aren't enough good ones.
-  const most = Math.max(...left.map((o) => o.score));
-  const good = left.filter((o) => o.score > most - 0.12);
-  if (good.length >= days * 3) left = good;
-  if (w.warm && left.length > days * 3) left = [...left].sort((a, b) => w.warm * (warmth(b.items) - warmth(a.items))).slice(0, Math.max(days * 3, Math.floor(left.length / 3)));
-  const key = (o: ScoredOutfit) => o.items.map((i) => i.id).sort().join('|');
-  const seen = new Set<string>();
-  left = left.filter((o) => !seen.has(key(o)) && seen.add(key(o)));
-  /** What the days around these already use counts too. */
-  const used = new Map<string, number>();
-  before.forEach((id) => used.set(id, (used.get(id) ?? 0) + 1));
-  const week: ScoredOutfit[] = [];
-  // Tops and bottoms are what people notice; shoes and coats can come back.
-  const weight = (i: Item) => (i.category === 'top' || i.category === 'dress' ? 30 : i.category === 'bottom' ? 20 : 6);
-  while (week.length < days && left.length) {
-    const cost = (o: ScoredOutfit) => o.items.reduce((n, i) => n + (used.get(i.id) ?? 0) * weight(i), 0) - o.score - 0.05 * w.warm * warmth(o.items) - 0.2 * w.dress * dressiness(o);
-    const next = left.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-    week.push(next);
-    next.items.forEach((i) => used.set(i.id, (used.get(i.id) ?? 0) + 1));
-    left = left.filter((o) => o !== next);
-  }
-  return week;
-}
 
 /** Least-worn pieces first: never worn, then longest since worn. */
 const leastWorn = (pool: Item[]) =>

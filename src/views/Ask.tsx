@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item } from '../types';
 import { ConsentDeclined } from '../lib/consent';
-import { careFor } from '../lib/care';
-import { askAssistant, hanging, localAnswer, LOST, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
+import { FIND } from '../lib/ahead';
+import type { AssistantAction, AssistantContext, AssistantTurn } from '../lib/assistant';
 import { NotConfigured } from '../lib/ai';
 import { scoreOutfit, sortBySlot, stillNeeds } from '../lib/outfits';
 import { PIECE, processPhoto, processPieces, smaller } from '../lib/image';
-import { FIND, photoAnswer, photoFollowUp, seenItem } from '../lib/seen';
 import { price } from '../lib/money';
 import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
@@ -20,6 +19,15 @@ import { setAiBusy } from '../lib/aiBusy';
 import { gsap, useGSAP, reducedMotion } from '../lib/motion';
 import { ChatDrawer } from '../components/ChatDrawer';
 import { chatTitle, type ChatThread } from '../lib/store';
+
+type Brain = typeof import('../lib/brain');
+let loading: Promise<Brain> | undefined;
+/** Asked for as soon as the first screen is up, so it's there before the first question. A failed try doesn't count. */
+const brain = () =>
+  (loading ??= import('../lib/brain').catch((e) => {
+    loading = undefined;
+    throw e;
+  }));
 
 /** Said when the AI fails and the on-device stylist steps in. */
 const SPARE = 'No word from the AI. This is from your device.';
@@ -143,6 +151,10 @@ export function Ask(p: Props) {
     }
   }
   useEffect(() => () => rec.current?.stop(), []);
+  useEffect(() => {
+    const t = setTimeout(() => void brain().catch(() => {}), 1200);
+    return () => clearTimeout(t);
+  }, []);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -169,17 +181,17 @@ export function Ask(p: Props) {
   ].slice(0, ctx.wardrobe.length < 3 ? 0 : 3);
 
   /** Without AI, a photo is read by the phone's own clothes recognizer. */
-  async function onDevice(question: string, shot?: { full: string; file?: File }): Promise<AssistantTurn> {
+  async function onDevice(b: Brain, question: string, shot?: { full: string; file?: File }): Promise<AssistantTurn> {
     if (shot?.file) {
       try {
         const found = (await processPieces(shot.file, PIECE)).filter((f) => f.cutout && f.shapes?.length).slice(0, 5);
-        const seen = await Promise.all(found.map(async (f, n) => seenItem({ ...f, dataUrl: await smaller(f.dataUrl, 420) }, `${Date.now().toString(36)}${n}`)));
-        if (seen.length) return photoAnswer(question, ctx, seen);
+        const seen = await Promise.all(found.map(async (f, n) => b.seenItem({ ...f, dataUrl: await smaller(f.dataUrl, 420) }, `${Date.now().toString(36)}${n}`)));
+        if (seen.length) return b.photoAnswer(question, ctx, seen);
       } catch {
         /* the plain answer below still helps */
       }
     }
-    return (shot ? undefined : photoFollowUp(question, ctx, turns)) ?? localAnswer(question, ctx, shot?.full, turns);
+    return (shot ? undefined : b.photoFollowUp(question, ctx, turns)) ?? b.localAnswer(question, ctx, shot?.full, turns);
   }
 
   async function send(q: string) {
@@ -199,20 +211,31 @@ export function Ask(p: Props) {
     streamed.current = false;
     const started = Date.now();
     let answer: AssistantTurn;
+    let b: Brain;
     try {
-      const hang = shot ? undefined : hanging(question, ctx, turns);
+      b = await brain();
+    } catch {
+      setError('Couldn’t load the stylist. Check your connection, then try again.');
+      p.setTurns(turns);
+      setText(question);
+      setPhoto(shot);
+      setBusy(false);
+      return;
+    }
+    try {
+      const hang = shot ? undefined : b.hanging(question, ctx, turns);
       // Someone in trouble never waits for the AI.
-      if (careFor(question)) answer = localAnswer(question, ctx);
+      if (b.careFor(question)) answer = b.localAnswer(question, ctx);
       else if (hang) answer = hang;
       else if (p.ai) {
         stop.current = new AbortController();
-        answer = await askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);
-      } else answer = await onDevice(question, shot);
+        answer = await b.askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);
+      } else answer = await onDevice(b, question, shot);
     } catch (e) {
       const why = (e as Error).message;
       // Busy, over the limit or no signal: this device can still answer most things, and says that it did.
-      const own = p.ai && (e instanceof NotConfigured || !stop.current?.signal.aborted) ? await onDevice(question, shot) : undefined;
-      if (own && (e instanceof NotConfigured || !LOST.test(own.content))) {
+      const own = p.ai && (e instanceof NotConfigured || !stop.current?.signal.aborted) ? await onDevice(b, question, shot) : undefined;
+      if (own && (e instanceof NotConfigured || !b.LOST.test(own.content))) {
         answer = own;
         if (!(e instanceof NotConfigured)) setError(e instanceof ConsentDeclined ? why : SPARE);
       } else {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
-import { weekOf } from '../lib/assistant';
+import { weekOf } from '../lib/ahead';
 import { firstDayOfWeek } from '../lib/week';
 import { OutfitCard } from './OutfitCard';
 import { reducedMotion } from '../lib/motion';

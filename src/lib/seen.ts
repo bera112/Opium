@@ -1,3 +1,4 @@
+import { FIND } from './ahead';
 import type { Item } from '../types';
 import { SHAPES } from '../types';
 import { colorName, hexToRgb, lab, pieceName } from './colors';
@@ -5,9 +6,6 @@ import type { Photo } from './image';
 import { localAnswer, type AssistantContext, type AssistantTurn } from './assistant';
 import { countOutfits, matchStats, plural, scoreOutfit, similarOwned, warmth } from './outfits';
 import { DEFAULT_STYLES } from './styles';
-
-/** Pieces recognized in a photo someone sent in the chat. They're looked at, not owned. */
-export const isSeen = (id: string) => id.startsWith('seen-');
 
 export const seenItem = (p: Photo, id: string): Item => {
   const shape = p.shapes?.[0] ?? 'tee';
@@ -122,6 +120,6 @@ export function photoFollowUp(question: string, ctx: AssistantContext, history: 
 }
 
 /** What's asked when a photo is sent without a word. */
-export const FIND = 'What is this, and how would I wear it?';
+export { FIND };
 
 const ways = (i: Item, ctx: AssistantContext) => localAnswer(`what goes with my ${i.name.toLowerCase()}`, ctx).outfits?.filter((o) => o.itemIds.includes(i.id)).slice(0, 3);
