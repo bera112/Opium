@@ -1609,6 +1609,14 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const care = careFor(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   const typed = question;
+  // "I want new shoes" is shopping; under an outfit, "I want a jacket" is about that outfit.
+  const wanted = photo ? undefined : /^(?:i |we )(?:really |just )*(?:want|need|would like|wanna get)(?: to (?:buy|get))? (?:an? |some )?(new )?((?:(?!to |my |the |outfit|look|something|anything)[a-z'-]+ ?){1,3}?)[\s.!?]*$/i.exec(question.replace(/’/g, "'"));
+  if (wanted && meant(wanted[2], []) && !/\b(?:outfits?|looks?|for|with|and|or|but|no|not)\b/i.test(wanted[2])) {
+    const on = history[history.length - 1]?.outfits?.length;
+    const have = ctx.wardrobe.some((i) => meant(wanted[2], [])!.hit(i));
+    if (on && have && !wanted[1]) question = `with a ${wanted[2]}`;
+    else if (ctx.shopNudges !== false) question = `find me ${wanted[2]}`;
+  }
   if (!photo && history.length) {
     const before = firstShown(question, history);
     if (before) return { ...before, at: Date.now(), source: 'device', content: 'Here it is again.' };
@@ -1645,9 +1653,6 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       }
     }
   }
-  // "I want a jacket" with nothing on screen to add it to: find one.
-  const wanted = !photo && LOST.test(a.content) ? /^(?:i |we )?(?:really |just )*(?:want|need|would like|am looking for|'m looking for)(?: to (?:buy|get))? (?:an? |some )?(?:new |nice |good )*([a-z' -]+?)[\s.!?]*$/i.exec(typed.replace(/’/g, "'"))?.[1] : undefined;
-  if (wanted && meant(wanted, []) && ctx.shopNudges !== false) a = answerTo(`find me a ${wanted}`, ctx);
   // A short follow-up that means nothing alone: answer it about what's on screen.
   if (!photo && (LOST.test(a.content) || /^Good to know/.test(a.content))) a = aboutThat(question, history, ctx) ?? a;
   // "Something relaxed" with nothing on screen to change: start one.
@@ -1923,7 +1928,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     if (kind) {
       const rain = /\brain|waterproof/.test(q);
       // A trench is a coat, but not for January.
-      const warm = /\b(?:winter|warm|warmer|heavy|snow)\b[a-z ]*\b(?:coat|jacket)s?\b/.test(q);
+      const warm = /\b(?:winter|warm|warmer|heavy|snow)\b[a-z ]*\b(?:coat|jacket)s?\b|\b(?:coat|jacket)s?\b.*\b(?:snow\w*|winter|freezing|the cold|ski\w*)\b/.test(q);
       const fits = (i: Item) => (rain && i.category === 'outerwear' ? /rain|trench|waterproof|parka|anorak|shell/i.test(i.name) : warm && i.category === 'outerwear' ? /puffer|parka|wool|overcoat|down|shearling|quilted/i.test(i.name) && i.shape !== 'blazer' : kind.hit(i) && !rain && !warm);
       // The recommender knows their taste, so its order wins.
       const pickBy = (ok: (i: Item) => boolean) => shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, ctx.shop.length)
