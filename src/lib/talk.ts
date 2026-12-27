@@ -167,6 +167,11 @@ const SLIPS: [RegExp, string][] = [
   [/\b(?:swimming|swim)(?: (?:lessons?|class|party))? with (?:the |my )?(?:kids?|family|friends)\b/gi, 'a day at the pool'],
   [/\b(?:running|jogging|a run|a jog) (?:outside|outdoors)\b/gi, 'a run'],
   [/^(?:i'?ve|ive|i have|i) (?:only |just )?(?:worn|wore|been wearing|been in|lived in) (?:the same |my )?([a-z]+) (?:all week|every day(?: this week)?|the whole week|for days)[?.! ]*$/i, 'what should i wear today, no $1'],
+  [/^(?:i )?(?:only |just )?(?:have|own|got) (?:only |just )?(?:a few|like \d|barely any|hardly any|not many|very few|\d) (?:clothes|things|pieces|items)[?.! ]*$/i, 'what should i buy first'],
+  [/^what (?:can|could) i (?:make|do|wear) with (?:only |just )?(?:\d|two|three|four|five|a few|so few|these few) (?:things|pieces|clothes|items)[?.! ]*$/i, 'show me outfits'],
+  [/^(?:that'?s |its |it'?s |this is |looks )?(?:a bit |way |a little |kinda )?too (?:goth(?:ic|y)?|emo|dark|gloomy|depressing|sad|black)[?.! ]*$/i, 'lighter colors please'],
+  [/^(?:make it |something |a bit |more )*(?:softer|gentler?|sweeter|less (?:harsh|edgy|tough|aggressive))[?.! ]*$/i, 'lighter colors please'],
+  [/^(?:less|fewer) (stripes|prints|patterns|logos|layers|jewelry|black|color|colour|denim|leather)[?.! ]*$/i, 'no $1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
