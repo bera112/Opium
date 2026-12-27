@@ -1791,6 +1791,12 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const MY_SUIT = /(?:\b(?:my|the)|\bwear a) (?:[a-z]+ )?suit\b(?! (?:jacket|trousers|pants|case))/i;
   if (suit && /^(?:where(?:'s| is)|find|show(?: me)?|do i (?:have|own)) (?:my |a )?(?:[a-z]+ )?suit[?.! ]*$/i.test(question))
     return { role: 'assistant', at: Date.now(), source: 'device', content: `It hangs as two pieces in Closet: the ${suit[0].name.toLowerCase()} and the ${suit[1].name.toLowerCase()}.`, followUps: ['What goes with my suit?'] };
+  if (!suit && ctx.shopNudges !== false && /^(?:find|get|show|shop for|buy|i (?:want|need|am looking for)|looking for)(?: me)?(?: to buy)? (?:a|an) (?:[a-z]+ )?suit[?.! ]*$/i.test(question)) {
+    const legs = ctx.shop.find((i) => i.shape === 'trousers' && i.styles.includes('formal'));
+    const top = ctx.shop.find((i) => i.shape === 'blazer');
+    if (top && legs)
+      return { role: 'assistant', at: Date.now(), source: 'device', content: `No full suit in Shop right now. The ${top.name.toLowerCase()} with the ${legs.name.toLowerCase()} does the same job almost everywhere, and you can wear each on its own.`, picks: [top, legs].map((i) => ({ itemId: i.id, reason: 'Two halves that work as one' })) };
+  }
   if (!suit && !photo && /^(?:(?:can i|should i|i want to|let me|how do i) )?(?:wear|style) (?:my|a|the) (?:[a-z]+ )?suit(?: today| tonight| tomorrow)?[?.! ]*$/i.test(question) && ctx.wardrobe.length) {
     const near = localAnswer('what should i wear to a wedding', ctx);
     return { ...near, content: 'There’s no suit in your closet yet. If you own one, say “I have a navy suit” and I’ll hang it. Until then, this is the smartest you have.' };

@@ -200,6 +200,9 @@ const SLIPS: [RegExp, string][] = [
   [/\bny eve\b|\bnew year'?s eve\b(?=.*\bat home\b)/i, 'nye'],
   [/^(?:a )?(?:hot girl|power|evening|morning|night|long) walk[?.! ]*$/i, 'something casual for walking all day outside'],
   [/^(?:ok(?:ay)?|yes|yeah|cool|nice|good|i like it)?,? ?but (?:not )?(?:the|those|these) (shoes|coat|jacket|top|sweater|pants|trousers|jeans|bag|scarf|boots|heels)[?.! ]*$/i, 'different $1'],
+  [/^(?:i (?:want|have|got|wanna|can|need)(?: to| about)?(?: spend)?|let'?s spend|if i had|with) (?:about |around |only |up to )?\$?(\d{2,4}) ?(?:dollars|bucks|usd|\$)?(?: to spend)?(?: on clothes)?[?.! ]*$/i, 'what should i buy next under $$$1'],
+  [/^(?:good|best|nice|high|better)[- ]?(?:quality )?(white tee|black tee|tee|t-?shirt|hoodie|sweater|jeans|coat|jacket|boots|sneakers|shirt)s?[?.! ]*$/i, 'find me a $1'],
+  [/^(?:dupes?|alternatives?|something like|similar) (?:for|to|like)? ?(?:the )?(?:adidas |nike )?(sambas?|gazelles?|air force ones|af1s?|dunks|jordans|new balances?|converse|vans|golden goose)[?.! ]*$/i, 'find me sneakers'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
