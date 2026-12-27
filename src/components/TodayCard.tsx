@@ -68,7 +68,7 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen,
       <OutfitBoard stage cheer={logged} items={items} onPiece={onOpen} onNext={logged || !more ? undefined : another} />
       <div className="look-foot">
         <span>
-          <b>{title}</b>
+          <b aria-live="polite">{title}</b>
           {weather ? `${temp(weather.high)}, ${weather.label.toLowerCase()}` : DATE.format(new Date())}
         </span>
         {logged ? (

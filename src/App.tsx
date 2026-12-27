@@ -564,7 +564,11 @@ export default function App() {
                 place={state.weatherPlace}
                 wardrobe={available}
                 wornToday={state.wornToday}
-                onWear={wearToday}
+                // The card itself turns to "Wearing today … Undo": no second note over it.
+                onWear={(ids) => {
+                  dispatch({ type: 'wearItems', ids, day: dayKey(), outfit: true });
+                  void tap('success');
+                }}
                 onTryOn={tryOn}
                 onOpen={open}
               />
