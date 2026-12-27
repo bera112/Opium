@@ -260,6 +260,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b/, 'casual'],
   [/\bnikk?ah\b|\bwalima\b|\bquincea|\b(?:bar|bat) mitzvah\b/, 'formal'],
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
+  [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
@@ -550,6 +551,9 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
     without.push(...found);
     return found.length ? ' ' : all;
   });
+  // "Modest", "nothing revealing": leave out what shows a lot of skin.
+  if (/\bmodest(?:ly)?\b|\bhijab|\bcover(?:s|ed|ing)? (?:up\b|my (?:arms|shoulders|legs|knees|skin))|\bnot (?:too )?revealing\b|\bnothing revealing\b|\bconservative\b/.test(rest))
+    without.push({ word: 'bare skin', hit: (i: Item) => i.shape === 'shorts' || (i.category !== 'shoes' && /\b(?:mini|slip|sun ?dress|sundress|crop|tank|cami|strapless|sleeveless|halter|backless)\b/i.test(i.name)) } as Meant);
   // "My camel coat is at the cleaners": it can't be worn today.
   for (const m of rest.matchAll(/\bmy ([a-z' -]+?) (?:is|are|got|has|have) (?:(?:still|currently|all|been) )?(?:at the (?:cleaners?|dry|tailor)|in the (?:wash|laundry)|being |dirty|stained|ripped|torn|wet|lost|missing|broken|ruined)/g)) {
     const gone = meant(m[1], closet);
@@ -787,6 +791,8 @@ const MOODS: [RegExp, string][] = [
   [/\bphoto ?shoot|\b(?:family|graduation) (?:pictures|photos)\b|\bpicture day\b|\bheadshot/, 'Plain colors photograph best, so nothing busy. '],
   [/\bmosque\b|\bmasjid\b|\bjumm?u?'?ah\b/, 'Covered, loose and comfortable is best, with shoes that come off easily. '],
   [/\bbored (?:of|with) (?:my|all|everything)|\b(?:sick|tired|exhausted) of (?:my|wearing|the same)|\bsame (?:thing|outfit|clothes) (?:every|all)/, 'Here’s a mix you may not have tried. '],
+  [/\bmodest(?:ly)?\b|\bhijab|\bcover(?:s|ed|ing)? (?:up\b|my (?:arms|shoulders|legs|knees|skin))/, 'Covered and easy. '],
+  [/\bpregnan|\bmaternity\b|\bpostpartum\b|\bnursing\b/, 'Soft waists and open layers are your friends right now. '],
   [/\bblack tie\b/, 'Black tie means a tuxedo or a long dress; you can rent one. From your closet, this comes closest. '],
   [/\bnothing to wear\b|\bhate (?:all )?(?:my|these) (?:clothes|closet|wardrobe|outfits)\b/, 'You have more than it feels like. '],
   [/\bzoom\b|\bvideo call/, 'Only the top half shows, so that’s where it counts. '],
@@ -970,6 +976,8 @@ const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 /** "Do I have any boots?", "How many shirts do I own?", "What do I own that's black?" */
 function closetAnswer(q: string, ctx: AssistantContext, base: AssistantTurn): AssistantTurn | undefined {
   const asks = /\bhow many\b|\b(do|did) i (even )?(have|own|already have|already own)\b|\bhave i got\b|^(show|list) (me )?(all )?(of )?my\b/.test(q);
+  // How many you need is advice, not a count.
+  if (/\bhow many\b.*\b(?:need|enough|too many|should i (?:have|own))\b/.test(q)) return undefined;
   if (!asks || /\bto wear\b|\bnot wear|\bnever\b|\bgo(es)? with\b|\boutfit/.test(q)) return undefined;
   const kind = meant(q, ctx.wardrobe);
   const go: AssistantAction[] = [{ type: 'go', label: 'Open my closet', to: 'closet' }];

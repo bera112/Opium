@@ -1,3 +1,4 @@
+import { knowHow } from './knowhow';
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../types';
 import { localAnswer, type AssistantContext } from './assistant';
@@ -124,4 +125,9 @@ describe('a talk that goes on', () => {
   it('reads past typos', () => {
     for (const q of ['waht should i waer', 'outift for werk', 'ootd']) expect(localAnswer(q, ctx).outfits?.length, q).toBeGreaterThan(0);
   });
+});
+
+it('knows the things around the clothes', () => {
+  for (const q of ['what bra do i wear with a backless dress', 'how do i wear tights', 'can i mix gold and silver', 'how do i layer', 'my new shoes hurt', 'static cling', 'how many clothes do i need', 'are skinny jeans out']) expect(knowHow(q), q).toBeTruthy();
+  for (const q of ['what goes with my boots', 'how many pieces do i have', 'something comfortable for walking']) expect(knowHow(q), q).toBeFalsy();
 });

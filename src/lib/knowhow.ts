@@ -71,6 +71,13 @@ const FACTS: [RegExp, string][] = [
   [/(what|mean|define|explain).*black tie|black tie\?*$/, 'Black tie is a dinner jacket with a bow tie, or a long evening dress. “Black tie optional” lets you wear a dark suit instead.'],
   [/(what|mean|define|explain).*(capsule|wardrobe basics)/, 'A capsule wardrobe is a small set of clothes that all go together, often around 30 pieces in three or four colors. Fewer clothes, more outfits.'],
   // Colors.
+  [/\b(?:how (?:do|can|should) (?:i|you)|how to|tips for) (?:\w+ )?layer/, 'Thin to thick: a tee or fine shirt, then a knit or overshirt, then a coat. Each layer should close without pulling, and the one underneath can show an inch at the neck or hem. Keep two of the three plain.'],
+  [/\b(?:shoes?|heels?|boots?|loafers|feet)\b.*\b(?:hurts?|hurting|kills?|killing|blisters?|rub(?:s|bing)?|too tight|pinch\w*)\b|\bbreak(?:ing)? in\b|\bblisters?\b/, 'Wear them at home for an hour a day with thick socks. For leather, a cobbler can stretch them cheaply. Put a blister plaster on before it rubs, not after, and a gel pad under the ball of the foot helps with heels.'],
+  [/\blint\b|\b(?:cat|dog|pet) hair\b|\bfuzz/, 'A lint roller, or tape wrapped around your hand. Ten minutes in the dryer on no heat before washing takes most of it off. Wash dark clothes apart from towels.'],
+  [/\bstatic\b|\bclings?\b/, 'Run a metal hanger down the inside, or put a little lotion on your legs. In the wash, skip the dryer for synthetics or take them out slightly damp.'],
+  [/\bskinny jeans\b.*\b(?:out|dead|over|still|in style|ok|okay|cool)\b|\b(?:is|are)\b.*\bskinny jeans\b/, 'Straight and wide cuts have taken over, but skinny jeans still work with something loose or long on top and boots. If you feel good in them, keep them.'],
+  [/\bhow many (?:clothes|pieces|outfits) (?:do|should) (?:i|you|a person|people)\b.*\bneed|\bhow many (?:clothes|pieces) should i (?:have|own)\b|\bhow many (?:clothes|pieces) (?:is|are) (?:enough|too many)\b/, 'Around 30 pieces, shoes and coats included, covers most lives if they go together. Fewer that match beat more that don’t.'],
+  [/\bbroke(?:n)? my (?:foot|leg|ankle|toe)\b|\b(?:cast|boot|crutches)\b.*\b(?:foot|leg|ankle)\b|\bcrutches\b/, 'Wide legs that go over a cast without a fight: loose trousers, joggers or a skirt. One flat, grippy shoe about as high as the boot, and a bag you can wear across your body.'],
   [/\bsee.?through\b/, 'Something close to your own skin color, not white: white shows through white. Keep it plain and close-fitting, with a low neckline if you leave the top button open.'],
   [/\b(?:how (?:do|can|should|to)|ways to) .*\bblazer\b.*\bcasual|\bcasual.*\bblazer\b/, 'Put it over something relaxed: a plain tee, straight jeans and clean sneakers. Leave it unbuttoned and push the sleeves up a little. Skip the matching trousers.'],
   [/colou?rs? (suits?|looks? (good|best) on|for) (me|my)|my colou?rs?\b|\bundertone/, 'Hold a pure white and a cream top under your chin in daylight. If white makes your face brighter, go for cool colors like navy, grey and cobalt. If cream does, go for warm ones like camel, olive and rust. If both work, wear what you like.'],
@@ -106,6 +113,18 @@ function pairing(q: string): string | undefined {
   return `It’s a bold mix. Pick a muted version of one, keep the rest neutral, and ${a} with ${b} can work.`;
 }
 
+/** Asked with "wear" in it, but about something no closet here holds: underwear, jewelry, hair. */
+const BESIDE: [RegExp, string][] = [
+  [/\bbras?\b/, 'For a low or open back: a stick-on bra, or cups sewn in by a tailor. For thin straps: strapless or clear straps. Under anything thin or white, pick one close to your own skin color.'],
+  [/\b(?:tights|stockings|pantyhose)\b/, 'Black tights go with black shoes and make legs one long line. Sheer looks dressier, thick looks cozier with knits and boots. Skip them with sandals and open toes.'],
+  [/\b(?:mix|mixing|combine)\b.*\b(?:gold|silver|metals?)\b|\bgold (?:and|with) silver\b/, 'Yes. Wear at least two pieces of each so it looks meant, or one piece that has both.'],
+  [/\bgold or silver\b/, 'Warm colors like camel, brown, olive and cream like gold. Grey, navy, black and bright blue like silver. If your skin looks better next to one, let that decide.'],
+  [/\b(?:jewel(?:le)?ry|necklaces?|earrings?|bracelets?|rings)\b/, 'One thing to look at is enough: big earrings or a big necklace, not both. V-necks like a pendant, crew necks a longer chain, high necks just earrings.'],
+  [/\bhair\b.*\b(?:up|down)\b/, 'Up with a high neck, a scarf or big earrings, so they show. Down with an open neckline or thin straps.'],
+  [/\bnails?\b/, 'Red, a soft pink or a clear coat goes with everything you own. For something quieter, match your shoes or bag.'],
+  [/\b(?:flats|loafers|dress sandals)\b.*\bwedding\b/, 'Yes. Flats are fine at a wedding if they look dressy: pointed, satin, metallic or smooth leather. Keep a pair in your bag anyway if you start in heels.'],
+];
+
 /** An answer that doesn't depend on what's in the closet, or nothing. */
 export function knowHow(question: string): string | undefined {
   const q = question.toLowerCase().replace(/’/g, "'");
@@ -114,6 +133,8 @@ export function knowHow(question: string): string | undefined {
   if (/\bunder\b.*\b(white|sheer|see.?through|thin) (shirt|tee|t-?shirt|blouse|top|dress)/.test(q)) return 'Something close to your own skin color, not white: white shows through white. Keep it plain and close-fitting, with a low neckline if you leave the top button open.';
   if (/\bwhite\b.*\blabor day/.test(q)) return 'Yes. That rule is long gone. In fall and winter, go for thicker white: a wool sweater, heavy cotton or white jeans with boots.';
   if (/\bwear\b [a-z ]+\b(and|with)\b/.test(q) && !/\b(what|which)\b/.test(q) && colorsIn(q).length === 2 && !/\b(shirt|tee|jeans|pants|trousers|shoes|boots|jacket|coat|dress|skirt|sweater|belt)\b/.test(q)) return pairing(`${q} together`);
+  const beside = BESIDE.find(([re]) => re.test(q))?.[1];
+  if (beside) return beside;
   // "My coat is at the cleaners, what should I wear?" is about an outfit.
   if (/\b(should|can|could|do|to) i? ?wear\b(?!.*\b(with|together)\b)|\boutfits?\b/.test(q) && !/\bi'?m .*\b(short|petite|skinny|thin|slim|tall|fat|big|chubby|heavy|overweight|curvy|plus size)\b/.test(q)) return undefined;
   return FACTS.find(([re]) => re.test(q))?.[1] ?? pairing(q);
