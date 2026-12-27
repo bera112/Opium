@@ -1602,6 +1602,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const which = a.outfits?.length ? /^(?:which|what) ((?:[a-z]+ )?[a-z]+?) (?:goes |go |should i wear |do i wear |looks? (?:good|best) |to wear )?(?:with|for|under|over) /.exec(question.toLowerCase())?.[1] : undefined;
   const kind = which && shapeIn(which) ? meant(which, ctx.wardrobe) : undefined;
   if (kind && !ctx.wardrobe.some(kind.hit) && !/don’t own|don’t have|^You have /.test(a.content)) a = { ...a, content: `You don’t own ${aOr(kind.word)} yet. ${a.content}` };
+  // Nobody leaves their coat open in the snow.
+  if (a.outfits?.length && (/\b(?:cold|freezing|snow\w*|rain\w*|windy|chilly|warmer|winter)\b/i.test(lately) || (skyUsed && weather && dressFor(weather).season === 'winter')))
+    a = { ...a, content: a.content.replace(/Leave the coat open so the sweater shows/, 'A sweater under a coat is warm without looking bulky').replace(/Tuck the front of the tee in and leave the coat open/, 'Button the coat up and only the collar has to look good').replace(/Let a little ankle show[^,.]*/, 'Warm socks, since the sneakers are the thinnest part') };
   if (!skyUsed || !weather || !a.outfits?.length) return a;
   // Say it once in a talk, not on every answer.
   const says = day === dayKey() ? `It’s ${inWords(weather)} today. ` : `It’ll be ${inWords(weather)} ${/\btomorrow\b/.test(lately) ? 'tomorrow' : `on ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`}. `;
