@@ -74,6 +74,8 @@ export interface Scene {
   season?: Season;
   snow?: boolean;
   rain?: boolean;
+  /** Exercise indoors: shorts are fine in January. */
+  gym?: boolean;
   /** Under 68 °F: too cool for bare legs. */
   cool?: boolean;
   /** At home or on camera: no coat needed. */
@@ -94,7 +96,7 @@ const fahrenheit = () => {
 
 const SEASON_WORDS: [RegExp, Season][] = [
   [/\bheat ?wave|\bhot (?:out|outside|day|weather|today)|\b(?:so|really|very|super|its|it's|be|too) hot\b|\bboiling|\bhumid|\bscorching|\bsweltering|\bbeach|\bpool\b|\bsummer|\bjune\b|\bjuly\b|\baugust\b|\btropical/, 'summer'],
-  [/\bsnow|\bblizzard|\bfreezing|\bwinter|\bdecember\b|\bjanuary\b|\bfebruary\b|\bski(?:ing)?\b|\bicy\b|\bchristmas|\bnew year|\bcold (?:out|outside|day|weather|today)/, 'winter'],
+  [/\bsnow|\bblizzard|\bfreezing|\bwinter|\bdecember\b|\bjanuary\b|\bfebruary\b|\bski(?:ing)?\b|\bicy\b|\bchristmas|\bnew year|\bcold (?:out|outside|day|weather|today|but|and|as)|^cold\b/, 'winter'],
   [/\bautumn|\b(?:in|this|for) (?:the )?fall\b|\bfall (?:outfit|look|day|weather|wedding)|\bseptember\b|\boctober\b|\bnovember\b|\bthanksgiving|\bchilly/, 'fall'],
   [/\b(?:in|this|for) (?:the )?spring\b|\bspring (?:outfit|look|day|weather|wedding|break)|\bin (?:march|april|may)\b|\beaster\b/, 'spring'],
 ];
@@ -112,6 +114,7 @@ export function sceneIn(question: string): Scene {
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
   if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday/.test(q)) scene.festive = true;
+  if (/\bgym\b|\bworkout|\byoga|\bpilates|\bspin class|\bbasketball|\bdance/.test(q)) scene.gym = true;
   if (/\bzoom\b|\bvideo call|\bat home\b|\bfrom home\b|\bwfh\b|\bloung/.test(q)) scene.indoors = true;
   const c =
     q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??

@@ -530,7 +530,7 @@ function RevealText({ text, animate }: { text: string; animate: boolean }) {
 function PickRail({ turn, lookup, wished, onOpen, onToggleWish }: { turn: AssistantTurn; lookup: (id: string) => Item | undefined; wished: Set<string>; onOpen: (i: Item) => void; onToggleWish: (i: Item) => void }) {
   const picks = turn.picks!.map((pk) => ({ item: lookup(pk.itemId), reason: pk.reason })).filter((x): x is { item: Item; reason: string } => !!x.item);
   if (!picks.length) return null;
-  const why = new Map(picks.map((x) => [x.item.id, /\d+ new outfits?/.exec(x.reason)?.[0]]));
+  const why = new Map(picks.map((x) => [x.item.id, /\d+ new outfits?/.exec(x.reason)?.[0] ?? (x.reason.length <= 60 ? x.reason : undefined)]));
   return (
     <div className="item-grid shop stage chat-rail">
       {onRails(picks.map((x) => x.item), 2, (i) => (

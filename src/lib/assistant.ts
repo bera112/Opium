@@ -1,10 +1,10 @@
 import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
-import { colorName, isNeutral } from './colors';
+import { colorName, isNeutral, PALETTE } from './colors';
 import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
 import { colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
-import { tooCasual } from './styles';
+import { DEFAULT_STYLES, tooCasual } from './styles';
 import { gapsIn } from './gaps';
 import { carry, lastAsked } from './talk';
 import { NotConfigured, post } from './ai';
@@ -254,7 +254,7 @@ export function clean(raw: Record<string, unknown>, ctx: AssistantContext): Assi
 
 const OCCASIONS: [RegExp, Style][] = [
   [/wedding|formal|interview|gala|funeral|black tie|ceremony|graduation|\bprom\b/, 'formal'],
-  [/\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
+  [/\b(?:her|his|their|the) (?:parents|family|mom|mum|dad|folks)\b|\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
   [/gym|\brun\b|running|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
   [/street|concert|\bgrunge|\bedgy\b|festival|skate/, 'street'],
   [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bzoo\b|\bmuseum\b|\bcoffee\b(?! ?stain)|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
@@ -316,6 +316,10 @@ const BAD = /Mixes dressy|Little contrast|compete|Mixed seasons|is more for/;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
 
+/** "an orange tee", "black jeans" */
+const aOr = (w: string) => `${/s$/.test(w) && !/dress$/.test(w) ? '' : /^[aeiou]/.test(w) ? 'an ' : 'a '}${w}`;
+const tintOf = (w: string) => PALETTE.find((p) => w.includes(p.name.toLowerCase()))?.hex ?? '#8a8a8a';
+
 /** "The camel wool coat, cream knit and indigo jeans, with the chelsea boots. Tonal color story." */
 export function describe(o: ScoredOutfit, brief = false): string {
   const shoes = o.items.find((i) => i.category === 'shoes');
@@ -359,7 +363,7 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
   };
   if (wrong) drop((i) => wrong.has(i.shape));
   if (scene.indoors) drop((i) => i.shape === 'coat' || i.shape === 'jacket' || i.category === 'accessory');
-  if (scene.rain) drop((i) => i.shape === 'sandals' || i.shape === 'flats' || /suede|canvas/i.test(i.name));
+  if (scene.rain) drop((i) => i.shape === 'sandals' || i.shape === 'flats' || i.shape === 'heels' || /suede|canvas|satin|silk/i.test(i.name));
   if (scene.cool) drop((i) => i.shape === 'shorts' || i.shape === 'sandals');
   if (scene.snow) drop((i) => i.category === 'shoes' && i.shape !== 'boots');
   return pool;
@@ -407,7 +411,9 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
   const season = scene.season ?? currentSeason();
   const fancy = occasion === 'formal' || w.dress > 0;
   const dressed = fancy ? dressedUp(all) : all;
-  const pool = scene.season || scene.rain || scene.indoors || scene.cool ? forWeather(dressed, scene, w.warm > 0, lock) : dressed;
+  // Nobody said how cold it is, but it's winter: leave the shorts at home, unless it's for the gym.
+  const cool = scene.cool || (!scene.season && season === 'winter' && !scene.gym && !scene.indoors);
+  const pool = scene.season || scene.rain || scene.indoors || cool ? forWeather(dressed, { ...scene, cool }, w.warm > 0, lock) : dressed;
   const recent = Date.now() - 3 * 86400000;
   const seen = new Set(shown.flat());
   const before = new Set(shown.map((ids) => [...ids].sort().join('|')));
@@ -417,7 +423,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     const must = w.swap ?? (pool.some((i) => i.category === 'shoes') ? 'shoes' : undefined);
     const gen = (o: GenerateOptions) =>
       generateOutfits(pool, { occasion: step, lock, limit: Infinity, seed, diverse: false, ...o }).filter((x) => !must || x.items.some((i) => i.category === must));
-    let found = gen({ season, nearSeason: fancy || w.warm !== 0 });
+    let found = gen({ season, nearSeason: fancy || w.warm !== 0 || scene.rain });
     if (!found.length) found = gen({});
     if (w.other) found = found.filter((o) => !before.has(o.key));
     if (w.than !== undefined) {
@@ -774,7 +780,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const n = generateOutfits(ctx.wardrobe.filter((i) => !i.away), { limit: Infinity, diverse: false }).filter((o) => o.score >= GOOD && o.items.some((i) => i.category === 'shoes')).length;
     return { ...base, content: n ? `${countOutfits(n, 'good outfit')} from ${ctx.wardrobe.length} pieces.` : `Not one yet. Add ${stillNeeds(ctx.wardrobe) || 'a few more pieces'} and it starts to add up.`, followUps: ['What should I wear today?', 'Plan my week'] };
   }
-  if (/\b(what'?s|what is|whats|describe) my (style|aesthetic|vibe)\b/.test(q) && ctx.wardrobe.length > 2) {
+  if (/\b(what'?s|what is|whats|describe|rate|judge|analy[sz]e|how'?s|how is) my (style|aesthetic|vibe)\b/.test(q) && ctx.wardrobe.length > 2) {
     const me = localStyleProfile(ctx.wardrobe, ctx.wishlist, ctx.saved, [], ctx.lookup);
     const top = me.palette.slice(0, 3).map((p) => p.name.toLowerCase());
     return { ...base, content: `${me.styleName}. Your closet is mostly ${list(top)}.`, followUps: ['What should I wear today?', 'What am I not wearing?'] };
@@ -788,7 +794,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     return { ...base, content: 'I’m Hanger, the stylist in this app. Not a person, but I know every piece in your closet.', followUps: ['What should I wear today?', 'What’s my style?'] };
   if (/\bjoke\b|make me laugh/.test(q)) return { ...base, content: 'Why did the jeans break up with the belt? It was always holding them back. Now, what are we wearing?', followUps: ['What should I wear today?'] };
   if (/\b(love you|you'?re (the best|great|amazing|awesome|good)|good job|well done)\b/.test(q)) return { ...base, content: 'You make it easy. Good clothes.' };
-  if (/\b(how do i look|do i look (good|ok|okay|nice))\b/.test(q)) return { ...base, content: 'I can’t see you, but tell me what you have on, like “rate jeans and a grey sweater”, and I’ll tell you what I think.' };
+  if (/\b(how do i look(?! (?:taller|slimmer|thinner|expensive|rich|classy|put|more|older|younger|better))|do i look (good|ok|okay|nice))\b/.test(q)) return { ...base, content: 'I can’t see you, but tell me what you have on, like “rate jeans and a grey sweater”, and I’ll tell you what I think.' };
   if (/\b(outfit|clothes|something|wear|dress|style)\b.*\bfor my (son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate)\b(?! ?'?s)(?!.*\b(wedding|party|birthday|graduation|dinner)\b)/.test(q))
     return { ...base, content: 'I only know your closet, not theirs. Tell me what you’re wearing it to and I’ll dress you to match.', followUps: ['What should I wear today?'] };
   if (/^(you'?re|youre|you are|u r|ur) (so |really )?(dumb|stupid|bad|useless|wrong|trash|ass)|^(that|this)('s| is|s)? (is )?(bad|ugly|trash|awful|terrible)/.test(q))
@@ -1081,6 +1087,13 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const letGo = /\bget rid of|\bdonate|\bdeclutter|\bclean out|\bshould i (sell|toss|throw)/.test(q);
   if (letGo || /buy less|stop buying|shop less|spend less|not wearing|not worn|don.?t wear|haven.?t (i )?worn|never wear|forgot|neglect|least worn|unworn|declutter|sitting in my|what i (already )?(own|have)/.test(q)) {
     if (!pool.length) return { ...base, content: 'Add your clothes first, and I’ll show you what’s getting forgotten.', actions: [{ type: 'go', label: 'Add clothes', to: 'closet' }] };
+    const tracked = pool.some((i) => i.worn);
+    if (letGo && !tracked)
+      return {
+        ...base,
+        content: 'I can’t tell yet, because you haven’t logged what you wear. Tap “Wore it today” for a few weeks and I’ll name them. For now: anything that doesn’t fit, itches, or needs a repair you keep putting off can go.',
+        followUps: ['What should I wear today?'],
+      };
     const found = rediscover(pool, 3);
     const names = found.map((f) => f.item.name.toLowerCase());
     return {
@@ -1247,10 +1260,18 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     if (stand && looks.length)
       return {
         ...base,
-        content: `You don’t own a ${kindOf.word} yet, so I used the ${stand.name.toLowerCase()} from Shop to show it. ${describe(looks[0], true)}`,
+        content: `You don’t own ${aOr(kindOf.word)} yet, so I used the ${stand.name.toLowerCase()} from Shop to show it. ${describe(looks[0], true)}`,
         outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
         followUps: ['What should I wear today?'],
       };
+    // Not in Shop either: picture one, dress around it, and say so.
+    const shape = (Object.keys(SHAPES) as Shape[]).find((x) => kindOf.hit({ id: '', name: kindOf.word, shape: x, category: SHAPES[x].category, color: tintOf(kindOf.word), styles: [], seasons: [], addedAt: 0 }));
+    if (shape && !stand) {
+      const dream: Item = { id: 'dream', name: kindOf.word, shape, category: SHAPES[shape].category, color: tintOf(kindOf.word), styles: [...DEFAULT_STYLES[shape]], seasons: [], addedAt: 0 };
+      const around = looksFor([...pool, dream], occasionIn(first.rest) ?? (['dress', 'skirt', 'heels', 'blazer'].includes(shape) ? 'smart' : undefined), seed, first, [dream], [], scene).looks.slice(0, 1).map((o) => o.items.filter((i) => i !== dream));
+      if (around[0]?.length)
+        return { ...base, content: `You don’t own ${aOr(kindOf.word)} yet. With one, I’d wear your ${list(around[0].map((i) => i.name.toLowerCase()))}.`, outfits: around[0].length > 1 ? [{ title: `To go with ${aOr(kindOf.word)}`, itemIds: around[0].map((i) => i.id) }] : [], followUps: ['What should I wear today?'] };
+    }
   }
   if (keep.length) {
     const { looks } = looksFor(pool, occasionIn(first.rest), seed, first, keep, [], scene);

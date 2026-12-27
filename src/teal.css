@@ -338,3 +338,4 @@ html.kb .app::after { display: none; }
 .chat-rail.item-grid { margin-top: 14px; }
 .chat-rail .adds { font-size: 0.8125rem; }
 .chat-rail.item-grid.stage > .item-card { margin-bottom: 26px; }
+.chat-rail .sub.adds { white-space: normal; }
