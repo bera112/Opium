@@ -5,6 +5,7 @@ import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
 import { colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
 import { tooCasual } from './styles';
+import { gapsIn } from './gaps';
 import { carry, lastAsked } from './talk';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
@@ -1166,6 +1167,21 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
         actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: question }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
       };
     }
+    // "What am I missing?" is about holes, not about the piece with the biggest number.
+    const asksGaps = /\bmissing\b|\bgaps?\b|\bessentials?\b|\bbasics\b|\bwhat do i (still |really )?need\b|\bcomplete my\b/.test(q);
+    const gaps = asksGaps && budget == null ? gapsIn(ctx.wardrobe).slice(0, 3) : [];
+    if (gaps.length) {
+      const ranked = shopPicks({ ...ctx }, ctx.shop.length);
+      const found = gaps.map((g) => ranked.find((p) => g.hit(p.item))).filter((p, n, l): p is RecPick => !!p && l.indexOf(p) === n);
+      const what = list(gaps.map((g) => g.say));
+      return {
+        ...base,
+        content: `${what.charAt(0).toUpperCase()}${what.slice(1)}. ${gaps.length > 1 ? 'With those' : 'With that'} you’d be ready for most things.${ctx.shopNudges !== false && found.length ? ' Shop has these.' : ''}`,
+        picks: ctx.shopNudges === false ? [] : found.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
+        actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: gaps[0].say.replace(/^a (few |pair of )?/, '') }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
+        followUps: ['What would it go with?', 'What should I wear today?'],
+      };
+    }
     const toasty = /\bwarm|\bcozy/.test(q);
     let picks = shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, value || toasty ? ctx.shop.length : 3);
     if (toasty) picks = picks.filter((p) => warmth([p.item]) >= 2).slice(0, 3);
@@ -1183,7 +1199,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
           : 'Nothing here beats what you already own.'
         : value && top?.item.price != null
           ? `Best value${budget != null ? ` under ${money0(budget)}` : ''}: the ${top.item.name.toLowerCase()} adds ${countOutfits(top.outfits)} for ${money0(top.item.price)}.`
-          : 'These add the most outfits to what you own.',
+          : asksGaps && budget == null
+            ? 'Nothing big is missing. These would add the most outfits.'
+            : 'These add the most outfits to what you own.',
       picks: picks.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
       actions: ctx.canSearch
         ? [{ type: 'search', label: 'Search stores for more', query: top ? `${colorName(top.item.color)} ${SHAPES[top.item.shape].label}` : 'wardrobe basics' }]
