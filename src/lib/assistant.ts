@@ -359,6 +359,10 @@ export function tripDays(q: string): number | undefined {
     const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUM[m[1]];
     return Math.max(1, Math.min(14, m[2] === 'night' ? n + 1 : n));
   }
+  // "Friday to Sunday" is three days.
+  const names = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const span = /\b(sun|mon|tue|wed|thu|fri|sat)[a-z]* (?:to|through|thru|until|till|-|–) (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/.exec(q);
+  if (span) return ((names.indexOf(span[2]) - names.indexOf(span[1]) + 7) % 7 || 7) + 1;
   if (/long weekend/.test(q)) return 3;
   if (/weekend/.test(q)) return 2;
   if (/\b(?:two|2|three|3|four|4) weeks|fortnight/.test(q)) return 14;
@@ -797,7 +801,7 @@ function oneDay(question: string, history: AssistantTurn[], pool: Item[], base: 
   const plans = week?.actions?.filter((a) => a.type === 'plan') ?? [];
   const q = question.toLowerCase();
   const day = weekdayIn(q);
-  if (!week?.outfits || week.outfits.length < 3 || plans.length !== week.outfits.length) return undefined;
+  if (!week?.outfits || week.outfits.length < 2 || plans.length !== week.outfits.length) return undefined;
   if (/^(?:ok |okay |yes |perfect |great |looks good )*(?:(?:save|plan|keep|do|schedule) (?:it|them|that|this|all|all of (?:them|it)|the (?:whole )?week)(?: all)?|looks good|perfect)[\s!.]*$/.test(q))
     return { ...base, content: 'Tap “Plan all” and the whole week is set.', outfits: week.outfits, actions: plans };
   if (!day || q.split(' ').length > 9) return undefined;
@@ -805,8 +809,10 @@ function oneDay(question: string, history: AssistantTurn[], pool: Item[], base: 
   if (at < 0) return undefined;
   const w = wishIn(question, pool);
   const other = /\b(?:swap|change|switch|redo|replace|different|another|don'?t like|not)\b/.test(q);
-  const occasion = w.dress < 0 ? 'casual' : occasionIn(q);
-  if (!w.any && !other && !occasion) return undefined;
+  // Friday was the wedding: "make Friday darker" is still a wedding.
+  const clause = history.filter((t) => t.role === 'user').reverse().flatMap((t) => t.content.toLowerCase().split(/[,;.]|\band\b|\bthen\b/).filter((c) => (/\b(?:today|tonight)\b/.test(c) ? dayKey() : weekdayIn(c)) === day)).find((c) => occasionIn(c));
+  const occasion = w.dress < 0 ? 'casual' : occasionIn(q) ?? (clause && !w.dress ? occasionIn(clause) : undefined);
+  if (!w.any && !other && !occasionIn(q) && !sceneIn(question).color) return undefined;
   const shown = week.outfits.map((o) => o.itemIds);
   const { looks } = looksFor(pool.filter((i) => !w.without.some((x) => x.hit(i))), occasion, seed, { ...w, than: undefined }, w.keep, shown, { season: currentSeason(), ...sceneIn(question) });
   const name = new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' });
@@ -1006,10 +1012,45 @@ function weekendDays(n: number): string[] {
     .map((x) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + x)));
 }
 
-const isWeek = (q: string) => (/(?<!\b(?:last|per|times a|twice a|once a|days a|nights a) )\bweek(?!end)/.test(q) || (/\bplan(ner|ning)?\b/.test(q) && !weekdayIn(q) && !/\b(today|tonight|weekend)\b/.test(q))) && !/wear.*today/.test(q);
+/** "The next 3 days", "4 outfits for work": how many days to fill. Five when nobody says. */
+const howMany = (q: string): number => {
+  const n = /\b(?:next|coming|following|plan|for) (?:the )?(?:next )?(\d|two|three|four|five|six|seven) days\b/.exec(q)?.[1];
+  return n ? Math.min(7, Math.max(2, Number(n) || ['two', 'three', 'four', 'five', 'six', 'seven'].indexOf(n) + 2)) : /\b(?:whole|entire|full|all) week\b|\bseven days\b/.test(q) ? 7 : 5;
+};
 
-function weekAnswer(pool: Item[], occasion: Style | undefined, seed: number, base: AssistantTurn, lead = '', w: Wish = NO_WISH, on?: string[]): AssistantTurn {
-  const week = weekOf(pool, occasion, seed, on?.length ?? 5, w);
+/** "I have a wedding Friday and a hike Saturday": two days, two plans, so an outfit for each. */
+function eachDay(question: string, ctx: AssistantContext, base: AssistantTurn): AssistantTurn | undefined {
+  const q = question.replace(/’/g, "'");
+  if (/\b(?:or|not|except|instead|between|from|until|till|to) (?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\btrip\b|\bpack/i.test(q)) return undefined;
+  const parts = q.split(/\s*(?:[,;.]|\band then\b|\bthen\b|\band\b|\bplus\b)\s+/i).filter(Boolean);
+  const on = parts.map((p) => (/\b(?:today|tonight)\b/i.test(p) ? dayKey() : weekdayIn(p.toLowerCase())));
+  // "Work Monday and Tuesday": the second day is work too.
+  const plans = parts.map((p, n) => ({ part: n && /^(?:on )?[a-z]+day$/i.test(p.trim()) ? `${parts[n - 1].replace(/\b(?:on )?[a-z]+day\b/i, '').trim()} ${p}` : p, day: on[n] })).filter((p): p is { part: string; day: string } => !!p.day);
+  // Every day needs its own event, and nothing else may be left hanging between them.
+  if (plans.length < 2 || plans.length > 5 || new Set(plans.map((p) => p.day)).size < plans.length || parts.length > plans.length + 1) return undefined;
+  if (plans.some((p) => !occasionIn(p.part.toLowerCase()))) return undefined;
+  const used: string[] = [];
+  const days = plans.flatMap(({ part, day }) => {
+    const said = answerTo(`what should i wear for ${part.replace(/^.*?\b(?:i have|i've got|i got|there's|there is|got|have) /i, '').replace(/^(?:on )?(\w+day|tomorrow|tonight|today) (?:is|i have|i'm going to|for)? ?/i, (_, d) => `${d} `)}`, ctx);
+    const look = said.outfits?.find((o) => !used.includes([...o.itemIds].sort().join())) ?? said.outfits?.[0];
+    if (!look) return [];
+    used.push([...look.itemIds].sort().join());
+    return [{ day, itemIds: look.itemIds, name: day === dayKey() ? 'Today' : new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' }) }];
+  });
+  if (days.length < plans.length) return undefined;
+  days.sort((a, b) => a.day.localeCompare(b.day));
+  return {
+    ...base,
+    content: `One for ${list(days.map((d) => d.name.replace('Today', 'today')))}. Plan the ones you like, or all of them at once.`,
+    outfits: days.map((d) => ({ title: d.name, itemIds: d.itemIds })),
+    actions: days.map((d) => ({ type: 'plan' as const, label: `Plan ${d.name === 'Today' ? 'today' : d.name.slice(0, 3)}`, day: d.day, itemIds: d.itemIds })),
+  };
+}
+
+const isWeek = (q: string) => (/(?<!\b(?:last|per|times a|twice a|once a|days a|nights a) )\bweek(?!end)/.test(q) || (/\bplan(ner|ning)?\b/.test(q) && !weekdayIn(q) && !/\b(today|tonight|weekend)\b/.test(q)) || /\bnext (?:\d|two|three|four|five|six|seven) days\b/.test(q)) && !/wear.*today/.test(q);
+
+function weekAnswer(pool: Item[], occasion: Style | undefined, seed: number, base: AssistantTurn, lead = '', w: Wish = NO_WISH, on?: string[], many = 5): AssistantTurn {
+  const week = weekOf(pool, occasion, seed, on?.length ?? many, w);
   const days = on ?? week.map((_, n) => {
     const d = new Date();
     d.setDate(d.getDate() + n + 1);
@@ -1827,6 +1868,8 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   question = onTrip(question, history);
   const edit = photo ? undefined : oneDay(question, history, ctx.wardrobe.filter((i) => !i.away), { role: 'assistant', content: '', source: 'device', at: Date.now() }, history.length);
   if (edit) return edit;
+  const perDay = photo ? undefined : eachDay(question, ctx, { role: 'assistant', content: '', source: 'device', at: Date.now() });
+  if (perDay) return perDay;
   // "And a hat?" about the outfit just shown: put one in.
   const extra = history[history.length - 1]?.outfits?.length ? /^(?:and |maybe |plus |add |with )+(?:a |an |some )([a-z' -]+?)[\s?.!]*$/.exec(question.toLowerCase())?.[1] : undefined;
   const mine = extra ? meant(extra, ctx.wardrobe) : undefined;
@@ -2212,7 +2255,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     // "My white sneakers all week": those every day, and everything else changes around them.
     const all = first.keep;
     const around = all.length ? pool.filter((i) => all.includes(i) || !all.some((k) => k.category === i.category)) : pool;
-    return canDress(around) ? weekAnswer(around, occasionIn(q), seed, base, all.length ? `Your ${list(all.map((i) => i.name.toLowerCase()))} every day. ` : '') : weekAnswer(pool, occasionIn(q), seed, base);
+    return canDress(around) ? weekAnswer(around, occasionIn(q), seed, base, all.length ? `Your ${list(all.map((i) => i.name.toLowerCase()))} every day. ` : '', NO_WISH, undefined, howMany(q)) : weekAnswer(pool, occasionIn(q), seed, base, '', NO_WISH, undefined, howMany(q));
   }
   if (/\bweekend\b/.test(q) && !occasionIn(q)) {
     const on = weekendDays(/\b(3|three)\b/.test(q) ? 3 : 2);

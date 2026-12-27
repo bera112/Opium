@@ -32,12 +32,12 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
   if (packed) {
     // The place and the length may each have come in their own line.
     const told = mine.slice(-4).reverse().map((t) => t.toLowerCase().replace(/[?!.]+$/, ''));
-    const days = /\b(?:\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]*(?:day|night|week)s?\b|\b(?:long )?weekend\b/;
+    const days = /\b(?:sun|mon|tues|wednes|thurs|fri|satur)day (?:to|through|until|till) (?:sun|mon|tues|wednes|thurs|fri|satur)day\b|\b(?:\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]*(?:day|night|week)s?\b|\b(?:long )?weekend\b/;
     const to = /\b(?:in|to) (?:the )?((?!(?:pack|go|bring|wear|my|a|an)\b)[a-z][a-z' ]*?)(?= for | in (?:the )?(?:winter|summer|spring|fall)|$)/;
     const where = told.map((t) => placeOf(t) ?? to.exec(t)?.[1]).find(Boolean);
     const long = told.map((t) => days.exec(t)?.[0]).find(Boolean);
     const place = /^(?:it'?s |its |it is |we'?re |we are |i'?m |i am )?(?:going |flying |heading )?(?:in|to) ([a-z][a-z' ]+)$/.exec(q)?.[1] ?? (placeOf(q) === q ? q : undefined);
-    if (place && !/^(?:the )?(?:wash|laundry|morning|evening|office|gym|pack|bed|work|bring|wear|my|a)\b/.test(place)) return `pack for ${long ?? '5 days'} in ${place}`;
+    if (place && !/^(?:the )?(?:wash|laundry|morning|evening|office|gym|pack|bed|work|bring|wear|my|a)\b/.test(place)) return `pack for ${long ?? '5 days'} in ${place.replace(/ (?:for |on |from )*(?:sun|mon|tues|wednes|thurs|fri|satur)day.*$/, '')}`;
     const span = /^(?:it'?s |its |it is |we'?re there |i'?m there |we'?re going |i'?m going )?(?:for )?(?:about |like |only |just )?(?:a |the )?(.+)$/.exec(q)?.[1];
     const whole = /^(?:it'?s |its |we'?re there |i'?m there |we'?re going |i'?m going )?(?:for )?(?:about |like |only |just |make it )?((?:\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]*(?:day|night|week)s?|(?:a |the )?(?:long )?weekend)$/.exec(q)?.[1];
     if (/^(?!.*\bwear\b).*\b(?:pool|swim(?:ming)?|hot tub|jacuzzi|ocean)$/.test(q) && q.split(' ').length <= 9) return 'do i own swim trunks or a swimsuit';

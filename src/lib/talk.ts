@@ -80,7 +80,7 @@ const SLIPS: [RegExp, string][] = [
   [/^only (?!in\b|the\b|one\b|my\b)([a-z]+)[.! ]*$/i, 'with $1'],
   [/^(?:please )?plan (?:for )?(?:my |an outfit for |something for )?(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)[.! ]*$/i, 'what should i wear on $1'],
   [/^what(?:'?s| is) (?:planned|the plan|my plan|on) (?:for |on )?(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)[?.! ]*$/i, 'what did i plan for $1'],
-  [/^what (?:can|should|do) i wear (?:for )?(?:the next )?([2-6]|two|three|four|five|six) days(?: in a row)?[?.! ]*$/i, 'show me $1 outfits'],
+  [/^what (?:can|should|do) i wear (?:for )?(?:the next )?([2-6]|two|three|four|five|six) days(?: in a row)?[?.! ]*$/i, 'plan the next $1 days'],
   [/^(?:can|should|could) i wear red (?:to|at) (?:a|the|my .*?) wedding\b.*/i, 'is red okay for a wedding'],
   [/\bmake ?up (?:for|with) (?:this|that|my) (?:outfit|look)\b/i, 'makeup'],
   [/^(?:it'?s |finally )?sweater weather[!. ]*$/i, 'what goes with my sweater'],

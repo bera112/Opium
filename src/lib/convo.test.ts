@@ -279,3 +279,14 @@ it('explains a dress code, then dresses for it', () => {
   expect(a.content).toMatch(/one step below formal/);
   expect(b.outfits?.length).toBeGreaterThan(0);
 });
+
+it('gives every day its own outfit', () => {
+  const [two, dark] = talk('i have a wedding friday and a hike saturday', 'make friday darker');
+  expect(two.outfits?.map((o) => o.title)).toEqual(expect.arrayContaining(['Friday', 'Saturday']));
+  expect(two.outfits).toHaveLength(2);
+  expect(dark.outfits).toHaveLength(2);
+  // Still a wedding: darker never means a tee.
+  expect(dark.outfits![0].itemIds.join()).not.toMatch(/tee|jean/);
+  expect(talk('plan the next 3 days')[0].outfits).toHaveLength(3);
+  expect(talk('monday or tuesday for the date')[0].outfits?.[0].title).not.toBe('Monday');
+});
