@@ -116,6 +116,9 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:(?:i'?m |we'?re )?(?:staying|stay) in(?: tonight)?)[?.! ]*$/i, 'what should i wear at home tonight'],
   [/^whats? (?:is |are )?in (?:style )?(?:for|this) (spring|summer|fall|autumn|winter)[?.! ]*$/i, 'what is in style for $1'],
   [/^(?:i (?:love|like) it|love it|perfect)[ ,]+(save|keep|wear|plan) it[!. ]*$/i, '$1 it'],
+  [/^(?:do you think )(i have|i own|i wear) too (much|many)\b/i, 'do $1 too $2'],
+  [/^(?:i want |i need |looking for )?(?:a |an |some )?([a-z ]+?),? (?:for|under|around) \$(\d+)(?: or (?:less|under))?[?.! ]*$/i, 'find me $1 under $$$2'],
+  [/\b(should|do|can|could|to) (i |we )?(?:put|throw|toss) on\b(?! top| the| my| a )/i, '$1 $2wear'],
   [/^(?:and |ok )*with (?:what|which) (shoes|bag|jacket|coat|belt)[?.! ]*$/i, 'which $1'],
   [/^(?:is|isn'?t) (?:that|this|it) (?:too |a bit |kinda |kind of )*(?:boring|plain|basic|bland|dull)[?.! ]*$/i, 'more colorful'],
   [/^(?:and |but |just |something )*not (?:too |so )(?:try[- ]?hard|much|extra|over the top|fancy)[?.! ]*$/i, 'more relaxed'],
@@ -126,7 +129,17 @@ const SLIPS: [RegExp, string][] = [
   [/^how (?:many days|long)(?: has it been| is it)?(?: ago)? since i(?:'ve| have)? (?:last )?(?:wore|worn) /i, 'when did i last wear '],
   [/^(?:which|what) (?:piece|item|thing|of my (?:clothes|pieces))(?: of mine)? (?:costs?|cost) (?:me )?(?:the )?most\??$/i, 'what is my most expensive piece'],
 ];
-export const tidy = (question: string) => SLIPS.reduce((q, [re, right]) => q.replace(re, right), question);
+const NUMBERS: Record<string, number> = { ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, 'a hundred': 100, 'one hundred': 100, hundred: 100, 'two hundred': 200, 'three hundred': 300, 'four hundred': 400, 'five hundred': 500 };
+const COUNT = Object.keys(NUMBERS).sort((a, b) => b.length - a.length).join('|');
+const SPOKEN = new RegExp(`\\b(${COUNT}) (?:bucks|dollars)\\b`, 'gi');
+const LIMIT = new RegExp(`\\b(under|below|less than|more than|up to|max) (?:like |about )?(${COUNT})\\b(?! (?:percent|degrees|years|pieces|outfits))`, 'gi');
+/** The microphone writes "a hundred bucks" and "under fifty": as digits with a dollar sign, so prices are found. */
+const money = (q: string) =>
+  q
+    .replace(SPOKEN, (_, n: string) => `$${NUMBERS[n.toLowerCase()]}`)
+    .replace(LIMIT, (_, lead: string, n: string) => `${lead} $${NUMBERS[n.toLowerCase()]}`)
+    .replace(/\bmax(?:imum)? \$?(\d{2,4})\b(?! ?(?:pieces|outfits|days|degrees))/i, 'under $$$1');
+export const tidy = (question: string) => SLIPS.reduce((q, [re, right]) => q.replace(re, right), money(question));
 
 /** "In July", "and it's cold", "it's outside": more about the same plan, not a new one. */
 const ABOUT_IT = /^(?:(?:and|but|also|oh|wait|well|actually|what if|ok|if|so) )*(?:(?:it'?s|it is|it'?ll be|it will be|it might be|it gets|it(?= (?:rain|snow))|we'?re|i'?ll be|i'?m) )?(?:(?:going to|gonna|be|really|very|so|super|kinda|pretty|a bit|quite|get) )*(?:cold|hot|warm|freezing|chilly|windy|humid|rain\w*|snow\w*|outside|outdoors?|inside|indoors?|in (?:the )?(?:winter|summer|spring|fall|autumn|january|february|march|april|may|june|july|august|september|october|november|december|morning|evening|afternoon)|at night|during the day|-?\d+ degrees|(?:at|on) the beach|on a boat|on grass)(?: (?:out|outside|though?|today|there|too|as well|tonight|that day))*$/;

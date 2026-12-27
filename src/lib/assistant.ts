@@ -342,7 +342,7 @@ function placeIn(question: string): string | undefined {
 
 /** "$30", "under 40", "budget of 50" → 30 / 40 / 50. */
 export function budgetIn(q: string): number | undefined {
-  const m = q.match(/(?:under|below|less than|budget(?: of| is)?|max(?:imum)?|up to|around|about)\s*[$£€₺¥₹₩]?\s*(\d{1,5})/) ?? q.match(/[$£€₺¥₹₩]\s*(\d{1,5})/) ?? q.match(/\b(\d{1,5}) (?:dollars|bucks|euros?|pounds?|liras?|tl|yen|rupees|pesos|francs|dirhams)\b/);
+  const m = q.match(/(?:under|below|less than|budget(?: of| is)?|max(?:imum)?|up to|around|about|more than|over)(?: like| about)?\s*[$£€₺¥₹₩]?\s*(\d{1,5})\b(?! ?(?:years|days|pieces|outfits|degrees|people|minutes|hours|weeks))/) ?? q.match(/[$£€₺¥₹₩]\s*(\d{1,5})/) ?? q.match(/\b(\d{1,5}) (?:dollars|bucks|euros?|pounds?|liras?|tl|yen|rupees|pesos|francs|dirhams)\b/);
   return m ? Number(m[1]) : undefined;
 }
 
@@ -1275,7 +1275,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const wear = { type: 'wear' as const, label: 'Wearing it today', itemIds: chosen };
     return { ...base, content: kept ? 'Good choice. It’s already in Saved.' : 'Good choice.', outfits: [{ title: 'Your pick', itemIds: chosen }], actions: kept ? [wear] : /^(?:keep|save)$/.test(verb ?? '') ? [save, wear] : [wear, save] };
   }
-  if (/\b(what'?s|how'?s|what is|how is) the (weather|temperature)|will it (rain|snow)/.test(q)) {
+  if (/\b(what'?s|how'?s|what is|how is) the (weather|temperature)|will it (rain|snow)/.test(q) && !/\bwhat (?:should|do|can) i (?:wear|put on)\b/.test(q)) {
     const then = weekdayIn(q);
     const now = ctx.forecast?.[then ?? dayKey()];
     return now
@@ -1810,7 +1810,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   }
 
   // Shopping questions, including a budget.
-  if (/^(show|find|get) me (?!.*\bmy\b|.*\boutfit|.*\blook)|\bbest .* for me\b|\bbuy|(?<!coffee |barber )\bshop(s|ping)?\b|\bneed\b(?! (help|an outfit|something to wear|to))|recommend|missing|get next|add to my|new piece|\bgift|purchase|budget|cheap|afford|\bhave (?:only |like |about )?\$?\d+ ?(?:dollars|bucks|\$)|\bhave (?:only |like |about )?\$\d+|worth (?:getting|it|the money)|\bshould i get (?!dressed|changed|ready|my\b|rid|a hair|out)|piece would|under \$?\d|\bfind me\b|looking for|where can i (get|find)/.test(q)) {
+  if (/^(show|find|get) me (?!.*\bmy\b|.*\boutfit|.*\blook)|\bbest .* for me\b|\bbuy|(?<!coffee |barber )\bshop(s|ping)?\b|\bneed\b(?! (help|an outfit|something (?:to|that i can|i can) wear|to))|recommend|missing|get next|add to my|new piece|\bgift|purchase|budget|cheap|afford|\bhave (?:only |like |about )?\$?\d+ ?(?:dollars|bucks|\$)|\bhave (?:only |like |about )?\$\d+|worth (?:getting|it|the money)|\bshould i get (?!dressed|changed|ready|my\b|rid|a hair|out)|piece would|under \$?\d|\b(?:more than|over|up to|less than|below) (?:like |about )?\$\d|\bfind me\b|looking for|where can i (get|find)/.test(q)) {
     if (!nudges) {
       const found = rediscover(pool, 1)[0];
       return {

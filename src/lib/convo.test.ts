@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { localAnswer, type AssistantContext, type AssistantTurn } from './assistant';
 import { CATALOG } from './data';
+import { priceValue } from './money';
 import { pieceFrom } from './owned';
 
 /** Whole conversations: every line after the first only makes sense with the ones before it. */
@@ -81,4 +82,9 @@ it('goes on giving advice about the same thing', () => {
   expect(t[1].content).toMatch(/Every five to ten/);
   expect(t[2].content).toMatch(/Hang them/);
   expect(talk('im 180cm')[0].content).not.toMatch(/tall/);
+});
+
+it('understands prices said out loud', () => {
+  for (const q of ['i want a jacket but not more than like a hundred bucks', 'jacket under a hundred', 'a jacket, max 100'])
+    for (const p of talk(q)[0].picks!) expect(priceValue(by.get(p.itemId)!)).toBeLessThanOrEqual(100);
 });
