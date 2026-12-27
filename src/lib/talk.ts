@@ -174,6 +174,9 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:less|fewer) (stripes|prints|patterns|logos|layers|jewelry|black|color|colour|denim|leather)[?.! ]*$/i, 'no $1'],
   [/^(?:what'?s|whats|what is|name|tell me|pick) (?:the )?(?:one|single|1) (?:thing|piece|item) (?:that )?(?:i should|should i|to) (?:buy|get)(?: next| first)?[?.! ]*$/i, 'what should i buy first'],
   [/^(?:i (?:have|got) )?(?:birthday|christmas|gift|holiday) (?:money|cash|card)s?,? ?(?:(?:so )?what should i (?:get|buy)|to spend|ideas)?[?.! ]*$/i, 'what should i buy next'],
+  [/^what (?:do|have) you (?:know|learned|learnt|figured out) about (?:me|my style|my taste)[?.! ]*$/i, 'what is my style'],
+  [/^what(?:'?s| are|s) (?:all )?(?:my|the) (shoes|tops|shirts|sweaters|pants|trousers|jeans|jackets|coats|dresses|skirts|bags|boots|sneakers|hats)(?: (?:do i have|again))?[?.! ]*$/i, 'show me my $1'],
+  [/^what (shoes|tops|shirts|sweaters|pants|trousers|jeans|jackets|coats|dresses|skirts|bags|boots|sneakers|hats) do i (?:have|own)[?.! ]*$/i, 'show me my $1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
