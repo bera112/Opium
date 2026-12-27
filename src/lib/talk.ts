@@ -98,6 +98,7 @@ const SLIPS: [RegExp, string][] = [
   [/^going to see (?!(?:a|an|the|my|some|him|her|them|you|friends?|family|if|what|how|someone|santa|snow|grandma|grandpa)\b)[a-z' &]+?(?: live| in concert)?(?: tomorrow| tonight| on [a-z]+day)?[?.! ]*$/i, 'concert outfit'],
   [/^i (?:only|always) (?:like|wear|want) (?:to wear )?(black|white|grey|gray|navy|beige|neutrals?)(?: clothes)?[?.! ]*$/i, 'all $1 outfit'],
   [/^(?:i want |give me |show me |wear )?(?:to (?:look|feel) |something |an? )?(?:sexy|hot|flirty)(?: outfits?| looks?| fits?| something)?(?: for (?:a |my )?(?:date|tonight|night out|club|party|anniversary))?[?.! ]*$/i, 'cocktail party outfit'],
+  [/^(?:i need |give me |dress me |i want |show me )(?:some |my )?(?:outfits?|looks?|clothes|fits)?(?: to wear)? ?for (?:the|this|next|a|my) (?:whole |entire |work |school )?week(?: ahead)?[?.! ]*$/i, 'plan my week'],
   [/^(?:please )?surprise me[?.! ]*$|^(?:something|show me something|give me something) (?:unexpected|new|fresh|surprising)[?.! ]*$/i, 'i am bored of my clothes'],
   [/\bhow (?:many times|often|long)\b.*\bwear\b.*\b(jeans|sweater|shirt|tee|hoodie|bra|coat|suit)s?\b.*\b(?:before|without|between)\b.*$/i, 'how often should i wash my $1'],
   [/^((?:i )?(?:spilled |got |dropped )?(?:coffee|tea|wine|red wine|oil|grease|blood|ketchup|sauce|makeup|foundation|ink|grass|chocolate)) (?:is )?(?:all )?(?:on|over|down) my ([a-z ]+)$/i, '$1 stain on my $2'],

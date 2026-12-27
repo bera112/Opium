@@ -103,3 +103,13 @@ it('keeps the thread of a conversation', () => {
   expect(date[3].outfits).toEqual(date[0].outfits);
   expect(date[4].outfits![0].itemIds).toEqual(date[0].outfits![0].itemIds);
 });
+
+it('answers about the outfit on screen, and stays on washing', () => {
+  const work = talk('what should i wear to work', 'my boss is strict', 'and on top', 'remind me what shoes', 'is it warm enough');
+  expect(work[1].content).toMatch(/ressi/);
+  expect(work[2].content).toMatch(/^Your /);
+  expect(work[3].content).toMatch(/^Your /);
+  expect(work[4].content).not.toMatch(/beyond me/);
+  expect(talk('dinner tonight', 'i wore that last week')[1].actions?.some((a) => a.type === 'plan' && /Plan all/.test(a.label)) ?? false).toBe(false);
+  expect(talk('how do i wash my jeans', 'will they shrink', 'and the boots')[2].content).toMatch(/polish|damp/);
+});

@@ -5,7 +5,7 @@ import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
 import { careFor } from './care';
-import { inThread, firstShown } from './thread';
+import { aboutLook, inThread, firstShown } from './thread';
 import { nextFact, colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
@@ -967,7 +967,7 @@ function weekendDays(n: number): string[] {
     .map((x) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + x)));
 }
 
-const isWeek = (q: string) => (/\bweek(?!end)/.test(q) || (/\bplan(ner|ning)?\b/.test(q) && !weekdayIn(q) && !/\b(today|tonight|weekend)\b/.test(q))) && !/wear.*today/.test(q);
+const isWeek = (q: string) => (/(?<!\b(?:last|per|times a|twice a|once a|days a|nights a) )\bweek(?!end)/.test(q) || (/\bplan(ner|ning)?\b/.test(q) && !weekdayIn(q) && !/\b(today|tonight|weekend)\b/.test(q))) && !/wear.*today/.test(q);
 
 function weekAnswer(pool: Item[], occasion: Style | undefined, seed: number, base: AssistantTurn, lead = '', w: Wish = NO_WISH, on?: string[]): AssistantTurn {
   const week = weekOf(pool, occasion, seed, on?.length ?? 5, w);
@@ -1611,6 +1611,8 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (!photo && history.length) {
     const before = firstShown(question, history);
     if (before) return { ...before, at: Date.now(), source: 'device', content: 'Here it is again.' };
+    const plain = aboutLook(question, history, ctx.lookup);
+    if (plain) return { role: 'assistant', at: Date.now(), source: 'device', content: plain };
     question = inThread(question, history, ctx.wardrobe, ctx.lookup);
   }
   // A full closet without a dress or heels isn't shopping for them, unless they're named or on the wishlist.

@@ -6,6 +6,7 @@ import { colorsIn, familyOf } from './words';
  * Answers these on the phone, without the AI. First match wins.
  */
 const FACTS: [RegExp, string][] = [
+  [/^(?!.*\b(?:suede|white|canvas|sneakers|trainers)\b).*\b(?:clean|polish|take care of|care for|condition|shine)\b.*\b(?:boots|loafers|dress shoes|leather shoes|heels|oxfords|brogues)\b/, 'Brush the dirt off dry, wipe them with a damp cloth, and let them dry away from heat. Then a little leather conditioner or polish in the same color, and buff with an old tee. Every month or so if you wear them a lot, and shoe trees keep the shape.'],
   // Stains: act fast, blot, cool water. Heat sets most of them.
   [/(wine|berry|juice).*(stain|spill|shirt|tee|on my|out of)|(stain|spill|spilled).*(wine|berry|juice)/, 'Blot it, don’t rub. Cover it with salt to draw the wine out, rinse with cold water from the back, then soak in cool water with a little dish soap and white vinegar. Keep it out of the dryer until it’s gone: heat sets it.'],
   [/(coffee|tea)\b.*(stain|spill)|(stain|spill|spilled).*(coffee|tea)\b/, 'Rinse it with cold water from the back right away. Dab on a little dish soap mixed with white vinegar, wait ten minutes, rinse, then wash as usual. Don’t tumble dry until the mark is gone.'],
@@ -319,6 +320,7 @@ const NEXT: [RegExp, RegExp, string][] = [
   [/\b(?:wash|clean)\b.*\b(?:jeans|denim)\b/, /\bhow often\b/, 'Every five to ten wears. Air them in between, and wipe small marks off with a damp cloth.'],
   [/\b(?:wash|clean)\b/, /\bhow often\b/, 'Tees, shirts and socks after every wear. Knits and trousers after three to five. Coats and jackets once or twice a season.'],
   [/\b(?:wash|clean|iron)\b/, /\b(?:dryer|tumble|can i dry|how (?:do|should) i dry)\b/, 'Hang them if you can: heat fades color and shrinks cotton. If you’re in a hurry, ten minutes on low takes the creases out, then let them hang.'],
+  [/\b(?:wash|clean|dry)\b/, /\bwill (?:they|it|that) (?:shrink|fade|bleed|stretch)\b|\bcan (?:they|it) shrink\b/, 'Not in cold water and air dried. Heat is what shrinks and fades things, so skip hot washes and the dryer. New dark pieces can bleed the first two times, so wash those alone.'],
   [/\b(?:wash|clean|dry)\b/, /\b(?:they|it) (?:shr[aiu]nk|got smaller)\b/, 'Soak it for 30 minutes in lukewarm water with a spoon of hair conditioner, press out the water, and gently pull it back to shape. Let it dry flat. Denim also stretches a little once you wear it damp.'],
   [/\b(?:wash|clean|stain|yellow|white|spill\w*)\b/, /\bbleach\b/, 'Not chlorine bleach: it yellows sweat marks and weakens cotton. Oxygen bleach, the powder kind, is safe on whites and most colors. Never on wool or silk.'],
   [/\b(?:white|yellow)\b/, /\bkeep (?:it|them) white\b|\bstay white\b|\bagain\b/, 'Wash whites only with whites, use less detergent than you think, and let deodorant dry before you get dressed. A scoop of oxygen bleach every few washes keeps them bright.'],

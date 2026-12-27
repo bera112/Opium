@@ -22,7 +22,7 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
     .trim()
     .replace(/^(?:(?:and|ok|okay|so|but|oh|well|yes|yeah|also) )+/, '');
   const said = history[history.length - 1];
-  if (!said || q.split(' ').length > 9) return question;
+  if (!said || q.split(' ').length > 12) return question;
   const mine = history.filter((t) => t.role === 'user').map((t) => t.content);
 
   const isTrip = (t: AssistantTurn) => !!t.actions?.some((a) => a.type === 'go' && a.to === 'pack');
@@ -44,11 +44,25 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
     if (event && where) return `what should i wear to ${event.replace(/^dinners$/, 'dinner')} in ${where}`;
   }
 
+  // "And the boots?" after washing the jeans is about washing the boots.
+  const care = !said.outfits?.length && !said.picks?.length ? [...mine].slice(-3).reverse().map((t) => /\b(wash|clean|iron|steam|dry|fold|store|hang|fix)\b/i.exec(t)?.[1]?.toLowerCase()).find(Boolean) : undefined;
+  const next = care ? /^(?:(?:what|how) about )?(?:the |my |a )?([a-z' -]+)$/.exec(q)?.[1] : undefined;
+  if (care && next && shapeWord(next) && next.split(' ').length <= 3) return `how do i ${care === 'wash' && meant(next, [])?.hit && /shoe|boot|sneaker|loafer|heel|sandal|trainer/.test(next) ? 'clean' : care} my ${next}`;
+
+  // "Where can I get them?" about something they don't own.
+  if (/^where (?:can|do|should|could) i (?:get|buy|find|order) (?:them|it|one|some|those|that)$/.test(q)) {
+    const thing = [...mine].slice(-3).reverse().map(shapeWord).find(Boolean);
+    if (thing) return `find me ${/s$/.test(thing) ? '' : 'a '}${thing}`;
+  }
+  if (/^(?:what about )?(?:my )?hair$/.test(q)) return 'what should i do with my hair';
+  if (/^(?:what about )?(?:my )?make-?up$/.test(q)) return 'what makeup should i wear';
+
   // In the middle of shopping, a kind of thing is what to look for next.
   const asked = [...mine].reverse().find((t) => /\b(?:buy|shop|find|need|get|under \$?\d+)\b/i.test(t));
   if (said.picks?.length && !said.outfits?.length) {
     const more = /^(?:maybe |like |something like |more like |i was thinking (?:of |about )?|i want |looking for )?(?:an? |some )([a-z]+(?: [a-z]+)?)$/.exec(q)?.[1];
     if (more && meant(more, []) && !/\b(?:outfit|look|bit|lot)\b/.test(more)) return `find me a ${more}`;
+    if (shapeWord(q) && q.split(' ').length <= 2 && !own.some((i) => meant(q, [])!.hit(i))) return `find me ${/s$/.test(q) ? '' : 'a '}${q}`;
     const not = /^(?:not|no|nothing) ([a-z]+)$/.exec(q)?.[1];
     const kind = [...mine].slice(-4).reverse().map((t) => (/\b(?:not|no|without)\b/i.test(t) ? undefined : shapeWord(t))).find(Boolean) ?? (asked ? shapeWord(asked) : undefined);
     const price = /^(?:under|below|max|less than|up to) \$?(\d+)(?: (?:dollars|bucks))?$/.exec(q)?.[1];
@@ -59,10 +73,14 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
   }
 
   // A question in between ("is black ok?") doesn't take the outfit off the table.
-  const worn = said.role === 'assistant' ? history.slice(-6).reverse().find((t) => t.outfits?.length)?.outfits?.[0]?.itemIds.map(lookup).filter((i): i is Item => !!i) : undefined;
+  const worn = onScreen(history, lookup);
   if (worn?.length) {
+    if (/^(?:i want to |i wanna |i'?d like to )?(?:look |to look )?(?:good|nice|cute|great) but (?:not )?(?:like |as if )?(?:i(?:'?m| am)? )?(?:not )?(?:didn'?t |don'?t )?(?:tr(?:y|ied|ying)|too much)(?: too)?(?: hard)?$/.test(q)) return 'more casual';
+    if (/^(?:i )?(?:already )?(?:wore|worn|did) (?:that|this|it|these|those)(?: one)?(?: already)?(?: (?:last (?:week|night|time|friday|saturday|sunday)|yesterday|recently|before|the other day|on \w+day))?$|^(?:show me )?something (?:you|i) (?:haven'?t|havent|have not|didn'?t) (?:shown?|seen?|show me|shown me|worn|wear)(?: me)?(?: yet| before)?$/.test(q)) return 'something else';
+    const when = /^(?:(?:what|how) about )?(?:on |for )?the weekend$/.test(q);
+    if (when) return 'what should i wear on the weekend';
     // Who else will be there, and how they dress.
-    const crowd = /^(?:she|he|they|it|the (?:place|restaurant|crowd|office)|everyone|his (?:family|parents)|her (?:family|parents)|my boss)(?:'?s|'?re| is| are| looks?) (?:kind of |kinda |a bit |a little |pretty |really |very |quite |so |super |always |all )*(fancy|classy|posh|elegant|dressy|formal|bougie|stylish|well dressed|chill|casual|laid ?back|relaxed|low ?key|simple)$/.exec(q)?.[1];
+    const crowd = /^(?:she|he|they|it|the (?:place|restaurant|crowd|office)|everyone|his (?:family|parents)|her (?:family|parents)|my boss)(?:'?s|'?re| is| are| looks?) (?:kind of |kinda |a bit |a little |pretty |really |very |quite |so |super |always |all )*(fancy|classy|posh|elegant|dressy|formal|strict|conservative|old school|traditional|picky|bougie|stylish|well dressed|chill|casual|laid ?back|relaxed|low ?key|simple)$/.exec(q)?.[1];
     if (crowd) return /chill|casual|laid|relaxed|low|simple/.test(crowd) ? 'more casual' : 'dressier';
     if (/^(?:it'?s |its )?(?:at |for )(?:a |an )?(?:small |tech )?(?:startup|start-up|tech company|agency|creative (?:company|agency))$/.test(q)) return 'more casual';
     const swap = /^(?:what if|can|could|should) i (?:just )?(?:wear|wore|do|use|put on) (?:the |my |a |an |some )?([a-z' -]+?)(?: instead| with (?:it|that|this))?$/.exec(q)?.[1];
@@ -86,6 +104,53 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
   const day = color ? [...mine].slice(-4).reverse().map((t) => /\b(wedding|funeral|interview)\b/i.exec(t)?.[1]).find(Boolean) : undefined;
   if (color && day) return `is ${color} ok at a ${day.toLowerCase()}`;
   return question;
+}
+
+const onScreen = (history: AssistantTurn[], lookup: (id: string) => Item | undefined) =>
+  history[history.length - 1]?.role === 'assistant'
+    ? history.slice(-6).reverse().find((t) => t.outfits?.length)?.outfits?.[0]?.itemIds.map(lookup).filter((i): i is Item => !!i)
+    : undefined;
+
+const PLACES: [RegExp, (i: Item) => boolean][] = [
+  [/^(?:shoes?|sneakers|boots|on my feet)$/, (i) => i.category === 'shoes'],
+  [/^(?:jacket|coat|layer|over it|outside)$/, (i) => i.category === 'outerwear'],
+  [/^(?:tops?|shirt|sweater|under(?:neath)?|under it)$/, (i) => i.category === 'top'],
+  [/^(?:pants|trousers|jeans|bottoms?|skirt|on the bottom)$/, (i) => i.category === 'bottom'],
+  [/^dress$/, (i) => i.category === 'dress'],
+  [/^bag$/, (i) => i.shape === 'bag'],
+];
+
+/** "What shoes were those?", "and on top?", "is it warm enough?": a plain answer about the outfit on screen. */
+export function aboutLook(question: string, history: AssistantTurn[], lookup: (id: string) => Item | undefined): string | undefined {
+  const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.]+$/, '').trim().replace(/^(?:(?:and|ok|okay|so|but|oh|wait) )+/, '');
+  const worn = onScreen(history, lookup);
+  if (!worn?.length) return undefined;
+  const name = (i: Item) => i.name.toLowerCase();
+  if (/^(?:on top|what(?:'?s| is| goes)? on top)$/.test(q)) {
+    const top = worn.find((i) => i.category === 'top' || i.category === 'dress');
+    const coat = worn.find((i) => i.category === 'outerwear');
+    return top ? `Your ${name(top)}${coat ? `, with the ${name(coat)} over it` : ''}.` : undefined;
+  }
+  const what = /^(?:remind me |tell me |which |what )+(?:the )?([a-z]+)(?: (?:is|are|were|was) (?:that|those|these|this|they|it)(?: again)?| again)?$/.exec(q);
+  if (what && /remind|again|\b(?:is|are|were|was)\b/.test(q)) {
+    const at = PLACES.find(([re]) => re.test(what[1]))?.[1];
+    const it = at && worn.find(at);
+    if (it) return `Your ${name(it)}.`;
+  }
+  if (/^which ones?$/.test(q)) {
+    const before = [...history].reverse().find((t) => t.role === 'user')?.content.toLowerCase() ?? '';
+    const it = worn.find((i) => meant(before, [])?.hit(i));
+    if (it) return `Your ${name(it)}.`;
+  }
+  if (/^(?:where(?:'?s| is| are| did) (?:it|that|this|they|those|these|the [a-z]+)(?: come)? from|(?:where )?(?:do|did) i (?:own|have) (?:that|this|it|those|these))$/.test(q)) return 'Your own closet, all of it. Tap a piece to open it.';
+  if (/^(?:is (?:it|this|that) warm enough|will (?:i|that|it|this) be (?:warm(?: enough)?|cold|too cold)|will i freeze)$/.test(q)) {
+    const coat = worn.find((i) => i.category === 'outerwear');
+    const knit = worn.some((i) => /sweater|knit|hoodie|cardigan|fleece|wool|puffer/i.test(i.name) && i.category === 'top');
+    if (coat && knit) return `Down to around freezing, yes: the ${name(coat)} does most of it and the layer under it does the rest. Colder than that, say “warmer” and I’ll add to it.`;
+    if (coat) return `For a mild day, yes. Under about 50 degrees I’d want a sweater under the ${name(coat)}: say “warmer” and I’ll swap it.`;
+    return 'Only if it’s warm out or you’re staying inside. Say “warmer” and I’ll add a layer.';
+  }
+  return undefined;
 }
 
 /** "Go back to the first one": the earliest outfit since they last asked something new. */
