@@ -195,6 +195,8 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:layer|style|wear|rock|use) my ([a-z ]+?)[?.! ]*$/i, 'how do i style my $1'],
   [/^(?:i (?:only|just|mostly|always) wear|i live in|show me|give me) (hoodies|sweaters|jeans|sneakers|boots|dresses|skirts|leggings)[?.! ]*$/i, 'what goes with my $1'],
   [/^(hoodie|sweater|jeans|chinos|boots|sneakers?|loafers?|cardigan|skirt|dress|leather jacket|denim jacket) (?:fits?|outfits?|looks?|ideas?|inspo)(?: ideas?)?[?.! ]*$/i, 'what goes with my $1'],
+  [/^(?:what (?:do|should) i wear (?:to|for|at) )?(?:(?:the|a|an|going to the|going to an?) )?(?:amusement park|theme park|water ?park|zoo|aquarium|disney ?(?:land|world)?|six flags|universal|state fair|street fair|flea market)\b.*$/i, 'something casual for walking all day outside'],
+  [/^(?:a |the |quick )?(?:dog walk|walk(?:ing)? (?:the|my) dog|errands|grocery (?:run|store|shopping)|groceries)[?.! ]*$/i, 'something casual and easy for errands'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

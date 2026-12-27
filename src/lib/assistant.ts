@@ -2,7 +2,7 @@ import { dressFor, inWords, temp, weatherAvailable, type Forecast, type Weather 
 import { tasteOf } from './looks';
 import type { Item, SavedOutfit, Shape, Signal, Season, Style } from '../types';
 import { SHAPES } from '../types';
-import { colorName, isNeutral, PALETTE } from './colors';
+import { hexToHsl, colorName, isNeutral, PALETTE } from './colors';
 import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
 import { careFor } from './care';
 import { aboutLook, inThread, firstShown } from './thread';
@@ -1778,6 +1778,7 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   const care = careFor(question) ?? (ctx.wardrobe.length ? early(question) : undefined) ?? meaningOf(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
+  if (history.length) question = question.replace(/^(?:is|does) (?:this|it|that)(?: outfit| fit| look)? (?:look )?(?:fire|drip|clean|tuff|tough|hard|bussin|mid|cringe)[?.! ]*$/i, 'is this good').replace(/^(?:can|could) (?:u|you) rate (?:it|this|that)[?.! ]*$|^rate (?:it|this|that)[?.! ]*$/i, 'is this good').replace(/^make (?:it|this) (?:more |look )?(?:fire|drip|harder|cooler|cool|sick|dope|tuff)(?:ier)?[?.! ]*$/i, 'something bolder').replace(/^(?:bet|say less|w|dub|fire|sheesh|slay|ate|valid|tuff|facts|aight|ight)[?.! ]*$/i, 'perfect thanks');
   // Nothing on screen yet to have an opinion about.
   if (!photo && !history[history.length - 1]?.outfits?.length && !history[history.length - 1]?.picks?.length && /^(?:is|does) (?:this|it|that)(?: outfit| fit| look)? (?:look )?(?:fire|drip|good|ok|cute|clean|tuff|tough|hard|bussin|mid|cringe)[?.! ]*$/.test(question.toLowerCase()))
     return { role: 'assistant', at: Date.now(), source: 'device', content: 'Show me: tap the camera and add a photo, or list it like “grey hoodie, blue jeans, white sneakers” and I’ll say what I think.' };
@@ -1989,6 +1990,9 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
       const fewer = pool.filter((i) => i.category !== c || !PRECIOUS(i));
       if (canDress(fewer)) pool = fewer;
     }
+    // Pale trousers show everything.
+    const dark = pool.filter((i) => i.category !== 'bottom' || hexToHsl(i.color).l < 0.6);
+    if (canDress(dark)) pool = dark;
   }
   const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
   const nudges = ctx.shopNudges !== false;
