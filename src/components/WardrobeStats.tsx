@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import type { Category, Item } from '../types';
-import { CATEGORIES, CATEGORY_LABEL } from '../types';
+import type { Item } from '../types';
 import { colorName } from '../lib/colors';
 import { total } from '../lib/money';
-import { ItemArt } from './GarmentArt';
+import { onRails, StoredArt } from './Rails';
 
 interface Props {
   wardrobe: Item[];
@@ -11,8 +10,9 @@ interface Props {
 }
 
 const DAY = 24 * 3600 * 1000;
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
-/** Numbers about the wardrobe: color mix, category balance, value and wear. */
+/** What you really wear: one sentence, your colors, the favorites and the ones still waiting. */
 export function WardrobeStats({ wardrobe, onOpen }: Props) {
   const s = useMemo(() => {
     const colors = new Map<string, { hex: string; n: number }>();
@@ -22,88 +22,58 @@ export function WardrobeStats({ wardrobe, onOpen }: Props) {
       e.n++;
       colors.set(k, e);
     }
-    const colorList = [...colors.entries()].map(([name, e]) => ({ name, ...e })).sort((a, b) => b.n - a.n);
-    const cats = CATEGORIES.map((c) => ({ c, n: wardrobe.filter((i) => i.category === c).length })).filter((x) => x.n > 0);
-    const maxCat = Math.max(1, ...cats.map((x) => x.n));
-    const priced = wardrobe.filter((i) => i.price != null);
-    const wornMonth = wardrobe.filter((i) => i.lastWorn && Date.now() - i.lastWorn < 30 * DAY).length;
-    const cpw = wardrobe.filter((i) => i.price != null && (i.worn ?? 0) > 0);
-    const avgCpw = cpw.length ? cpw.reduce((a, i) => a + i.price! / i.worn!, 0) / cpw.length : null;
-    const most = [...wardrobe].filter((i) => (i.worn ?? 0) > 0).sort((a, b) => (b.worn ?? 0) - (a.worn ?? 0)).slice(0, 3);
-    const never = wardrobe.filter((i) => !i.worn);
-    return { colorList, cats, maxCat, priced, wornMonth, avgCpw, avgCurrency: cpw[0]?.currency, most, never };
+    const worn = wardrobe.filter((i) => (i.worn ?? 0) > 0);
+    const paid = worn.filter((i) => i.price != null);
+    return {
+      colors: [...colors.entries()].map(([name, e]) => ({ name, ...e })).sort((a, b) => b.n - a.n),
+      month: wardrobe.filter((i) => i.lastWorn && Date.now() - i.lastWorn < 30 * DAY).length,
+      priced: wardrobe.filter((i) => i.price != null),
+      each: paid.length ? total([{ price: Math.round((paid.reduce((a, i) => a + i.price! / i.worn!, 0) / paid.length) * 100) / 100, currency: paid[0].currency } as Item]) : undefined,
+      most: [...worn].sort((a, b) => b.worn! - a.worn!).slice(0, 3),
+      never: worn.length ? wardrobe.filter((i) => !i.worn) : [],
+    };
   }, [wardrobe]);
 
   const n = wardrobe.length;
-  const tracking = wardrobe.some((i) => i.worn);
-
-  // Only numbers that exist: no empty tiles waiting for data.
-  const tiles: [string | number, string][] = [[n, n === 1 ? 'piece' : 'pieces']];
-  if (s.priced.length) tiles.push([total(s.priced), `value of ${s.priced.length} priced pieces`]);
-  if (tracking) tiles.push([`${Math.round((s.wornMonth / n) * 100)}%`, 'worn in the last 30 days']);
-  if (s.avgCpw != null) tiles.push([total([{ price: Math.round(s.avgCpw * 100) / 100, currency: s.avgCurrency } as Item]), 'average cost per wear']);
+  const rail = (list: Item[], under?: (i: Item) => string) => (
+    <div className="item-grid stage worn-rail">
+      {onRails(list, 3, (i) => (
+        <button key={i.id} className="item-card bare" aria-label={under ? `${i.name}, worn ${under(i)}` : i.name} onClick={() => onOpen(i)}>
+          <StoredArt item={i} />
+          {under && <span className="worn-n">{under(i)}</span>}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="stats">
-      {tiles.length > 1 && <div className="stat-tiles">
-        {tiles.map(([value, label]) => (
-          <div key={label} className="tile">
-            <b>{value}</b>
-            <span>{label}</span>
-          </div>
+      <h3>{s.most.length ? `You wore ${s.month} of your ${n} pieces this month` : 'Nothing worn yet'}</h3>
+      <p className="muted">
+        {s.most.length
+          ? s.priced.length > 1
+            ? `Your clothes are worth ${total(s.priced)}${s.each ? `, or ${s.each} each time you wear a piece` : ''}.`
+            : `Mostly ${s.colors.slice(0, 3).map((c) => c.name.toLowerCase()).join(', ')}.`
+          : 'Tap “Wear this” on an outfit, and your favorites show up here.'}
+      </p>
+      <div className="color-strip" role="img" aria-label={s.colors.map((c) => `${c.name} ${c.n}`).join(', ')}>
+        {s.colors.map((c) => (
+          <span key={c.name} style={{ flexGrow: c.n, background: c.hex }} />
         ))}
-      </div>}
-
-      <div className="stats-grid">
-        <section>
-          <h4>Color mix</h4>
-          <div className="color-strip" role="img" aria-label={s.colorList.map((c) => `${c.name} ${c.n}`).join(', ')}>
-            {s.colorList.map((c) => (
-              <span key={c.name} style={{ flexGrow: c.n, background: c.hex }} tabIndex={0} data-tip={`${c.name}: ${c.n} (${Math.round((c.n / n) * 100)}%)`} />
-            ))}
-          </div>
-          <p className="muted tiny">Mostly {s.colorList.slice(0, 3).map((c) => c.name.toLowerCase()).join(', ')}.</p>
-        </section>
-
-        <section>
-          <h4>By category</h4>
-          <div className="bars">
-            {s.cats.map(({ c, n: count }) => (
-              <div key={c} className="bar-row">
-                <span>{CATEGORY_LABEL[c as Category]}</span>
-                <span className="bar-track">
-                  <span className="bar" style={{ width: `${(count / s.maxCat) * 100}%` }} />
-                </span>
-                <b>{count}</b>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <h4>Most worn</h4>
-          {s.most.length ? (
-            <ol className="rank">
-              {s.most.map((i) => (
-                <li key={i.id}>
-                  <button onClick={() => onOpen(i)}>
-                    <ItemArt item={i} className="mini" />
-                  </button>
-                  <span>{i.name}</span>
-                  <b>{i.worn}×</b>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="muted tiny">Log what you wear and your favourites show up here.</p>
-          )}
-          {tracking && s.never.length > 0 && (
-            <p className="muted tiny">
-              Never worn yet: {s.never.length} {s.never.length === 1 ? 'piece' : 'pieces'}.
-            </p>
-          )}
-        </section>
       </div>
+      {s.most.length > 0 && (
+        <section>
+          <h4>Worn most</h4>
+          {rail(s.most, (i) => times(i.worn!))}
+        </section>
+      )}
+      {s.never.length > 0 && (
+        <section>
+          <h4>{s.never.length === 1 ? 'Still waiting for its first day out' : `${s.never.length} still waiting for a first day out`}</h4>
+          {rail(s.never.slice(0, 6))}
+        </section>
+      )}
+      <h4 className="all-of-it">All of it</h4>
     </div>
   );
 }

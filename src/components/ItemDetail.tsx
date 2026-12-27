@@ -84,7 +84,7 @@ export function ItemDetail(p: Props) {
                   items={[
                     { label: 'Wore it today', icon: 'check', run: () => p.onWore(item) },
                     { label: item.away ? 'It’s clean again' : 'In the laundry', icon: 'undo', run: () => p.onAway(item, !item.away) },
-                    { label: 'Build outfits around it', icon: 'layers', run: () => p.onBuildAround(item) },
+                    { label: 'Outfits around it', icon: 'layers', run: () => p.onBuildAround(item) },
                     { label: 'Edit details', icon: 'edit', run: () => p.onEdit(item) },
                     { label: 'Remove from closet', icon: 'trash', run: () => setConfirmRemove(true) },
                   ]}

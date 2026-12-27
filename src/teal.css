@@ -275,3 +275,18 @@ html.kb .app::after { display: none; }
 .cal-face .art { width: 100%; height: 100%; aspect-ratio: auto; margin: 0; background: none; border-radius: 0; box-shadow: none; }
 .cal-face .art > img, .cal-face .art > svg { width: 100%; height: 100%; padding: 0 2px; object-fit: contain; }
 .planned .cal-face { opacity: 0.6; }
+
+/* What you really wear, told in the closet's own way: a sentence, your colors, two rails. */
+.stats { background: none; border: 0; border-radius: 0; padding: 0; margin: 26px 0 0; box-shadow: none; }
+.stats h3 { font-size: 1.375rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+.stats > p { margin: 8px 0 16px; line-height: 1.45; text-wrap: pretty; }
+.stats h4 { margin: 30px 0 12px; font-size: 1.0625rem; }
+.stats .color-strip { height: 14px; border-radius: 7px; border: 0; gap: 0; overflow: hidden; }
+.stats .color-strip span { border-radius: 0; }
+.worn-rail { margin-top: 0; }
+.worn-n { display: block; margin-top: 8px; text-align: center; font-size: 0.875rem; color: var(--muted); }
+.worn-rail .item-card:has(.stands) .worn-n { margin-top: 20px; }
+.worn-rail.item-grid.stage > .item-card:has(.stands) { margin-bottom: 14px; }
+.stats .all-of-it { margin-bottom: 14px; }
+.detail-head p { text-wrap: balance; }
+.page > .filters, .filters { padding-top: 10px; }
