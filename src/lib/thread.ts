@@ -65,6 +65,13 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
     if (more && meant(more, []) && !/\b(?:outfit|look|bit|lot)\b/.test(more)) return `find me a ${more}`;
     if (shapeWord(q) && q.split(' ').length <= 2 && !own.some((i) => meant(q, [])!.hit(i))) return `find me ${/s$/.test(q) ? '' : 'a '}${q}`;
     const not = /^(?:not|no|nothing) ([a-z]+)$/.exec(q)?.[1];
+    // "What should I buy", then "not a jacket" or "for summer".
+    const last = [...mine].slice(-3).reverse().find((t) => /\bshould i (?:buy|get)\b/i.test(t)) ?? '';
+    if (/\bshould i (?:buy|get)\b/i.test(last) && !shapeWord(last)) {
+      const skip = /^(?:not|no|nothing|anything but) (?:an? |another |more |any )?([a-z-]+)$/.exec(q)?.[1];
+      if (skip && shapeWord(skip)) return `${last.replace(/[?!.]+$/, '')}, not a ${skip}`;
+      if (/^(?:something |anything )?for (?:spring|summer|fall|autumn|winter|work)$/.test(q)) return `what should i buy ${q.replace(/^(?:some|any)thing /, '')}`;
+    }
     const kind = [...mine].slice(-4).reverse().map((t) => (/\b(?:not|no|without)\b/i.test(t) ? undefined : shapeWord(t))).find(Boolean) ?? (asked ? shapeWord(asked) : undefined);
     const price = /^(?:under|below|max|less than|up to) \$?(\d+)(?: (?:dollars|bucks))?$/.exec(q)?.[1];
     const least = Math.min(...said.picks.map((p) => lookup(p.itemId)).map((i) => (i && priceValue(i)) || Infinity));

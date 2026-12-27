@@ -260,3 +260,11 @@ it('owning just one of something is not a new piece, and a lost remark keeps the
   expect(talk('work trip 3 days', 'one suit only', 'add a dinner')[2].content).toMatch(/for 3 days/);
   expect(talk('work trip 3 days', 'purple monkey', 'add a dinner')[2].content).toMatch(/for 3 days/);
 });
+
+it('shopping leaves out the kind they ruled out, and counts before saying buy more', () => {
+  const kinds = (t: ReturnType<typeof talk>[number]) => (t.picks ?? []).map((p) => CATALOG.find((i) => i.id === p.itemId)?.category);
+  expect(kinds(talk('what should i buy, not a jacket')[0])).not.toContain('outerwear');
+  expect(kinds(talk('what should i buy', 'not a jacket')[1])).not.toContain('outerwear');
+  expect(kinds(talk('what should i buy but no shoes')[0])).not.toContain('shoes');
+  expect(talk('do i need more shoes')[0].content).toMatch(/^You own/);
+});

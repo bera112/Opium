@@ -1303,7 +1303,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     return { ...base, content: `The first one. ${describe(look, true)}`, outfits: [{ title: 'My pick', itemIds: shown[0].itemIds }], actions: [{ type: 'wear', label: 'Wearing it today', itemIds: shown[0].itemIds }], followUps: ['Something else'] };
   }
   if (/^(?:a )?(?:shorter|less text|keep it short|be brief|too long|tl;?dr)(?: answers?| replies| please)*[\s.!]*$/.test(q)) return { ...base, content: 'Sure. The outfits say most of it anyway.' };
-  if (/\bcan you (?:see|look at|access) (?:my|what'?s in my) (?:clothes|closet|wardrobe|outfits?)\b/.test(q)) return { ...base, content: ctx.wardrobe.length ? `Yes, all ${ctx.wardrobe.length} pieces in your closet. Not what you have on right now, though, so tell me that.` : 'Only what you add here, and your closet is still empty. Tap + to add your first piece.', followUps: ['What should I wear today?'] };
+  if (/\bcan you (?:see|look at|access) (?:my|what'?s in my) (?:clothes|closet|wardrobe|outfits?)\b/.test(q)) return { ...base, content: ctx.wardrobe.length ? `Yes, ${ctx.wardrobe.length === 1 ? 'the one piece' : `all ${ctx.wardrobe.length} pieces`} in your closet. Not what you have on right now, though, so tell me that.` : 'Only what you add here, and your closet is still empty. Tap + to add your first piece.', followUps: ['What should I wear today?'] };
   if (/^(please |can you )?(log|track|record) (my|this|today'?s|the) (outfit|look|clothes)/.test(q) && !last?.length)
     return { ...base, content: 'Tell me what you have on, like “I wore my black tee and jeans today”. Or tap Wear this under any outfit.', followUps: ['What should I wear today?'] };
   if (/^(?:ok |so )*(?:i (?:wore|'?m wearing|am wearing|have on) (?:this|that|it)(?: one)?(?: today| tonight| yesterday)?|mark (?:this|that|it) as worn)[\s.!]*$/.test(q) && !last?.length)
@@ -1448,7 +1448,7 @@ const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 
 /** "Do I have any boots?", "How many shirts do I own?", "What do I own that's black?" */
 function closetAnswer(q: string, ctx: AssistantContext, base: AssistantTurn): AssistantTurn | undefined {
-  const asks = /\bhow many\b|\b(do|did) i (even )?(have|own|already have|already own)\b|\bhave i got\b|^(show|list) (me )?(all )?(of )?my\b/.test(q);
+  const asks = /\bhow many\b|\b(do|did) i (even )?(have|own|already have|already own)\b|\bhave i got\b|^do i need more \w+[?.!]*$|^(show|list) (me )?(all )?(of )?my\b/.test(q);
   // How many you need is advice, not a count.
   if (/\bhow many\b.*\b(?:need|enough|too many|should i (?:have|own))\b/.test(q)) return undefined;
   if (!asks || /\bto wear\b|\bnot wear|\bnever\b|\bgo(es)? with\b|\boutfit/.test(q)) return undefined;
@@ -1462,6 +1462,18 @@ function closetAnswer(q: string, ctx: AssistantContext, base: AssistantTurn): As
     return { ...base, content: `Yes, your ${list(those.slice(0, 4).map((i) => i.name.toLowerCase()))}.`, picks: those.slice(0, 4).map((i) => ({ itemId: i.id, reason: 'Yours' })), actions: go };
   }
   const kind = meant(q, ctx.wardrobe);
+  const plenty = kind && /^(?:so |and )*(?:do i|have i) (?:have |own |got |need )?(too many|enough|more)\b/.exec(q)?.[1];
+  if (plenty) {
+    const mine = ctx.wardrobe.filter(kind.hit);
+    const n = mine.length;
+    // Roughly what covers a normal week of one kind of thing.
+    const most = mine.every((i) => i.category === 'top') ? 10 : mine.every((i) => i.category === 'bottom') ? 6 : mine.every((i) => i.category === 'shoes') ? 6 : 4;
+    const idle = mine.filter((i) => !i.lastWorn).length;
+    const pair = mine.every((i) => i.category === 'shoes') ? (n === 1 ? ' pair' : ' pairs') : '';
+    const some = `${n === 1 ? 'one' : (NUMBER[n] ?? String(n))}${pair}`;
+    const say = !n ? `You don’t own any, so one good ${/shoes|boots|sneakers|loafers|heels|jeans|trousers/.test(q) ? 'pair' : 'one'} would be a start.` : n > most ? `You own ${some}, which is plenty.${idle > 1 ? ` ${idle === n ? 'You haven’t worn any of them yet' : `You haven’t worn ${NUMBER[idle] ?? idle} of them yet`}, so start there.` : ''}` : n <= 2 ? `You own ${some}. That works, and one more in a different color or style would give you more outfits.` : `You own ${some}, which covers most weeks. Add one only for something these can’t do.`;
+    return { ...base, content: say, picks: mine.slice(0, 6).map((i) => ({ itemId: i.id, reason: 'Yours' })), actions: go };
+  }
   if (!kind) {
     if (/\b(ties?|watch(es)?|necklaces?|jewell?ery|earrings?|rings?|sunglasses|gloves|socks|suits?|swim\w*|bikini|underwear|pajamas)\b/.test(q)) return { ...base, content: 'I don’t see one in your closet.', actions: go };
     if (!/how many (clothes|pieces|items|things|clothing)/.test(q)) return undefined;
@@ -1660,7 +1672,7 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
   const vague = /^\W*(?:i |we )?(?:just |have |also )*(?:got|bought|ordered) (?:some |a few |a pair of |a )?(?:new )?(shoes|clothes|stuff|things|pants|outfits?|accessories)[\s.!]*$/i.exec(question)?.[1]?.toLowerCase();
   if (vague && !shapeIn(vague)) return { role: 'assistant', content: 'Nice. What did you get? Say it like “white sneakers and a navy coat” and I’ll hang it in your closet.', source: 'device', at: Date.now() };
   // Asked for a list, or nothing hangs there yet: "a white tee and blue jeans" is enough.
-  const invited = !ctx.wardrobe.length || /(?:[Tt]ell me what you own|You can just tell me|What did you get\?)/.test(history[history.length - 1]?.content ?? '');
+  const invited = !ctx.wardrobe.length || (ctx.wardrobe.length < 4 && /,| and /.test(question)) || /(?:[Tt]ell me what you own|You can just tell me|What did you get\?)/.test(history[history.length - 1]?.content ?? '');
   const said = saidToOwn(question, ctx.wardrobe) ?? (invited ? saidToOwn(`i own ${question}`, ctx.wardrobe) : undefined);
   if (!said) return undefined;
   if (said.have.length === 1 && !said.add.length && !said.other.length)
@@ -2021,7 +2033,14 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     const NOT = /,? *\b(?:but not|not|no|without|nothing|isn'?t|aren'?t|non)[ -](?:too |in |made of |real )?(leather|suede|denim|linen|wool|silk|satin|corduroy|velvet|canvas|puffer|black|white|brown|navy|grey|gray|red|green|blue|beige|pink|tan|cream|heels?)\b/g;
     const bans = [...q.matchAll(NOT)].map((m) => m[1].replace('gray', 'grey').replace(/^heels$/, 'heel'));
     const banned = (i: Item) => bans.some((b) => i.name.toLowerCase().includes(b) || colorName(i.color).toLowerCase().includes(b));
-    const wantq = q.replace(NOT, ' ').replace(/\s+/g, ' ').trim();
+    let wantq = q.replace(NOT, ' ').replace(/\s+/g, ' ').trim();
+    // "Not a jacket" rules out a whole kind.
+    const NOKIND = /,? *\b(?:but not|not|no|without|anything but|except|other than) (?:a |an |another |any |more )*((?:t-?shirts?|tees?|shirts?|tops?|sweaters?|hoodies?|jackets?|coats?|jeans|trousers|pants|shorts|skirts?|dress(?:es)?|shoes|sneakers|boots|loafers|sandals|bags?|hats?|belts?|scar(?:f|ves)|accessories))\b/g;
+    const kinds = [...wantq.matchAll(NOKIND)].flatMap((m) => meant(m[1], []) ?? []);
+    if (kinds.length) {
+      ctx = { ...ctx, shop: ctx.shop.filter((i) => !kinds.some((k) => k.hit(i))) };
+      wantq = wantq.replace(NOKIND, ' ').trim();
+    }
     const kind = meant(wantq.replace(/\b(go(es)?|wear|pair|match(es)?|work) with .*/, ''), []);
     if (kind) {
       const rain = /\brain|waterproof/.test(q);
@@ -2081,7 +2100,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
       };
     }
     // "What am I missing?" is about holes, not about the piece with the biggest number.
-    const asksGaps = /\bmissing\b|\bgaps?\b|\bessentials?\b|\bbasics\b|\bwhat do i (still |really )?need\b|\bcomplete my\b/.test(q);
+    const asksGaps = /\bmissing\b|\bgaps?\b|\bessentials?\b|\bbasics\b|\bwhat do i (still |really )?need\b|\bcomplete my\b/.test(q) || (ctx.wardrobe.length < 3 && !value && !sceneIn(q).season);
     // Heels and blouses are a guess for someone whose closet has nothing like them, so the rest goes first.
     const dressier: Shape[] = ['heels', 'flats', 'skirt', 'dress', 'blouse', 'jumpsuit'];
     const guess = (i: Item) => dressier.includes(i.shape) && !ctx.wardrobe.some((o) => dressier.includes(o.shape));
@@ -2126,7 +2145,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
           : asksGaps && budget == null
             ? `Nothing big is missing${when ? ` for ${when}` : ''}. These would add the most outfits.`
             : missing
-              ? `Start with the ${picks[0].item.name.toLowerCase()}: you don’t own ${missing.say} yet.`
+              ? `Start with the ${picks[0].item.name.toLowerCase()}: you don’t own ${missing.say.replace(/^a few /, 'any ')} yet.`
               : 'These add the most outfits to what you own.',
       picks: picks.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
       actions: ctx.canSearch
