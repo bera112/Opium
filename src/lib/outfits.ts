@@ -73,7 +73,7 @@ const NEXT_TO: Record<Season, Season[]> = { winter: ['fall', 'spring'], spring: 
 const isOnly = (i: Item, s: Style, others: Style[]) => i.styles.includes(s) && !others.some((o) => i.styles.includes(o));
 
 /** Jeans and trousers get worn all year, whatever the label says. Shorts and linen don't. */
-const allYear = (i: Item) => (i.shape === 'jeans' || i.shape === 'trousers') && !/linen/i.test(i.name);
+export const allYear = (i: Item) => (i.shape === 'jeans' || i.shape === 'trousers') && !/linen/i.test(i.name);
 /** Suits the occasion. A smart dress is right for a wedding even when nobody called it formal. */
 export const suitsStyle = (i: Item, s: Style) => i.styles.includes(s) || (s === 'formal' && i.category === 'dress' && i.styles.includes('smart'));
 

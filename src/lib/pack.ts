@@ -1,5 +1,6 @@
 import type { Category, Item, Season, Style } from '../types';
-import { GOOD, generateOutfits, scoreOutfit, type ScoredOutfit } from './outfits';
+import { GOOD, allYear, generateOutfits, scoreOutfit, type ScoredOutfit } from './outfits';
+import { rightFor } from './styles';
 
 export interface PackOptions {
   days: number;
@@ -22,18 +23,12 @@ export interface PackPlan {
   combos: number;
 }
 
-const inSeason = (i: Item, s: Season | 'any') => s === 'any' || !i.seasons.length || i.seasons.includes(s);
+const inSeason = (i: Item, s: Season | 'any') => s === 'any' || !i.seasons.length || allYear(i) || i.seasons.includes(s);
 const suits = (i: Item, o: Style | 'any') => o === 'any' || i.styles.includes(o);
 
 const CAPS_LIGHT: Partial<Record<Category, number>> = { shoes: 2, outerwear: 1 };
 const MAX_LIGHT = 8;
 const MAX_FULL = 16;
-
-/** Good outfits made only of pieces that suit the occasion. */
-function outfitsFor(pieces: Item[], season: Season | 'any', occasion: Style | 'any'): ScoredOutfit[] {
-  const pool = pieces.filter((i) => suits(i, occasion));
-  return generateOutfits(pool, { season, occasion, includeAccessories: false, diverse: false, limit: Infinity }).filter((x) => x.score >= GOOD - 0.04);
-}
 
 /**
  * A small capsule for a trip. Every day gets its occasion. Start from the best outfit for the
@@ -48,15 +43,27 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   // With checked luggage, aim for more variety: fewer repeats of each top.
   const target = (x: Style | 'any') => (o.light ? need.get(x)! : Math.ceil(need.get(x)! * 1.5));
 
-  const pool = wardrobe.filter((i) => i.category !== 'accessory' && inSeason(i, o.season) && occasions.some((x) => suits(i, x)));
+  // In season if possible; a winter trip with only summer shoes still needs shoes.
+  const heavy = (i: Item) => ['knit', 'hoodie', 'cardigan', 'coat'].includes(i.shape);
+  const lighter = o.season === 'summer' && wardrobe.some((i) => (i.category === 'top' && !heavy(i)) || i.category === 'dress');
+  const clothes = wardrobe.filter((i) => i.category !== 'accessory' && !(lighter && heavy(i)));
+  const ready = clothes.filter((i) => inSeason(i, o.season));
+  const missing = (['shoes', 'top', 'bottom'] as const).filter((c) => !ready.some((i) => i.category === c) && !(c !== 'shoes' && ready.some((i) => i.category === 'dress')));
+  const own = [...ready, ...clothes.filter((i) => missing.includes(i.category as 'shoes') && !ready.includes(i))];
+  const right = new Map([...need.keys()].map((x) => [x, new Set(rightFor(own, x).map((i) => i.id))]));
+  const pool = own.filter((i) => [...right.values()].some((ids) => ids.has(i.id)));
+  const complete = (x: ScoredOutfit) => x.items.some((i) => i.category === 'shoes');
+  const shod = own.some((i) => i.category === 'shoes');
+  const all = (pieces: Item[], x: Style | 'any') =>
+    generateOutfits(pieces.filter((i) => right.get(x)!.has(i.id)), { season: o.season, nearSeason: missing.length > 0, includeAccessories: false, diverse: false, limit: Infinity }).filter((y) => !shod || complete(y));
+  // Good outfits only, or the best this closet can do.
+  const floor = new Map([...need.keys()].map((x) => [x, Math.min(GOOD - 0.04, (all(pool, x)[0]?.score ?? 0) - 0.07)]));
+  const outfitsFor = (pieces: Item[], x: Style | 'any', give = 0) => all(pieces, x).filter((y) => y.score >= floor.get(x)! - give);
   const max = o.light ? MAX_LIGHT : MAX_FULL;
   const caps = o.light ? CAPS_LIGHT : {};
   const count = (picked: Map<string, Item>, c: Category) => [...picked.values()].filter((i) => i.category === c).length;
 
-  const start = generateOutfits(
-    pool.filter((i) => suits(i, occasions[0])),
-    { season: o.season, occasion: occasions[0], includeAccessories: false, limit: 1, seed: 3 },
-  )[0];
+  const start = occasions.map((x) => all(pool, x)[0]).find(Boolean);
   if (!start) return null;
   const picked = new Map(start.items.map((i) => [i.id, i]));
 
@@ -65,7 +72,7 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
     let covered = 0;
     let total = 0;
     for (const [x] of need) {
-      const n = outfitsFor(pieces, o.season, x).length;
+      const n = outfitsFor(pieces, x).length;
       covered += Math.min(n, target(x));
       total += n;
     }
@@ -105,21 +112,25 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
 
   // Day by day: each day's occasion, least overlap with yesterday, then the best score.
   const pieces = [...picked.values()];
-  const byOcc = new Map([...need.keys()].map((x) => [x, outfitsFor(pieces, o.season, x).sort((a, b) => b.score - a.score)]));
+  const byOcc = new Map([...need.keys()].map((x) => [x, outfitsFor(pieces, x, 0.08)]));
   const days: PackDay[] = [];
+  const worn = new Map<string, number>();
   const used = new Set<string>();
   for (let d = 0; d < o.days; d++) {
     const occ = dayOcc[d];
-    const all = byOcc.get(occ)!.length ? byOcc.get(occ)! : generateOutfits(pieces, { season: o.season, includeAccessories: false, limit: 6 });
-    if (!all.length) break;
-    const prev = days[d - 1];
-    const fresh = all.filter((x) => !used.has(x.key));
-    const options = fresh.length ? fresh : all;
-    const overlap = (x: ScoredOutfit) =>
-      prev ? x.items.filter((i) => i.category !== 'shoes' && i.category !== 'outerwear' && prev.items.some((p) => p.id === i.id)).length : 0;
-    const next = [...options].sort((a, b) => overlap(a) - overlap(b) || b.score - a.score)[0];
+    const options = byOcc.get(occ)!.length ? byOcc.get(occ)! : [...byOcc.values()].flat();
+    if (!options.length) break;
+    const prev = new Set(days[d - 1]?.items.map((i) => i.id));
+    // The same shirt twice in a row is what people notice, then the same outfit again.
+    const tired = (x: ScoredOutfit) =>
+      x.items.reduce((n, i) => {
+        const weight = i.category === 'top' || i.category === 'dress' ? 1 : i.category === 'bottom' ? 0.45 : 0.1;
+        return n + weight * ((prev.has(i.id) ? 0.3 : 0) + 0.12 * (worn.get(i.id) ?? 0));
+      }, used.has(x.key) ? 0.5 : 0);
+    const next = options.reduce((a, b) => (b.score - tired(b) > a.score - tired(a) ? b : a));
     days.push({ ...next, occasion: occ });
     used.add(next.key);
+    next.items.forEach((i) => worn.set(i.id, (worn.get(i.id) ?? 0) + 1));
   }
 
   // One accessory, only if it improves the days it's added to.

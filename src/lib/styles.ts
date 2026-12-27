@@ -53,3 +53,33 @@ export function styled(i: Item): Item {
   const better = stylesFor(i.shape, i.name);
   return better === usual ? i : { ...i, styles: [...better] };
 }
+
+/** How far a piece is from dressed up, for closets without a complete smart outfit: a shirt with jeans beats a hoodie. */
+const TOO_CASUAL: Partial<Record<Shape, number>> = { hoodie: 0.25, shorts: 0.3, tee: 0.14, jeans: 0.09, sneakers: 0.09, sandals: 0.12, cap: 0.2, beanie: 0.12, jacket: 0.05 };
+export const tooCasual = (i: Item) => (i.styles.includes('sporty') && !i.styles.includes('smart') ? 0.25 : 0) + (TOO_CASUAL[i.shape] ?? (i.styles.some((s) => s === 'smart' || s === 'formal') ? 0 : 0.12));
+/** The same for exercise: what you could still move in. */
+const tooStiff = (i: Item) => (i.styles.includes('sporty') || ['tee', 'shorts', 'sneakers'].includes(i.shape) ? 0 : i.shape === 'hoodie' ? 0.04 : i.shape === 'jeans' ? 0.1 : 0.2);
+
+/**
+ * What to choose from for an occasion. Pieces that suit it, and where someone owns none of a kind
+ * (no smart shoes, say) the nearest thing to it, so there is always something to wear.
+ */
+export function rightFor(all: Item[], occasion: Style | 'any'): Item[] {
+  if (occasion === 'any') return all;
+  const cost = occasion === 'sporty' ? tooStiff : occasion === 'smart' || occasion === 'formal' ? tooCasual : () => 0;
+  const right = all.filter((i) => i.styles.includes(occasion) || (occasion === 'formal' && i.category === 'dress' && i.styles.includes('smart')));
+  const have = (c: Item['category']) => right.some((i) => i.category === c);
+  const nearest = (c: Item['category']) => {
+    const those = all.filter((i) => i.category === c);
+    const low = Math.min(...those.map(cost));
+    return those.filter((i) => cost(i) <= low + 0.05);
+  };
+  const more: Item[] = [];
+  if (!have('shoes')) more.push(...nearest('shoes'));
+  if (!have('dress')) {
+    if (!have('top')) more.push(...nearest('top'));
+    if (!have('bottom')) more.push(...nearest('bottom'));
+    if (!all.some((i) => i.category === 'top') || !all.some((i) => i.category === 'bottom')) more.push(...nearest('dress'));
+  }
+  return [...right, ...more];
+}

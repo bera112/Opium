@@ -4,6 +4,7 @@ import { colorName, isNeutral } from './colors';
 import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
 import { colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
+import { tooCasual } from './styles';
 import { carry, lastAsked } from './talk';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
@@ -401,10 +402,6 @@ function varied(ranked: { o: ScoredOutfit; r: number }[], n: number, accessories
 }
 
 /** Looks for an occasion, relaxing step by step (formal → smart → anything) so there is always an answer. */
-/** How far a piece is from dressed up, for closets without a complete smart outfit: a shirt with jeans beats a hoodie. */
-const TOO_CASUAL: Partial<Record<Shape, number>> = { hoodie: 0.25, shorts: 0.3, tee: 0.14, jeans: 0.09, sneakers: 0.09, sandals: 0.12, cap: 0.2, beanie: 0.12, jacket: 0.05 };
-const tooCasual = (i: Item) => (i.styles.includes('sporty') && !i.styles.includes('smart') ? 0.25 : 0) + (TOO_CASUAL[i.shape] ?? (i.styles.some((s) => s === 'smart' || s === 'formal') ? 0 : 0.12));
-
 function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wish = NO_WISH, lock: Item[] = [], shown: string[][] = [], scene: Scene = {}): { looks: ScoredOutfit[]; relaxed?: Style | 'any' } {
   const season = scene.season ?? currentSeason();
   const fancy = occasion === 'formal' || w.dress > 0;
@@ -1275,7 +1272,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       ? occasion === 'sporty'
         ? 'Nothing made for sports yet, so this is the easiest to move in. '
         : relaxed === 'any'
-        ? `You don’t have a full ${occasion} outfit yet, so this is the closest. `
+        ? 'This is the dressiest mix you own. '
         : `You don’t have a full ${occasion} outfit yet, so this is ${relaxed === 'smart' ? 'the smartest you own' : `your best ${relaxed} option`}. `
       : '';
   const opening = `${note}${mood ?? ''}${setting(scene, looks[0], first.warm > 0)}`;

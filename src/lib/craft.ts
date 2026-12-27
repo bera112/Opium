@@ -85,6 +85,11 @@ export function craft(items: Item[], season?: Season | 'any'): { delta: number; 
   if (outer && top && outer.shape === 'blazer' && top.shape === 'hoodie') delta -= 0.03;
   if (extra?.shape === 'belt' && (dress || top?.shape === 'hoodie')) delta -= 0.05;
   if ((extra?.shape === 'beanie' || extra?.shape === 'cap') && ((bottom && facts(bottom).fine) || outer?.shape === 'blazer' || (dress && facts(dress).fine) || shoes?.shape === 'heels')) delta -= 0.07;
+  // Labels say "all year" far too easily: a hoodie in July and bare feet in January are still wrong.
+  if (season === 'summer') delta -= 0.09 * items.filter((i) => ['knit', 'hoodie', 'cardigan', 'coat', 'beanie', 'scarf'].includes(i.shape)).length;
+  if (season === 'winter') delta -= 0.1 * items.filter((i) => i.shape === 'shorts' || i.shape === 'sandals').length;
+  if (season === 'winter' && outer && !facts(outer).warm) delta -= 0.05;
+  if (season === 'winter' && dress?.shape === 'jumpsuit' && !outer) delta -= 0.06;
   // Bare arms and legs under a thin jacket aren't winter clothes.
   if (cold && dress && dress.shape === 'dress' && !(outer && facts(outer).warm)) delta -= season === 'winter' ? 0.09 : 0.03;
   return { delta, good };
