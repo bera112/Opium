@@ -183,3 +183,16 @@ it('says when the piece you ask about is missing, once and without contradicting
   expect(localAnswer('which coat for work', ctx).content).not.toMatch(/don’t own.*You have one/);
   expect(localAnswer('do i need an umbrella', ctx).content).toMatch(/forecast/);
 });
+
+it('surprises with a different outfit from the usual one', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'camel coat, denim jacket, grey sweater, charcoal hoodie, white tee, blue jeans, beige chinos, black trousers, brown boots, white sneakers'.split(', ').map((n, k) => pieceFrom(n, `u${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  const usual = localAnswer('what should i wear', ctx).outfits![0].itemIds;
+  const other = localAnswer('surprise me', ctx);
+  expect([...other.outfits![0].itemIds].sort()).not.toEqual([...usual].sort());
+  expect(other.content).toMatch(/may not have tried/);
+  expect(localAnswer('roast my closet', ctx).content).toMatch(/wear most of it/);
+  expect(localAnswer('que me pongo hoy', ctx).outfits?.length).toBeGreaterThan(0);
+});

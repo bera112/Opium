@@ -872,7 +872,7 @@ const MOODS: [RegExp, string][] = [
   [/\bmy ex\b/, 'Wear what makes you stand up straight. '],
   [/\bhurry|\b(i'?m|running|am) late\b|\b\d+ minutes\b|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
   [/\blook (so |really |too )?(fat|ugly|bad|awful|terrible)\b/, 'That’s the clothes, not you. This one is easy to feel good in. '],
-  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired|insecure|awful|sick|meh)\b|\bchill(?:ing|in)?\b|\bat home\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick|hungover)\b|\blazy day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
+  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired(?! of)|insecure|awful|sick|meh)\b|\bchill(?:ing|in)?\b|\bat home\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick(?! of)|hungover)\b|\blazy day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
   [/\blike (?:an? )?(?!that|this|these|those|it\b|wearing\b|to\b)[a-z]+ [a-z]+$|\b(?:like|dress like) an? (?!that|this)[a-z]+$|\binspired by|\baesthetic\b|\b[a-z]+core\b/, 'I can’t copy a style without the AI connection, so this is the best of your own. '],
   [/\b(?:too|so|feel(?:ing)?|kinda|a bit) (?:boring|plain|basic)\b/, 'Let’s try something else. '],
   [/\bphoto ?shoot|\b(?:family|graduation) (?:pictures|photos)\b|\bpicture day\b|\bheadshot/, 'Plain colors photograph best, so nothing busy. '],
@@ -918,6 +918,13 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const away = ctx.wardrobe.filter((i) => i.away);
     return { ...base, content: away.length ? `In the laundry: your ${list(away.slice(0, 6).map((i) => i.name.toLowerCase()))}. Everything else is ready to wear.` : 'Nothing’s in the laundry, so all of it is ready to wear. To put something there, open it and tap the three dots.', actions: [{ type: 'go', label: 'Open my closet', to: 'closet' }], followUps: ['What should I wear today?'] };
   }
+  if (/^(?:what|which) colou?rs? (?:do|did|have) i (?:wear|own|worn|have|buy)\b/.test(q) && ctx.wardrobe.length) {
+    const worn = ctx.wardrobe.some((i) => i.worn);
+    const tally = new Map<string, number>();
+    for (const i of ctx.wardrobe) tally.set(colorName(i.color), (tally.get(colorName(i.color)) ?? 0) + (worn && /wear|worn/.test(q) ? (i.worn ?? 0) : 1));
+    const top = [...tally].filter(([, n]) => n).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
+    return { ...base, content: `${list(top.map((c, n) => (n ? c.toLowerCase() : c)))}${worn && /wear|worn/.test(q) ? ', going by what you’ve logged' : ', going by what you own'}.`, followUps: ['What colors go together?', 'What should I wear today?'] };
+  }
   if (/\bwear (the )?most\b|\bmost worn\b|\bfavou?rite (piece|thing|item)|\bbest (thing|piece|item) (in|i own|i have)/.test(q) && ctx.wardrobe.length) {
     const most = [...ctx.wardrobe].filter((i) => i.worn).sort((a, b) => (b.worn ?? 0) - (a.worn ?? 0)).slice(0, 3);
     if (/\bbest\b/.test(q) || !most.length) {
@@ -933,6 +940,22 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const me = localStyleProfile(ctx.wardrobe, ctx.wishlist, ctx.saved, [], ctx.lookup);
     const top = me.palette.slice(0, 3).map((p) => p.name.toLowerCase());
     return { ...base, content: `${me.styleName}. Your closet is mostly ${list(top)}.`, followUps: ['What should I wear today?', 'What am I not wearing?'] };
+  }
+  if (/\broast\b/.test(q) && ctx.wardrobe.length > 5) {
+    // Gently, and only about what's really in there.
+    const count = new Map<string, Item[]>();
+    for (const i of ctx.wardrobe) count.set(`${colorName(i.color).toLowerCase()} ${SHAPES[i.shape].label.toLowerCase()}`, [...(count.get(`${colorName(i.color).toLowerCase()} ${SHAPES[i.shape].label.toLowerCase()}`) ?? []), i]);
+    const twins = [...count].filter(([, l]) => l.length > 1).sort((a, b) => b[1].length - a[1].length)[0];
+    const plain = ctx.wardrobe.filter((i) => isNeutral(i.color)).length / ctx.wardrobe.length;
+    const never = ctx.wardrobe.filter((i) => !i.worn && i.category !== 'accessory');
+    const jabs = [
+      twins && `${NUMBER[Math.min(twins[1].length, 10)].replace(/^./, (l) => l.toUpperCase())} pieces that are the same ${twins[0]}, in case the first one gets lonely.`,
+      plain > 0.7 && `${plain > 0.95 ? 'Every single piece is' : `${NUMBER[Math.round(plain * 10)].replace(/^./, (l) => l.toUpperCase())} in ten pieces are`} neutral. A very well dressed filing cabinet.`,
+      plain < 0.35 && 'So much color that getting dressed counts as a weather event.',
+      never.length > 2 && ctx.wardrobe.some((i) => i.worn) && `The ${never[0].name.toLowerCase()} would like to know what it did wrong.`,
+      ctx.wardrobe.some((i) => i.shape === 'sneakers') && ctx.wardrobe.every((i) => i.category !== 'shoes' || i.shape === 'sneakers') && 'Sneakers for everything, including, I assume, weddings.',
+    ].filter((x): x is string => !!x);
+    return { ...base, content: `${jabs.slice(0, 2).join(' ') || 'I looked for something mean to say and your closet is annoyingly sensible.'} Still, I’d wear most of it.`, followUps: ['Rate my closet', 'What should I wear today?'] };
   }
   const priced = ctx.wardrobe.filter((i) => i.price);
   if (/\b(most expensive|priciest|cheapest)\b.*\b(i (own|have|got)|my (closet|clothes|wardrobe|pieces?))\b|\b(what'?s|which is|what is) my (most expensive|priciest|cheapest)\b|\b(how much|what)('?s| is| are) my (closet|clothes|wardrobe) worth\b/.test(q)) {
@@ -1821,7 +1844,10 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   if (/new year|\bgala\b|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|first day (?:at|of) (?:a |my |the )?(?:new )?(?:work|job)/.test(q) && !first.dress) first.dress = 1;
   // Clothes that may get dirty.
   if (/\bmoving\b|\bpaint(ing)?\b|\bgarden|\bcamping\b|\bchores?\b|\bwarehouse|\bconstruction\b|\bfactory\b|\bcleaning (the )?(house|garage)/.test(q) && !first.dress) first.dress = -1;
-  const { looks, relaxed } = looksFor(pool, occasion, seed, first, [], [], scene);
+  // Tired of the usual? Then leave out the usual: what Hanger would say first, and what they wore lately.
+  const usual = /\bbored (?:of|with)\b|\b(?:sick|tired) of\b|\bsame (?:thing|outfit|clothes)\b/.test(q);
+  const often = usual ? [...looksFor(pool, occasion, 0, first, [], [], scene).looks.slice(0, 1).map((o) => o.items.map((i) => i.id)), ...(ctx.wearLog ?? []).slice(0, 5).map((e) => e.itemIds)] : [];
+  const { looks, relaxed } = looksFor(pool, occasion, seed, usual ? { ...first, other: true } : first, [], often, scene);
   if (/hurry|\blate\b|minutes/.test(q)) looks.sort((a, b) => a.items.length - b.items.length);
   const day = weekdayIn(q);
   const pick = looks[0]?.items.map((i) => i.id) ?? [];
