@@ -226,6 +226,8 @@ function pairing(q: string): string | undefined {
 /** Asked with "wear" in it, but about something no closet here holds: underwear, jewelry, hair. */
 /** Read before anything else, because these sound like adding a piece or choosing between two. */
 const EARLY: [RegExp, string][] = [
+  [/\b(?:haircuts?|hairstyles?|beard|shave|hair ?color|dye my hair)\b(?!.*\b(?:wear|outfit|dress|shirt|off|out of|stain)\b)/, 'Hair is outside my closet, but one tip: bring your barber or stylist a photo, it says more than words. Tell me what the day is and I’ll do the clothes.'],
+  [/\b(?:said|says|told me|thinks?|called)\b.*\b(?:my|this|that|the) (?:new |old )?(?:outfit|clothes|style|shirt|dress|shoes|jacket|sweater)\b.*\b(?:ugly|bad|awful|terrible|weird|stupid|dumb|lame|ridiculous|gross|trash|mid)\b|\b(?:made fun of|laughed at|roasted|hates?) (?:my|what i) (?:outfit|clothes|style|shirt|dress|shoes|jacket|sweater|wear|wore)\b/, 'That stings, but it’s one opinion. If you felt good in it, keep it. If you’d like a second one, tell me what was in it and I’ll be honest.'],
   // Owning one of something, and small questions that sound like something else.
   [/^(?:but )?i only (?:have|own|got) (?:this|one|the one|a single|1) suit\b/, 'One good suit is plenty. Change the shirt, the tie and the shoes, and people see a different outfit. If the invitation says black tie, wear it with a white shirt, a black tie and your darkest shoes.'],
   [/^(?:but )?i only (?:have|own|got) (?:this|one|the one|a single|1) (?:pair of )?(?:coat|jacket|blazer|dress|bag|jeans|boots|shoes|sneakers|belt|sweater)\b/, 'One is enough if you like it. Change what goes around it and it won’t look like the same outfit twice. Look after it, and buy the second only when you miss it.'],

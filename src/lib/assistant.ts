@@ -1155,6 +1155,7 @@ const MOODS: [RegExp, string][] = [
   [/\bmeet(?:ing)?\b.*\b(?:parents|family|mom|dad|in.?laws)\b/, 'Neat but not stiff, so they remember you and not the clothes. '],
   [/\b(?:on|for) (?:a|the|my) (?:plane|flight)\b|\bflying\b/, 'Soft pieces you can sit in, and a layer for when the cabin gets cold. '],
   [/\b(?:opera|ballet|symphony|philharmonic)\b/, 'No one checks at the door anymore, but dressing up is half the fun. '],
+  [/(?<!mini ?)\bgolf(?:ing)?\b/, 'Most courses want a collar, no jeans and soft shoes, so check the club’s rules first. '],
   [/\bnew year'?s?\b.*\b(?:party|eve)\b/, 'The one night nobody is overdressed. '],
   [/\bfirst day\b(?!.*\b(?:school|class|college|uni))/, 'A little smarter than you think you need: it’s easy to dress down tomorrow. '],
   [/\bbowling\b/, 'You’ll swap your shoes there, so wear good socks. '],

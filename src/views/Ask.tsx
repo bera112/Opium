@@ -447,7 +447,7 @@ export function Ask(p: Props) {
               })}
               {toPlan(t, ctx.plans).length > 1 && (
                 <button className="btn primary plan-all" onClick={() => p.onPlanAll(toPlan(t, ctx.plans))}>
-                  Plan all {toPlan(t, ctx.plans).length}
+                  {toPlan(t, ctx.plans).length === 2 ? 'Plan both' : `Plan all ${toPlan(t, ctx.plans).length}`}
                 </button>
               )}
               {!!t.pieces?.length && <OwnRail ids={t.pieces} lookup={ctx.lookup} onOpen={p.onOpen} />}
