@@ -339,7 +339,7 @@ const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.
 
 /** "an orange tee", "black jeans" */
 const aOr = (w: string) => `${/s$/.test(w) && !/dress$/.test(w) ? '' : /^[aeiou]/.test(w) ? 'an ' : 'a '}${w}`;
-const tintOf = (w: string) => PALETTE.find((p) => w.includes(p.name.toLowerCase()))?.hex ?? '#8a8a8a';
+const tintOf = (w: string) => (PALETTE.find((p) => w.includes(p.name.toLowerCase())) ?? PALETTE.find((p) => p.name === familyOf(colorsIn(w)[0])?.[0]))?.hex ?? '#8a8a8a';
 
 /** How an answer starts when there's nothing special to say: the picture below names the pieces. */
 const LEAD = ['Here’s what I’d wear. ', 'I’d go with this. ', 'This is the one. '];
@@ -1280,7 +1280,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (two?.names.length === 2 && !two.unknown.length && !namesIn(question) && two.names.some((n) => !ctx.wardrobe.some((i) => meant(n, ctx.wardrobe)?.hit(i)))) question = `do ${two.names.join(' and ')} go together`;
   if (only) {
     const shown = !!history[history.length - 1]?.outfits?.length;
-    if (only.color) question = `something ${only.name}`;
+    if (only.color) question = `something ${colorsIn(only.name)[0]}`;
     else if (!shown || !ctx.wardrobe.some((i) => meant(only.name, ctx.wardrobe)?.hit(i))) question = `what goes with ${only.name}`;
   }
   if (!photo && history.length) {
