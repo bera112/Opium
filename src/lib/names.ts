@@ -19,7 +19,7 @@ const CALLED: [RegExp, Shape][] = [
   [/\btrousers?\b|\bpants?\b|\bchinos?\b|\bslacks\b|\bjoggers?\b|\bleggings?\b|\bsweatpants\b|\bcargos?\b|\bsweats\b|\bkhakis\b|\bcord(?:uroy)?s\b|\bculottes\b|\bpalazzos?\b|\bcapris?\b|\btights\b|\b(?:shalwar|salwar)s?\b(?! kameez)/g, 'trousers'],
   [/\bshorts\b|\bjorts\b|\blederhosen\b|\b(?:swim(?:ming)? )?trunks\b/g, 'shorts'],
   [/\bskirts?\b|\bskorts?\b|\bkilts?\b/g, 'skirt'],
-  [/\bdress(?:es)?\b(?! (?:shoes?|shirts?|pants?))|\bgowns?\b|\bsun ?dress(?:es)?\b|\babayas?\b|\bkaftans?\b|\bcaftans?\b|\bthobes?\b|\bthawbs?\b|\bjubbas?\b|\bsar(?:i|ee)s?\b|\bjilba{1,2}bs?\b|\blehengas?\b|\blbd\b|\bagbadas?\b|\bboubous?\b|\bcheongsams?\b|\bqipaos?\b|\bhanboks?\b|\bao dai\b/g, 'dress'],
+  [/\bdress(?:es)?\b(?! (?:shoes?|shirts?|pants?))|(?<!(?:graduation|grad|cap and|hospital) )\bgowns?\b|\bsun ?dress(?:es)?\b|\babayas?\b|\bkaftans?\b|\bcaftans?\b|\bthobes?\b|\bthawbs?\b|\bjubbas?\b|\bsar(?:i|ee)s?\b|\bjilba{1,2}bs?\b|\blehengas?\b|\blbd\b|\bagbadas?\b|\bboubous?\b|\bcheongsams?\b|\bqipaos?\b|\bhanboks?\b|\bao dai\b/g, 'dress'],
   [/\bjumpsuits?\b|\brompers?\b|\boveralls?\b|\bdungarees\b|\bcatsuits?\b|\bunitards?\b/g, 'jumpsuit'],
   [/\bsneakers?\b|\btrainers?\b|\brunners?\b|\brunning shoes?\b|\b(?:tennis|gym|basketball) shoes?\b|\bconverse\b|\bchucks?\b|\bchuck taylors?\b|\bvans\b|\bair (?:force|max|jordan)(?: ones?)?(?: \d+)?s?\b|\bjordans?\b(?: \d+s?)?|\b(?:nike )?dunks?\b|\bnew balances?\b(?: \d+s?)?|\byeezys?\b|\bsambas?\b|\bgazelles?\b|\bstan smiths?\b|\bhokas?\b|\basics\b|\bkicks\b|\bhigh[- ]tops?\b/g, 'sneakers'],
   [/\bboots?\b|\bbooties?\b|\btimberlands?\b|\btimbs?\b|\b(?:doc|dr\.?) martens?\b|\bdocs\b|\buggs?\b/g, 'boots'],

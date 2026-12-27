@@ -96,6 +96,8 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:(?:i have|i'?ve got|for) )?(?:a |an |my )?(?:long |short |overnight |red.?eye |early )*(?:flight|plane ride|airport)(?: tomorrow| today| tonight)?[.!?]*$/i, 'what should i wear on the plane, something comfortable'],
   [/^what(?: clothes| stuff| all)? do i (?:have|own)[ ?!.]*$/i, "what's in my closet"],
   [/^((?:\d+|two|three|four|five|six|seven|ten|a few) (?:days|nights|weeks?)|(?:a |the )?(?:week|weekend)) in ([a-z' -]+)$/i, 'what should i pack for $1 in $2'],
+  [/^.*\bwear (?:to|in|for) (?:bed|sleep)\b[ ?!.]*$/i, 'pajamas'],
+  [/^.*\b(?:under|beneath) (?:a |the |my )?(?:graduation |grad |cap and )gown\b.*$/i, 'tips under the graduation gown'],
   [/^compare (?:my |the )?(.+?) (?:and|with|to|vs\.?|versus) (?:my |the )?(.+)$/i, '$1 or $2'],
   [/^how (?:many days|long)(?: has it been| is it)?(?: ago)? since i(?:'ve| have)? (?:last )?(?:wore|worn) /i, 'when did i last wear '],
   [/^(?:which|what) (?:piece|item|thing|of my (?:clothes|pieces))(?: of mine)? (?:costs?|cost) (?:me )?(?:the )?most\??$/i, 'what is my most expensive piece'],
