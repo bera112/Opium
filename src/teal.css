@@ -370,3 +370,4 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 /* The rings around a piece drift past the edges; the page itself never moves sideways. */
 .modal { overflow-x: hidden; }
 .empty-state.calm .btn { margin-top: 20px; }
+.hook.clips { overflow: visible; }

@@ -72,7 +72,7 @@ function Hook({ clips }: { clips: boolean }) {
     <svg className={`hook ${clips ? 'clips' : ''}`} viewBox="0 0 30 34" aria-hidden="true">
       <path d={`M15 ${clips ? 25 : 34}V21c0-3.5 6-4 6-10a6 6 0 0 0-12 0`} />
       {clips && <path d="M0 25h30" />}
-      {clips && <path className="clip" d="M3 24v10M27 24v10" />}
+      {clips && <path className="clip" d="M3 24v12M27 24v12" />}
     </svg>
   );
 }

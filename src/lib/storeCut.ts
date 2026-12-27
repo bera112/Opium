@@ -10,7 +10,8 @@ import { look } from './vision';
  * ships with the app (public/masks), which makes the cut instant; anything new is
  * outlined by the on-device model. Results are kept in the browser's cache.
  */
-const STORE = 'hanger-cuts-1';
+const STORE = 'hanger-cuts-2';
+if (typeof caches !== 'undefined') void caches.delete('hanger-cuts-1').catch(() => undefined);
 const known = new Map(Object.entries(PHOTOS).map(([id, p]) => [p.url, id]));
 const cuts = new Map<string, Promise<string | undefined>>();
 const ready = new Map<string, string | undefined>();

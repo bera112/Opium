@@ -332,6 +332,9 @@ const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.
 const aOr = (w: string) => `${/s$/.test(w) && !/dress$/.test(w) ? '' : /^[aeiou]/.test(w) ? 'an ' : 'a '}${w}`;
 const tintOf = (w: string) => PALETTE.find((p) => w.includes(p.name.toLowerCase()))?.hex ?? '#8a8a8a';
 
+/** How an answer starts when there's nothing special to say: the picture below names the pieces. */
+const LEAD = ['Here’s what I’d wear. ', 'I’d go with this. ', 'This is the one. '];
+
 /** "The camel wool coat, cream knit and indigo jeans, with the chelsea boots. Tonal color story." */
 export function describe(o: ScoredOutfit, brief = false): string {
   const shoes = o.items.find((i) => i.category === 'shoes');
@@ -1483,7 +1486,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const opening = `${absent}${note}${mood ?? ''}${setting(scene, looks[0], first.warm > 0)}`;
   return {
     ...base,
-    content: `${opening}${looks[0] ? describe(looks[0], !!opening) : ''}`,
+    content: looks[0] ? `${opening || LEAD[pickOf(looks[0].key) % LEAD.length]}${describe(looks[0], true)}`.trim() : opening,
     outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
     actions: pick.length
       ? [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: pick } : { type: 'wear', label: 'Wearing the first today', itemIds: pick }]
