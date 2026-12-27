@@ -318,3 +318,4 @@ html.kb .app::after { display: none; }
 .filters .closet-colors > button { width: 40px; height: 40px; border: 8px solid transparent; background-clip: padding-box !important; }
 .link { min-height: 40px; }
 .cal-day .n { flex: none; }
+.look-row.waiting { min-height: 300px; }

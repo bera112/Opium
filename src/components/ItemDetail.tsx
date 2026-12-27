@@ -1,5 +1,5 @@
 import { price } from '../lib/money';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Item } from '../types';
 import { currentSeason, generateOutfits, matchStats, plural, similarOwned } from '../lib/outfits';
 import { sits } from '../lib/board';
@@ -36,14 +36,19 @@ export function ItemDetail(p: Props) {
   const [seed, setSeed] = useState(1);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const outfits = useMemo(
-    () => {
-      const pool = wardrobe.filter((w) => w.id !== item.id);
-      const now = generateOutfits(pool, { lock: [item], limit: 6, seed, season: currentSeason() });
-      return now.length ? now : generateOutfits(pool, { lock: [item], limit: 6, seed });
-    },
-    [item, wardrobe, seed],
-  );
+  const find = useCallback(() => {
+    const pool = wardrobe.filter((w) => w.id !== item.id);
+    const now = generateOutfits(pool, { lock: [item], limit: 6, seed, season: currentSeason(), tries: 2500 });
+    return now.length ? now : generateOutfits(pool, { lock: [item], limit: 6, seed, tries: 2500 });
+  }, [item, wardrobe, seed]);
+  // The piece comes forward first; the outfits below it follow once it has landed.
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setLanded(true), 380);
+    return () => window.clearTimeout(t);
+  }, []);
+  const outfits = useMemo(() => (landed ? find() : undefined), [landed, find]);
+  const styleIt = () => p.onTryOn((outfits ?? find())[0]?.items ?? [item]);
   const stats = useMemo(() => matchStats(item, wardrobe), [item, wardrobe]);
   const similar = useMemo(() => (isOwned ? [] : similarOwned(item, wardrobe)), [item, wardrobe, isOwned]);
   // One plain sentence instead of scores, boxes and verdicts.
@@ -76,7 +81,7 @@ export function ItemDetail(p: Props) {
           <div className="actions">
             {isOwned ? (
               <>
-                <button className="btn primary" onClick={() => p.onTryOn(outfits[0]?.items ?? [item])}>
+                <button className="btn primary" onClick={styleIt}>
                   Style it
                 </button>
                 <More
@@ -101,7 +106,7 @@ export function ItemDetail(p: Props) {
                 <More
                   label="More options"
                   items={[
-                    { label: 'Style it', icon: 'person', run: () => p.onTryOn(outfits[0]?.items ?? [item]) },
+                    { label: 'Style it', icon: 'person', run: styleIt },
                     { label: 'I bought it', icon: 'check', run: () => p.onBuy(item) },
                     ...(item.id.startsWith('find-') ? [{ label: 'Edit details', icon: 'edit' as const, run: () => p.onEdit(item) }] : []),
                     ...(p.onDismiss ? [{ label: 'Not for me', icon: 'close' as const, run: () => p.onDismiss!(item) }] : []),
@@ -126,13 +131,15 @@ export function ItemDetail(p: Props) {
 
       <div className="section-head">
         <h3>Wear it with</h3>
-        {outfits.length > 0 && (
+        {!!outfits?.length && (
           <button className="icon-btn" onClick={() => setSeed((s) => s + 1)} aria-label="Show other outfits" title="Shuffle">
             <Icon name="shuffle" size={16} />
           </button>
         )}
       </div>
-      {outfits.length === 0 ? (
+      {!outfits ? (
+        <div className="look-row waiting" />
+      ) : outfits.length === 0 ? (
         <p className="empty">
           Not enough pieces yet to complete an outfit with this. Add {item.category === 'bottom' ? 'some tops' : item.category === 'top' ? 'some bottoms' : 'tops and bottoms'} to your wardrobe.
         </p>

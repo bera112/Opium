@@ -99,7 +99,7 @@ export function SearchSheet({ closet, saved, shop, onPick, onAsk, onClose }: Pro
           }}
         >
           <Icon name="search" size={18} />
-          <input ref={input} type="search" enterKeyHint="search" placeholder="Search your closet and the shop" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search your closet and the shop" />
+          <input ref={input} type="search" enterKeyHint="search" placeholder="Search closet and shop" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search closet and shop" />
           <button type="button" className="text-btn" onClick={onClose}>
             Cancel
           </button>

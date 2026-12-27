@@ -84,7 +84,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
       .filter((id) => locked.has(id))
       .map(chosen)
       .filter((x): x is Item => !!x);
-    const opts = { lock, seed: seed + 1, limit: 12, diverse: false };
+    const opts = { lock, seed: seed + 1, limit: 12, diverse: false, tries: 2000 };
     let pool = generateOutfits(wardrobe, { ...opts, season: currentSeason() });
     if (!pool.length) pool = generateOutfits(wardrobe, opts);
     // The best look not shown lately; once they've all been seen, start over.

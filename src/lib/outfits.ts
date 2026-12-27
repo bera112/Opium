@@ -28,7 +28,7 @@ export interface GenerateOptions {
 }
 
 const SLOT_ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
-const MAX_COMBOS = 6000;
+const MAX_COMBOS = 4000;
 
 export function sortBySlot(items: Item[]): Item[] {
   return [...items].sort((a, b) => SLOT_ORDER.indexOf(a.category) - SLOT_ORDER.indexOf(b.category));
