@@ -243,3 +243,8 @@ it('shows your things instead of listing them, and packs for the place', async (
   expect(warm.actions?.[0]).toMatchObject({ to: 'pack', pack: { days: 4, season: 'summer' } });
   expect(localAnswer('packing for a ski trip', ctx).pieces).toContain('s0');
 });
+
+it('hangs what they own, and not what a story happens to mention', () => {
+  for (const q of ['i have a photo in a hat', 'i have the same shirt as him', 'i bought a dress but it doesnt fit', 'i have a black tie event', 'i have heels on right now', 'i have jeans in every size', 'i only have one coat']) expect(hanging(q, ctx), q).toBeUndefined();
+  for (const q of ['i have a red party dress', 'i just got a navy coat', 'i have a sweater in green', 'i own a silk dress and gold sandals']) expect(hanging(q, ctx)?.content, q).toMatch(/^Got it|new pieces/);
+});

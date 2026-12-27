@@ -139,6 +139,13 @@ const SLIPS: [RegExp, string][] = [
   [/^(i(?:'?m| am) [a-z' ]+?) and (?:i )?(?:need|want) (?:something|an outfit|clothes|a look)(?: to wear)? (?:for|to) (.+?)[?.! ]*$/i, 'what should i wear to $2, $1'],
   [/^(?:and |but |ok |just )*not (?:too |so )?(?:boring|plain|basic|bland|dull)[?.! ]*$/i, 'more colorful'],
   [/^(?:the |my |our )?team(?:'?s)? (?:colou?rs? )?(?:is|are|wears) ([a-z]+)(?: and [a-z]+)?[?.! ]*$/i, 'something $1'],
+  [/^(?:an? |my )?evening out[?.! ]*$/i, 'what should i wear for a night out'],
+  [/^(?:an? )?umbrella[?.! ]*$/i, 'do i need an umbrella'],
+  [/^(?:show me |let me see |open |see )(?:my |the )(?:closet|clothes|wardrobe)[?.! ]*$/i, "what's in my closet"],
+  [/^(?:whats?|what'?s|show me|give me) something different[?.! ]*$/i, 'i am bored of my clothes'],
+  [/^(?:please )?add (?:some |a bit of |a little )?colou?r[?.! ]*$/i, 'something colorful'],
+  [/^(?:and |but |a bit |it'?s |that'?s )*(?:too |nothing (?:too )?|less |not so |not too |no )(?:sparkly|shiny|glittery|blingy|sparkle|bling|glitter)[?.! ]*$/i, 'no jewelry'],
+  [/^(?:and |but |a bit )*(?:more |some |add )(?:sparkle|bling|shine|glitter|jewelry)[?.! ]*$|^(?:more )?(?:sparkly|sparklier|shinier)[?.! ]*$/i, 'with jewelry'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

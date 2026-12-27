@@ -8,7 +8,7 @@ import { seasonsFor, stylesFor } from './styles';
 
 const TELLS = /^(?:(?:hi|hey|so|ok|okay|well|oh|and|also|yes|yeah)[ ,]+)*(?:(?:i|we)(?:'ve| have| also| just| recently| already| only)* (?:own|have|got|bought|ordered|picked up|thrifted)(?: got)?|i've got|(?:my [a-z]+|someone|she|he|they|santa)(?: just)? (?:gave|got|bought|knitted|knit|made) me|my (?:closet|wardrobe) (?:has|is)|in my closet(?: i have)?[ ,]*|(?:please |can you |could you )?(?:add|put|hang))\b:? */;
 /** The rest of these sentences is a plan or a question, not a list. */
-const ASKS = /\?|\b(?:to|what|which|how|should|would|does|do i|can i|could i|wear|goes?|match|outfits?|looks?|want|need|today|tonight|tomorrow|weekend|on (?:it|my|the)|no|not|don't|never|nothing|only one|wedding|party|date|work|interview|stain|hole|too (?:big|small|tight)|wishlist)\b/;
+const ASKS = /\?|\b(?:to|what|which|how|should|would|does|do i|can i|could i|wear|goes?|match|outfits?|looks?|want|need|today|tonight|tomorrow|weekend|on (?:it|my|the)|no|not|don't|never|nothing|only one|wedding|party(?! (?:dress|top|shoes|skirt|heels))|date|work(?! (?:boots|pants|shirt|jacket|trousers|shoes))|interview|stain|hole|too (?:big|small|tight)|wishlist)\b/;
 const HUES = /^(?:(?:light|dark|off|navy|sky)[- ])?[a-z]+$/;
 /** A guess for a piece whose color wasn't said. */
 const USUAL: Partial<Record<Shape, string>> = { jeans: 'denim', jewelry: 'gold', sneakers: 'white', boots: 'brown', belt: 'brown', watch: 'brown', knit: 'grey', hoodie: 'grey', shirt: 'white' };
@@ -42,13 +42,20 @@ function apart(text: string): string[] {
   return [text];
 }
 
+/** "I have a photo in a hat", "a dress but it doesn't fit", "a black tie event": clothes in it, but not a piece. */
+const STORY = /\b(?:but|same|wrong|every (?:size|colou?r)|too (?:many|much|big|small)|because|photo|picture|dress code)\b|\b(?:appointment|event|party|gala|fitting|interview|competition|recital|theme)(?: (?:today|tonight|tomorrow|on \w+|this \w+|next \w+))?$|\bas (?:him|her|you|them|my|the)\b|\bon(?: right now| now| today)?$|\bright now$/;
+const IN = /\bin (?!a?n? ?size\b)([a-z]+)/;
+
 /** The names said, or nothing when the sentence isn't a plain list of clothes. */
 export function namesIn(question: string): string[] | undefined {
   const q = (question.includes('\n') ? lines(question).replace(/:, /, ' ') : question.toLowerCase()).replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[.! ]+$/, '');
   const start = TELLS.exec(q);
   if (!start) return undefined;
-  const rest = q.slice(start[0].length).replace(/ (?:for|as) (?:my birthday|christmas|xmas|eid|hanukkah|a (?:gift|present))$/, '').replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '');
-  if (!rest || ASKS.test(rest)) return undefined;
+  const rest = q.slice(start[0].length).replace(/ (?:for|as) (?:my birthday|christmas|xmas|eid|hanukkah|a (?:gift|present))$/, '').replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '').replace(/ already$/, '');
+  if (!rest || ASKS.test(rest) || STORY.test(rest)) return undefined;
+  // "A sweater in navy" is a sweater; "a photo in a hat" isn't a hat.
+  const inn = IN.exec(rest)?.[1];
+  if (inn && !colorIn(inn) && !/^(?:light|dark|pale|bright|wool|cotton|linen|leather|suede|denim|cashmere|silk|velvet|satin|good|great|perfect)$/.test(inn)) return undefined;
   const names: string[] = [];
   let hue = '';
   for (const part of rest.split(/ *(?:,|;|\+|&|\band\b) */).map(bare).flatMap(apart).filter(Boolean)) {

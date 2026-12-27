@@ -176,6 +176,7 @@ export function aboutLook(question: string, history: AssistantTurn[], lookup: (i
     if (/\b(?:funeral|wake|memorial)\b/.test(said)) return 'Only if you have nothing else. Then plain black or very dark ones, with a dark top and dark shoes.';
     if (/\bwedding\b/.test(said)) return 'Not unless the invitation says casual. Dark trousers, a dress or a skirt are right almost anywhere.';
   }
+  if (/^(?:(?:do|should|will) i (?:need|bring|take) |with )?(?:an? |my )?umbrella(?: too)?$/.test(q) && /\brain|\bstorm|\bpouring\b|\bwet\b/.test(said)) return 'Yes. A small folding one in your bag is enough, and it keeps the coat dry too.';
   if (/^what would you (?:change|do differently|swap)(?: about (?:it|this|that))?$/.test(q)) return 'The shoes. They change an outfit more than anything else does. Say “other shoes” and I’ll show you.';
   if (/^(?:is there )?(?:anything|what) else (?:should i |do i need to |i should |i need |to |can i )?(?:to )?(?:bring|pack|take|carry)(?: with me)?$/.test(q)) {
     if (/\b(?:camping|hik(?:e|ing)|backpacking)\b/.test(said)) return 'Spare socks, a warm hat, something dry to sleep in, and a rain layer that packs small. Skip cotton next to your skin if it’s cold: once wet, it stays wet.';

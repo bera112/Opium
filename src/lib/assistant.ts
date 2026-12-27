@@ -1653,6 +1653,8 @@ function aboutPicks(q: string, asked: string, ctx: AssistantContext, history: As
 export function hanging(question: string, ctx: AssistantContext, history: AssistantTurn[] = []): AssistantTurn | undefined {
   const change = told(question, ctx, history);
   if (change) return change;
+  // "I only have one coat" is a worry, not a new coat, unless nothing hangs there yet.
+  if (ctx.wardrobe.length && early(question)) return undefined;
   // "Add a belt" under an outfit is about the outfit.
   if (/^\W*(?:please |can you |could you )?(?:add|put|hang)\b/i.test(question) && !/\b(?:closet|wardrobe)\b/i.test(question) && history[history.length - 1]?.outfits?.length) return undefined;
   const vague = /^\W*(?:i |we )?(?:just |have |also )*(?:got|bought|ordered) (?:some |a few |a pair of |a )?(?:new )?(shoes|clothes|stuff|things|pants|outfits?|accessories)[\s.!]*$/i.exec(question)?.[1]?.toLowerCase();
@@ -1690,7 +1692,7 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 }
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
-  const care = careFor(question) ?? early(question);
+  const care = careFor(question) ?? (ctx.wardrobe.length ? early(question) : undefined);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   const typed = question;
   // "I want new shoes" is shopping; under an outfit, "I want a jacket" is about that outfit.
