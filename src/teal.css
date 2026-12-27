@@ -302,3 +302,16 @@ html.kb .app::after { display: none; }
 .pack-sum b { white-space: nowrap; }
 .pack-sum .packed-count { text-align: right; line-height: 1.25; }
 .bubble span { max-width: 100%; overflow-wrap: anywhere; }
+
+/* Room for a thumb. The picture stays the size it was wherever a bigger one would shout. */
+.seg button { height: 40px; }
+.chip { position: relative; }
+.chip::before { content: ''; position: absolute; inset: -4px 0; }
+.switch { padding: 7px 0; gap: 12px; }
+.switch span { width: 50px; height: 30px; }
+.switch span::after { width: 24px; height: 24px; }
+.switch input:checked + span::after { transform: translateX(20px); }
+.settings .switch { align-items: center; }
+.filters .closet-colors { gap: 6px 4px; padding: 0; margin: 0 -6px; }
+.filters .closet-colors > button { width: 40px; height: 40px; border: 8px solid transparent; background-clip: padding-box !important; }
+.link { min-height: 40px; }
