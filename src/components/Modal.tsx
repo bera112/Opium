@@ -35,7 +35,7 @@ export function nameByHeading(root: HTMLElement | null) {
   root.setAttribute('aria-labelledby', h.id);
 }
 
-export function Modal({ onClose, children, wide }: { onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ onClose, children, wide, onto }: { onClose: () => void; children: ReactNode; wide?: boolean; /** Closing lands on another full screen, not on the page beneath. */ onto?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLDivElement>(null);
   const from = useRef<HTMLElement | null>(null);
@@ -44,6 +44,8 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
   const [morph, setMorph] = useState(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const ontoRef = useRef(onto);
+  ontoRef.current = onto;
 
   const flyer = useRef<HTMLElement | null>(null);
 
@@ -116,7 +118,7 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
     // The page underneath comes back while this one goes, so there is never an empty moment in between.
     const away = (x: number) => {
       leaving.current = true;
-      back.current?.classList.add('leaving');
+      if (!ontoRef.current) back.current?.classList.add('leaving');
       b.style.animation = 'none';
       if (pair) pair.card.style.visibility = '';
       gsap.fromTo(b, { x }, { x: x ? innerWidth : 0, y: x ? 0 : 16, duration: 0.22, ease: 'power2.in', onComplete: () => closeRef.current() });

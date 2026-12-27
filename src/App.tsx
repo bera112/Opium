@@ -890,7 +890,8 @@ export default function App() {
       )}
 
       {modal?.kind === 'form' && (
-        <Modal onClose={close}>
+        // Backing out of an edit goes back to the piece, the way saving does.
+        <Modal onClose={() => (modal.item ? setModal({ kind: 'detail', id: modal.item.id }) : close())} onto={!!modal.item}>
           <ItemForm
             key={formKey}
             mode={modal.mode}
