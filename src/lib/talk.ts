@@ -41,6 +41,7 @@ const SLIPS: [RegExp, string][] = [
   [/\b(?:outift|outfti|oufit|outfir|outfut|otufit|outfitt|ootd|ootn|ootf)\b/gi, 'outfit'],
   [/\b(?:drip|swag)\b/gi, 'outfit'],
   [/\bwerk\b/gi, 'work'],
+  [/\b([a-z]+) (?:from )?head[- ]to[- ]toe\b/gi, 'all $1'],
   // Temperatures, however they come: "15c", "50 fahrenheit", "in the low 40s".
   [/(?<![\w$.-]|size )(-?\d{1,3}) ?(?:degrees? |° ?)?(?:c|celsius|centigrade)\b(?!')/gi, '$1 degrees c'],
   [/(?<![\w$.-]|size )(-?\d{1,3}) ?(?:degrees? |° ?)?(?:f|fahrenheit)\b(?!')/gi, '$1 degrees f'],

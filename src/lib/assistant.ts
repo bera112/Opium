@@ -263,19 +263,20 @@ export function clean(raw: Record<string, unknown>, ctx: AssistantContext): Assi
 // ---------- On-device brain (no AI connection) ----------
 
 const OCCASIONS: [RegExp, Style][] = [
-  [/\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b/, 'casual'],
+  [/\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b|\b(?:book|chess|garden|drama|car) club\b|\brun(?:ning)? (?:some |a few |my )?errands?\b|\bspa(?: day)?\b|\btail ?gat|\b(?:poker|bingo|movie|trivia|taco|pizza) night\b|\bhospital\b(?! gala)|\btailor(?:'?s)?$|\bst\.? patrick|\bcinco de mayo\b|\bmardi gras\b|\bcute but\b|\bconfident\b/, 'casual'],
   [/\bnikk?ah\b|\bwalima\b|\bquincea|\b(?:bar|bat) mitzvah\b/, 'formal'],
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
-  [/\bjury\b/, 'smart'],
+  [/\bjury\b|\bgalentine|\brecital\b|\bschool play\b|\bmatinee\b|\b(?:look|feel) (?:more )?(?:powerful|in charge|important|like a boss)\b|\bboss (?:lady|babe|outfit|look)\b/, 'smart'],
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
   [/\beid\b|\biftar\b|\bramadan\b|\bsuhoor\b|\bhanukkah\b|\bpassover\b|\bdiwali\b|\bseder\b|\blunar new year\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
   [MOURNING, 'formal'],
+  [/\bred carpet\b/, 'formal'],
   [/wedding|formal|interview|gala|black tie|ceremony|graduation|\bprom\b/, 'formal'],
   [/\b(?:her|his|their|the) (?:parents|family|mom|mum|dad|folks)\b|\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|\bsexy\b|\bhot girl\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
-  [/gym|\brun\b|running|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
+  [/gym|\brun\b|\brunning\b(?! (?:late|low|out|around|behind|errands))|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
   [/street|concert|\bgrunge|\bedgy\b|festival|\bskate ?(?:park|board)/, 'street'],
   [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bfishing\b|\bhunting\b|\bbik(?:e|ing)\b|\bcycling\b|\bzoo\b|\bescape room\b|\bpaintball\b|\bboat\b|\bcruise\b|\btrain ride\b|\bshopping\b|\bvolunteer|\bsoccer mom\b|\b(?:baseball|football|basketball|hockey|soccer) (?:game|match)\b|\bstadium\b|\bmuseum\b|\bbowling\b|\bkaraoke\b|\btrivia\b|\barcade\b|\b(?:ice|roller)[- ]skat|\bsledding\b|\bski(?:ing|s)?\b|\bsnowboard|\bdentist\b|\bdoctor|\bcoffee\b(?! ?stain)|\b(?:farmers|flea|christmas) market\b|\bpark\b|\blibrary\b|\baquarium\b|\bmall\b|\bpumpkin patch\b|\bapple picking\b|\bboardwalk\b|\bmini ?golf\b|\blaser tag\b|\btheme park\b|\bdisney|\bbabysit|\bstudying\b|\bvet\b|\bhaircut\b|\bbarber\b|\bsleepover\b|\bhangout|\bhang(?:ing)? out\b|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
   [/\bi'?m an? (?:\w+ )?(?:teacher|lawyer|attorney|accountant|banker|consultant|realtor|receptionist|manager|professor|assistant|doctor|paralegal|broker|journalist|librarian)\b/, 'smart'],
@@ -471,7 +472,8 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
   const seen = new Set(shown.flat());
   const before = new Set(shown.map((ids) => [...ids].sort().join('|')));
   // Changing one piece: the rest already sets the style.
-  const steps: (Style | 'any')[] = occasion && !w.swap ? [occasion, ...NEXT_BEST[occasion], 'any'] : ['any'];
+  // A white party is about the white: a white tee beats a smart grey sweater.
+  const steps: (Style | 'any')[] = occasion && !w.swap && !(scene.color?.all && occasion === 'smart') ? [occasion, ...NEXT_BEST[occasion], 'any'] : ['any'];
   for (const step of steps) {
     const must = w.swap ?? (pool.some((i) => i.category === 'shoes') ? 'shoes' : undefined);
     const gen = (o: GenerateOptions) =>
@@ -538,7 +540,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       const near = wider.map((o) => ({ o, r: o.score - o.items.reduce((n, i) => n + (fancy || occasion === 'smart' ? tooCasual(i) : 0), 0) - 0.1 * o.items.filter((i) => looks[0]?.items.includes(i)).length }));
       looks.push(...varied(near, want - looks.length));
     }
-    return { looks, relaxed: step === occasion || !occasion ? undefined : step };
+    return { looks, relaxed: step === occasion || !occasion || steps.length === 1 ? undefined : step };
   }
   return { looks: [] };
 }
@@ -836,6 +838,7 @@ const PRECIOUS = (i: Item) => (i.category !== 'shoes' && /leather/i.test(i.name)
 const MOODS: [RegExp, string][] = [
   [MESSY, 'It’ll get messy, so nothing you’d miss. '],
   [/\bmatch(?:ing)?\b.*\bwith my (?:girl|boy)friend|\bmatching (?:outfits?|with my (?:wife|husband|partner|mom|dad|sister|brother|friend|kid|son|daughter))|\bcouples? outfits?\b/, 'Share one color between you rather than the same clothes. '],
+  [/\bconfident\b|\bconfidence\b/, 'Wear what you’d pick if nobody were looking. '],
   [/\bmy ex\b/, 'Wear what makes you stand up straight. '],
   [/\bhurry|\b(i'?m|running|am) late\b|\b\d+ minutes\b|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
   [/\blook (so |really |too )?(fat|ugly|bad|awful|terrible)\b/, 'That’s the clothes, not you. This one is easy to feel good in. '],

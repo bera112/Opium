@@ -166,7 +166,8 @@ export function sceneIn(question: string): Scene {
     q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??
     q.match(new RegExp(`\\b(something|wear|dressed|outfit|look|dress me)(?: all)? in (?:all )?(${COLOR})\\b(?! \\w)`)) ??
     q.match(new RegExp(`\\b(something|wearing|wear|a|an) (${COLOR})(?: (?:outfit|look|fit)|$|[?.!,])`));
-  const liked = c ?? q.match(new RegExp(`\\b(he|she|they|i) (?:really )?(?:likes?|loves?) (${COLOR})\\b(?! \\w)`));
+  const theme = /\bst\.? patrick/.test(q) ? ['', 'all', 'green'] : c ? undefined : /\bpart(?:y|ies)\b/.test(q) ? q.match(new RegExp(`\\b(all[ -])?(${COLOR}) (?:themed? |only |out )?part(?:y|ies)\\b`)) : undefined;
+  const liked = theme ? [theme[0], theme[2] === 'green' ? 'something' : 'all', theme[2]] : c ?? q.match(new RegExp(`\\b(he|she|they|i) (?:really )?(?:likes?|loves?) (${COLOR})\\b(?! \\w)`));
   if (liked) {
     const c = liked;
     const names = FAMILY[c[2]];

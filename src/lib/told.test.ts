@@ -85,3 +85,13 @@ it('keeps red and green apart, and lets only one thing be loud', async () => {
   expect(score(`${rest}, red sweater, green beanie`)).toBeLessThan(score(`${rest}, red sweater, grey beanie`) - 0.1);
   expect(score(`${rest}, orange sweater, purple scarf`)).toBeLessThan(score(`${rest}, orange sweater, navy scarf`));
 });
+
+it('knows errands from exercise and a book club from a night club', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'black tee, black trousers, black loafers, grey sweater, blue jeans, white sneakers, grey joggers, camel coat'.split(', ').map((n, k) => pieceFrom(n, `b${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  expect(localAnswer('running errands', ctx).content).not.toMatch(/sports/);
+  const black = localAnswer('all black party', ctx).outfits![0].itemIds;
+  for (const n of ['b0', 'b1', 'b2']) expect(black).toContain(n);
+});
