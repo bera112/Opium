@@ -26,3 +26,8 @@ it('calls bright clothes what people call them', () => {
   const said = { '#6a2c91': 'Purple', '#008080': 'Teal', '#ff8c1a': 'Orange', '#ffe14d': 'Yellow', '#1f9d4d': 'Green', '#ff69b4': 'Pink', '#c86b7a': 'Pink', '#e0201b': 'Red', '#556b2f': 'Olive', '#d4a12a': 'Mustard' };
   for (const [hex, name] of Object.entries(said)) expect(colorName(hex)).toBe(name);
 });
+
+it('names the in-between colors the way people do', () => {
+  const said: Record<string, string> = { '#2743b8': 'Cobalt', '#4169e1': 'Cobalt', '#c9cacc': 'Grey', '#c4c5c7': 'Grey', '#dcdad6': 'White', '#eceded': 'White', '#8b7d6e': 'Brown', '#f3e2a0': 'Yellow', '#efe6d2': 'Cream', '#6a3a8c': 'Purple', '#1f3b2d': 'Forest', '#1b2340': 'Navy' };
+  for (const [hex, name] of Object.entries(said)) expect(colorName(hex), hex).toBe(name);
+});

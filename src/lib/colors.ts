@@ -133,7 +133,7 @@ export function lab(r: number, g: number, b: number): [number, number, number] {
 }
 
 /** Real cloth is often duller or darker than the swatch that shares its name. */
-const ALSO: [string, string][] = [['Black', '#303030'], ['Brown', '#4a3830'], ['Olive', '#6e6a4e'], ['Olive', '#7d785c'], ['Forest', '#1b322d'], ['Forest', '#373b30'], ['Navy', '#1d2436'], ['Burgundy', '#46101a'], ['Pink', '#c86b7a'], ['Pink', '#f06cae'], ['Pink', '#c2307e'], ['Red', '#dc2a24'], ['Orange', '#fa8055'], ['Teal', '#46b8b8'], ['Purple', '#5b2a4a'], ['Sage', '#98d8b8'], ['Green', '#0b7a4b'], ['Green', '#a8d048']];
+const ALSO: [string, string][] = [['Black', '#303030'], ['Brown', '#4a3830'], ['Olive', '#6e6a4e'], ['Olive', '#7d785c'], ['Forest', '#1b322d'], ['Forest', '#373b30'], ['Navy', '#1d2436'], ['Burgundy', '#46101a'], ['Pink', '#c86b7a'], ['Pink', '#f06cae'], ['Pink', '#c2307e'], ['Red', '#dc2a24'], ['Orange', '#fa8055'], ['Teal', '#46b8b8'], ['Purple', '#5b2a4a'], ['Sage', '#98d8b8'], ['Green', '#0b7a4b'], ['Green', '#a8d048'], ['Cobalt', '#2743b8'], ['Cobalt', '#3f66dc'], ['Grey', '#bbbcc0'], ['Yellow', '#f3e2a0'], ['Brown', '#8b7d6e']];
 const SHADES = [...PALETTE.map((p) => [p.name, p.hex]), ...ALSO].map(([name, hex]) => ({ name, lab: lab(...hexToRgb(hex)) }));
 const GREYS = ['White', 'Grey', 'Charcoal', 'Black'];
 const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
@@ -145,7 +145,7 @@ export const colorName = remember((hex: string): string => {
   // Near-grey colors get a grey name, never a pastel one (a cool grey isn't lavender),
   // and a dark but clearly colored piece (deep burgundy, dark brown) isn't black.
   const names =
-    chroma < 5 && l < 88 ? SHADES.filter((p) => GREYS.includes(p.name)) : chroma > (l < 12 ? 9 : 12) ? SHADES.filter((p) => !GREYS.includes(p.name)) : SHADES;
+    chroma < 5 && l < 88 ? SHADES.filter((p) => GREYS.includes(p.name)) : chroma > (l < 12 ? 9 : l > 70 ? 8 : 12) ? SHADES.filter((p) => !GREYS.includes(p.name)) : SHADES;
   let best = names[0];
   let bestD = Infinity;
   for (const p of names) {
