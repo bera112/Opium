@@ -1,0 +1,123 @@
+import type { Item, Season } from '../types';
+import { colorName, isNeutral, PALETTE } from './colors';
+
+/** Reading everyday sentences about clothes: which pieces, which colors, what weather. */
+
+export interface Meant {
+  /** The word they used. */
+  word: string;
+  hit: (i: Item) => boolean;
+}
+
+/** Everyday words for clothes. The first match wins, so the specific ones come first. */
+export const WORDS: [RegExp, string, (i: Item) => boolean][] = [
+  [/\bt-?shirts?\b|\btees?\b/, 'tee', (i) => i.shape === 'tee'],
+  [/\bdress shoes?\b|\bloafers?\b|\boxford shoes?\b/, 'loafers', (i) => i.shape === 'dressShoes'],
+  [/\bsneakers?\b|\btrainers?\b/, 'sneakers', (i) => i.shape === 'sneakers'],
+  [/\bboots?\b/, 'boots', (i) => i.shape === 'boots'],
+  [/\bheels?\b/, 'heels', (i) => i.shape === 'heels'],
+  [/\bflats\b/, 'flats', (i) => i.shape === 'flats'],
+  [/\bsandals?\b/, 'sandals', (i) => i.shape === 'sandals'],
+  [/\bshoes?\b|\bfootwear\b/, 'shoes', (i) => i.category === 'shoes'],
+  [/\bjeans?\b/, 'jeans', (i) => i.shape === 'jeans'],
+  [/\bshorts\b/, 'shorts', (i) => i.shape === 'shorts'],
+  [/\bskirts?\b/, 'skirt', (i) => i.shape === 'skirt'],
+  [/\bchinos?\b/, 'chinos', (i) => /chino/i.test(i.name)],
+  [/\btrousers?\b|\bslacks\b/, 'trousers', (i) => i.shape === 'trousers'],
+  [/\bpants\b|\bbottoms?\b/, 'bottoms', (i) => i.category === 'bottom'],
+  [/\bcoats?\b/, 'coat', (i) => i.shape === 'coat'],
+  [/\bblazers?\b/, 'blazer', (i) => i.shape === 'blazer'],
+  [/\bjackets?\b/, 'jacket', (i) => i.shape === 'jacket'],
+  [/\bouterwear\b|\blayers?\b/, 'layer', (i) => i.category === 'outerwear'],
+  [/\bhoodies?\b/, 'hoodie', (i) => i.shape === 'hoodie'],
+  [/\bcardigans?\b/, 'cardigan', (i) => i.shape === 'cardigan'],
+  [/\bsweaters?\b|\bjumpers?\b|\bknits?\b/, 'sweater', (i) => i.shape === 'knit'],
+  [/\bblouses?\b/, 'blouse', (i) => i.shape === 'blouse'],
+  [/\bshirts?\b/, 'shirt', (i) => i.shape === 'shirt'],
+  [/\btops?\b/, 'top', (i) => i.category === 'top'],
+  [/\bjumpsuits?\b/, 'jumpsuit', (i) => i.shape === 'jumpsuit'],
+  [/\bdress(es)?\b/, 'dress', (i) => i.shape === 'dress'],
+  [/\bbeanies?\b/, 'beanie', (i) => i.shape === 'beanie'],
+  [/\bcaps?\b/, 'cap', (i) => i.shape === 'cap'],
+  [/\bhats?\b/, 'hat', (i) => i.shape === 'beanie' || i.shape === 'cap'],
+  [/\bscarf|\bscarves/, 'scarf', (i) => i.shape === 'scarf'],
+  [/\bbelts?\b/, 'belt', (i) => i.shape === 'belt'],
+  [/\bbags?\b|\btote\b|\bpurse\b/, 'bag', (i) => i.shape === 'bag'],
+  [/\baccessor/, 'accessory', (i) => i.category === 'accessory'],
+];
+
+/** "the black jeans" → the pieces meant. A full name wins, then color plus kind, then either alone. */
+export function meant(phrase: string, closet: Item[]): Meant | undefined {
+  const full = [...closet].sort((a, b) => b.name.length - a.name.length).find((i) => phrase.includes(i.name.toLowerCase()));
+  if (full) return { word: full.name.toLowerCase(), hit: (i) => i.id === full.id };
+  const kind = WORDS.find(([re]) => re.test(phrase));
+  const color = PALETTE.map((p) => p.name.toLowerCase()).sort((a, b) => b.length - a.length).find((c) => new RegExp(`\\b${c}\\b`).test(phrase.replace('gray', 'grey')));
+  const inColor = (i: Item) => colorName(i.color).toLowerCase() === color || (!!color && i.name.toLowerCase().includes(color));
+  if (kind && color) return { word: `${color} ${kind[1]}`, hit: (i) => kind[2](i) && inColor(i) };
+  if (kind) return { word: kind[1], hit: kind[2] };
+  if (color) return { word: color, hit: inColor };
+  return undefined;
+}
+
+
+/** The palette names behind a plain color word. */
+const FAMILY: Record<string, string[]> = {
+  black: ['Black', 'Charcoal'], white: ['White', 'Cream'], cream: ['Cream', 'White', 'Beige'], beige: ['Beige', 'Cream', 'Camel', 'Tan'], tan: ['Tan', 'Camel', 'Beige'], camel: ['Camel', 'Tan', 'Beige'],
+  brown: ['Brown', 'Tan', 'Camel', 'Rust'], grey: ['Grey', 'Charcoal'], blue: ['Sky blue', 'Light denim', 'Denim', 'Cobalt', 'Indigo', 'Navy'], navy: ['Navy', 'Indigo'], denim: ['Denim', 'Light denim', 'Indigo'],
+  green: ['Olive', 'Sage', 'Forest'], red: ['Red', 'Burgundy'], burgundy: ['Burgundy', 'Red'], pink: ['Pink'], purple: ['Lavender'], lavender: ['Lavender'], yellow: ['Mustard'], orange: ['Rust', 'Terracotta'],
+};
+const COLOR = Object.keys(FAMILY).join('|');
+
+/** Weather, time of year and colors someone mentioned. They hold for the whole conversation about an outfit. */
+export interface Scene {
+  season?: Season;
+  snow?: boolean;
+  rain?: boolean;
+  /** At home or on camera: no coat needed. */
+  indoors?: boolean;
+  /** Pieces in the asked color; `word` is how to say it, `all` when it should be head to toe. */
+  color?: { word: string; all: boolean; hit: (i: Item) => boolean };
+}
+
+const fahrenheit = () => {
+  try {
+    return /-US$/.test(navigator.language);
+  } catch {
+    return true;
+  }
+};
+
+const SEASON_WORDS: [RegExp, Season][] = [
+  [/\bheat ?wave|\bhot (?:out|outside|day|weather|today)|\b(?:so|really|very|super|its|it's|be|too) hot\b|\bboiling|\bhumid|\bscorching|\bsweltering|\bbeach|\bpool\b|\bsummer|\bjune\b|\bjuly\b|\baugust\b|\btropical/, 'summer'],
+  [/\bsnow|\bblizzard|\bfreezing|\bwinter|\bdecember\b|\bjanuary\b|\bfebruary\b|\bski(?:ing)?\b|\bicy\b|\bchristmas|\bnew year|\bcold (?:out|outside|day|weather|today)/, 'winter'],
+  [/\bautumn|\b(?:in|this|for) (?:the )?fall\b|\bfall (?:outfit|look|day|weather|wedding)|\bseptember\b|\boctober\b|\bnovember\b|\bthanksgiving|\bchilly/, 'fall'],
+  [/\b(?:in|this|for) (?:the )?spring\b|\bspring (?:outfit|look|day|weather|wedding|break)|\bin (?:march|april|may)\b|\beaster\b/, 'spring'],
+];
+
+export function sceneIn(question: string): Scene {
+  const q = question.toLowerCase().replace(/’/g, "'").replace(/gray/g, 'grey');
+  const scene: Scene = {};
+  const t = q.match(/(-?\d{1,3}) ?(?:°|degrees?\b|deg\b) ?(f|c)?/);
+  if (t) {
+    const n = Number(t[1]);
+    const f = t[2] === 'f' || (t[2] !== 'c' && (n > 45 || fahrenheit())) ? n : n * 1.8 + 32;
+    scene.season = f >= 76 ? 'summer' : f >= 60 ? 'spring' : f >= 46 ? 'fall' : 'winter';
+  } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1];
+  if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
+  if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
+  if (/\bzoom\b|\bvideo call|\bat home\b|\bfrom home\b|\bwfh\b|\bloung/.test(q)) scene.indoors = true;
+  const c =
+    q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??
+    q.match(new RegExp(`\\b(something|wear|dressed|outfit|look|dress me)(?: all)? in (?:all )?(${COLOR})\\b(?! \\w)`)) ??
+    q.match(new RegExp(`\\b(something|a|an) (${COLOR})(?: (?:outfit|look|fit)|$|[?.!,])`));
+  if (c) {
+    const names = FAMILY[c[2]];
+    scene.color = { word: c[2], all: /all|head|mono|tonal|only|dressed/.test(c[1]), hit: (i) => names.includes(colorName(i.color)) };
+  } else if (/\bcolou?rful|\bbright|\bpop of colou?r|\bmore colou?r\b/.test(q)) scene.color = { word: 'color', all: false, hit: (i) => !isNeutral(i.color) };
+  else if (/\bneutrals?\b/.test(q)) scene.color = { word: 'neutrals', all: true, hit: (i) => isNeutral(i.color) };
+  else if (/\bfuneral|\bmemorial\b|\bwake\b/.test(q)) scene.color = { word: 'dark', all: false, hit: (i) => ['Black', 'Charcoal', 'Navy', 'Indigo'].includes(colorName(i.color)) };
+  return scene;
+}
+
+export const familyOf = (word: string) => FAMILY[word];
+export const colorsIn = (q: string) => [...new Set([...q.replace(/gray/g, 'grey').matchAll(new RegExp(`\\b(${COLOR})\\b`, 'g'))].map((m) => m[1]))];
