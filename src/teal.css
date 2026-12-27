@@ -73,7 +73,7 @@ h3 { font-weight: 600; }
 .art .hook:not(.clips) { z-index: -1; }
 
 /* Rows of clothes: one rail across the screen for each row. */
-.item-grid.stage:has(.rod) { row-gap: 0; padding-top: 8px; }
+.item-grid.stage:has(.rod, .shelf) { row-gap: 0; padding-top: 8px; }
 .item-grid > .rod { grid-column: 1 / -1; margin: 0 calc(var(--pad) * -1); border-radius: 0; }
 .item-grid.stage > .item-card { margin: -6px 0 24px; }
 .item-grid.shop.stage > .item-card { margin-bottom: 34px; }
@@ -334,3 +334,7 @@ html.kb .app::after { display: none; }
 .wore .ticked .in-bag { transform: scale(1); }
 .wore-save { position: sticky; bottom: calc(var(--dock) + 14px); z-index: 3; display: flex; width: 100%; justify-content: center; margin-top: 22px; }
 .wore-save:disabled { visibility: hidden; }
+/* Shop pieces in an answer. */
+.chat-rail.item-grid { margin-top: 14px; }
+.chat-rail .adds { font-size: 0.8125rem; }
+.chat-rail.item-grid.stage > .item-card { margin-bottom: 26px; }

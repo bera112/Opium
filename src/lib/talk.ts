@@ -36,7 +36,7 @@ export function carry(question: string, before: string, had: Had): string | unde
   const prev = before.toLowerCase().replace(/[?!]+$/g, '').trim();
   const bare = prev.replace(/\b(under|below|less than|up to|max) \$?\d+( dollars| bucks)?/g, '').replace(/\s+/g, ' ').trim();
   if (had.picks) {
-    if (/^(any |show me |got )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under $${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
+    if (/^(any |show me |got |something |anything )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under $${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
     const cap = /^(?:and |ok |but |something |ones? |anything )*(under|below|less than|up to|max) \$?(\d+)( dollars| bucks)?$/.exec(q);
     if (cap) return `${bare} under $${cap[2]}`;
   }

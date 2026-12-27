@@ -8,6 +8,7 @@ import { price } from '../lib/money';
 import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
 import { FilePick } from '../components/FilePick';
+import { onRails, StoredArt } from '../components/Rails';
 import { OutfitBoard } from '../components/OutfitBoard';
 import { Icon } from '../components/Icon';
 import { FirstPieces } from '../components/FirstPieces';
@@ -369,33 +370,7 @@ export function Ask(p: Props) {
                   </div>
                 );
               })}
-              {t.picks?.map((pk) => {
-                const item = ctx.lookup(pk.itemId);
-                if (!item) return null;
-                return (
-                  <div key={pk.itemId} className="chat-pick">
-                    <button onClick={() => p.onOpen(item)}>
-                      <ItemArt item={item} className="mini" />
-                    </button>
-                    <span>
-                      <b>
-                        {item.name}
-                        {item.price != null && ` · ${item.id.startsWith('shop-') ? '~' : ''}${price(item)}`}
-                      </b>
-                      <small>{pk.reason}</small>
-                    </span>
-                    <a className="btn ghost small" href={shopLink(item).href} onClick={() => shopClicked(item)} target="_blank" rel="noreferrer noopener sponsored" aria-label={`Shop ${item.name}`}>
-                      Shop
-                    </a>
-                    <button className="btn ghost small" aria-label={`Cheaper than ${item.name}`} disabled={busy} onClick={() => send(`Find cheaper alternatives to the ${item.name.toLowerCase()}${item.price != null ? ` (about ${price(item)})` : ''}`)}>
-                      Cheaper
-                    </button>
-                    <button className="btn ghost small icon-only" onClick={() => p.onToggleWish(item)} aria-label={p.wished.has(item.id) ? 'Remove from wishlist' : 'Save to wishlist'}>
-                      <Icon name="heart" size={15} filled={p.wished.has(item.id)} />
-                    </button>
-                  </div>
-                );
-              })}
+              {!!t.picks?.length && <PickRail turn={t} lookup={ctx.lookup} wished={p.wished} onOpen={p.onOpen} onToggleWish={p.onToggleWish} />}
               {t.results && t.results.length > 0 && (
                 <div className="ask-results">
                   {t.results.slice(0, 6).map((f) => (
@@ -548,5 +523,28 @@ function RevealText({ text, animate }: { text: string; animate: boolean }) {
     <p ref={ref}>
       {words.map((w, i) => (/^\s+$/.test(w) ? w : <span key={i} className="w">{w}</span>))}
     </p>
+  );
+}
+
+/** Shop pieces in an answer, hanging the way they do in Shop. Tap one for its store, reasons and outfits. */
+function PickRail({ turn, lookup, wished, onOpen, onToggleWish }: { turn: AssistantTurn; lookup: (id: string) => Item | undefined; wished: Set<string>; onOpen: (i: Item) => void; onToggleWish: (i: Item) => void }) {
+  const picks = turn.picks!.map((pk) => ({ item: lookup(pk.itemId), reason: pk.reason })).filter((x): x is { item: Item; reason: string } => !!x.item);
+  if (!picks.length) return null;
+  const why = new Map(picks.map((x) => [x.item.id, /\d+ new outfits?/.exec(x.reason)?.[0]]));
+  return (
+    <div className="item-grid shop stage chat-rail">
+      {onRails(picks.map((x) => x.item), 2, (i) => (
+        <div key={i.id} className="item-card shop-card">
+          <button className="card-hit" onClick={() => onOpen(i)} aria-label={`Open ${i.name}`} />
+          <button className={`heart-btn ${wished.has(i.id) ? 'on' : ''}`} onClick={() => onToggleWish(i)} aria-label={wished.has(i.id) ? `Remove ${i.name} from wishlist` : `Add ${i.name} to wishlist`} aria-pressed={wished.has(i.id)}>
+            <Icon name="heart" size={17} filled={wished.has(i.id)} />
+          </button>
+          <StoredArt item={i} />
+          <span className="name">{i.name}</span>
+          <span className="sub">{i.price != null ? `${i.id.startsWith('shop-') ? '~' : ''}${price(i)}` : i.store}</span>
+          {why.get(i.id) && <span className="sub adds">{why.get(i.id)}</span>}
+        </div>
+      ))}
+    </div>
   );
 }

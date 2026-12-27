@@ -1179,7 +1179,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
         content: `${what.charAt(0).toUpperCase()}${what.slice(1)}. ${gaps.length > 1 ? 'With those' : 'With that'} you’d be ready for most things.${ctx.shopNudges !== false && found.length ? ' Shop has these.' : ''}`,
         picks: ctx.shopNudges === false ? [] : found.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
         actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: gaps[0].say.replace(/^a (few |pair of )?/, '') }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
-        followUps: ['What would it go with?', 'What should I wear today?'],
+        followUps: ['Something cheaper', 'What would it go with?'],
       };
     }
     const toasty = /\bwarm|\bcozy/.test(q);
@@ -1206,6 +1206,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       actions: ctx.canSearch
         ? [{ type: 'search', label: 'Search stores for more', query: top ? `${colorName(top.item.color)} ${SHAPES[top.item.shape].label}` : 'wardrobe basics' }]
         : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
+      ...(picks.length ? { followUps: ['Something cheaper', 'What would it go with?'] } : {}),
     };
   }
 
