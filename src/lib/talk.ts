@@ -166,6 +166,7 @@ const SLIPS: [RegExp, string][] = [
   [/\bnye\b/gi, "new year's eve"],
   [/\b(?:swimming|swim)(?: (?:lessons?|class|party))? with (?:the |my )?(?:kids?|family|friends)\b/gi, 'a day at the pool'],
   [/\b(?:running|jogging|a run|a jog) (?:outside|outdoors)\b/gi, 'a run'],
+  [/^(?:i'?ve|ive|i have|i) (?:only |just )?(?:worn|wore|been wearing|been in|lived in) (?:the same |my )?([a-z]+) (?:all week|every day(?: this week)?|the whole week|for days)[?.! ]*$/i, 'what should i wear today, no $1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

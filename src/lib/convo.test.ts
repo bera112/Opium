@@ -290,3 +290,9 @@ it('gives every day its own outfit', () => {
   expect(talk('plan the next 3 days')[0].outfits).toHaveLength(3);
   expect(talk('monday or tuesday for the date')[0].outfits?.[0].title).not.toBe('Monday');
 });
+
+it('never calls a light jacket enough for a freezing day', () => {
+  expect(talk('is my denim jacket warm enough for snow')[0].content).toMatch(/^Not by itself/);
+  expect(talk('is the wool coat warm enough for 15 degrees')[0].content).toMatch(/^Yes, with a sweater/);
+  expect(talk('my daughter needs a dress for prom')[0].outfits).toBeUndefined();
+});

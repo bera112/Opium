@@ -520,6 +520,8 @@ function setting(scene: Scene, look: ScoredOutfit | undefined, warmer = false): 
     return look.items.some(c.hit) ? `You don’t have enough ${c.word} for ${c.all ? 'head to toe' : 'a whole look'}, so this is the closest. ` : `You don’t own anything ${c.word} that works here. `;
   }
   const warm = warmth(look.items);
+  const top = look.items.find((i) => i.category === 'outerwear');
+  if ((scene.frozen || scene.snow) && top && THIN.test(top.name) && !scene.active) return `${/trench/i.test(top.name) ? 'A trench' : 'That jacket'} is thin for ${scene.snow ? 'snow' : 'a day below freezing'}: wear every layer, tights or long johns too${look.items.some((i) => i.shape === 'boots') ? '' : ', and swap in boots if you can get some'}. `;
   if (scene.snow && !look.items.some((i) => i.category === 'outerwear')) return `This won’t be enough for snow: you need a warm coat over it${look.items.some((i) => i.shape === 'boots') ? '' : ', and boots'}. Until then, wear every layer you have. `;
   if (scene.snow) return look.items.some((i) => i.shape === 'boots') ? 'Warm layers, and boots for the snow. ' : 'Warm layers for the snow. You’ll want boots if you can get some. ';
   if (scene.rain) return look.items.some((i) => i.category === 'outerwear') ? 'A layer on top for the rain. ' : 'Take an umbrella with this one. ';
@@ -1012,6 +1014,9 @@ function weekendDays(n: number): string[] {
     .map((x) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + x)));
 }
 
+/** Coats and jackets that stop wind but not a freezing day. */
+const THIN = /\b(?:trench|denim|leather|blazer|bomber|windbreaker|rain|jean|anorak|overshirt|shacket)\b/i;
+
 /** "The next 3 days", "4 outfits for work": how many days to fill. Five when nobody says. */
 const howMany = (q: string): number => {
   const n = /\b(?:next|coming|following|plan|for) (?:the )?(?:next )?(\d|two|three|four|five|six|seven) days\b/.exec(q)?.[1];
@@ -1297,6 +1302,19 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/^(?:please |can you )*(?:clear|delete|remove|cancel|reset|empty|undo) (?:my |the |all my |all )?(?:week|plans?|calendar|planner|planned outfits?)[\s.!]*$/.test(q))
     return { ...base, content: Object.keys(ctx.plans).length ? 'You can do that in Week: open a day, tap the three dots, then “Remove the plan”.' : 'Your week is already empty.', actions: [{ type: 'go', label: 'Open my week', to: 'planner' }] };
   const shown = history[history.length - 1]?.outfits ?? [];
+  // "Is the trench warm enough for 20 degrees?": a light jacket on its own isn't, whatever goes under it.
+  const cold = /\b(?:is|are|will|would) (?:my |the |a |this )?([a-z ]*?)(?: be| keep me)? warm (?:enough )?(?:for|in|at) (.+)$/.exec(q);
+  if (cold) {
+    const about = sceneIn(cold[2]);
+    const piece = meant(cold[1], ctx.wardrobe);
+    const it = piece && ctx.wardrobe.find((i) => piece.hit(i));
+    const freezing = about.frozen || about.snow || /\bfreezing|\bwinter\b|\bsnow/.test(cold[2]);
+    if (it?.category === 'outerwear' && (freezing || about.season === 'winter')) {
+      const thin = THIN.test(it.name);
+      return { ...base, content: thin ? `Not by itself. The ${it.name.toLowerCase()} stops wind, not cold. A thick sweater under it and a scarf get you through a short walk. Below freezing, wear something padded or wool.` : `Yes, with a sweater under it. ${freezing ? 'Add a scarf, gloves and a hat: that’s where the cold gets in.' : 'A scarf closes the gap at the neck.'}`, followUps: ['What should I wear today?'] };
+    }
+  }
+
   // "Umbrella?", "warm enough for shorts?": the forecast answers, or the month does.
   const bring = /^(?:so |and |hey )*(?:(?:do|should|will|would) i (?:need|bring|take|wear|pack|want) |is it |bring )?(?:cold enough for |too cold for |(?:warm|hot) enough (?:for|to wear) )?(?:an? |my |some )?(umbrella|gloves|scarf|hat|beanie|shorts|sunscreen|sunglasses)(?: (?:today|tonight|tomorrow|outside|weather))*[\s?.!]*$/.exec(q)?.[1];
   if (bring && (bring === 'umbrella' || /\b(?:need|bring|take|enough|too cold|should|do i)\b/.test(q)) && !shown.length) {
@@ -1404,7 +1422,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/^(?:so |hey |hi )*(?:what'?s|what is|do you have) (?:your|a) name\b/.test(q)) return { ...base, content: 'Hanger. I look after your closet.', followUps: ['What should I wear today?'] };
   if (/^how old are you\b/.test(q)) return { ...base, content: 'Younger than your oldest sweater, probably. What are we wearing?', followUps: ['What should I wear today?'] };
   if (/^can you (?:see|hear|watch) me\b/.test(q)) return { ...base, content: 'No. I only see the photos you add or send me, nothing else.' };
-  if (/\bwhat (?:should|can|do) (?:my |the )(?:son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate|date) wear\b/.test(q))
+  if (/^(?:my|our) (?:son|daughter|kid|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate|cousin|niece|nephew) (?:needs?|wants?|is looking for|has to (?:find|buy|wear))\b(?! me\b)/.test(q) || /\bwhat (?:should|can|do) (?:my |the )(?:son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate|date) wear\b/.test(q))
     return { ...base, content: 'I only know your closet, not theirs. Tell me what you’re wearing it to and I’ll dress you to match.', followUps: ['What should I wear today?'] };
   if (/\b(outfit|clothes|something|wear|dress|style)\b.*\bfor my (son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate)\b(?! ?'?s)(?!.*\b(wedding|party|birthday|graduation|dinner)\b)/.test(q))
     return { ...base, content: 'I only know your closet, not theirs. Tell me what you’re wearing it to and I’ll dress you to match.', followUps: ['What should I wear today?'] };
