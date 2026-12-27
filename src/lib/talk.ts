@@ -88,6 +88,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:the |this |my )?weekend(?: (?:look|outfit|vibes))?[?.! ]*$/i, 'casual outfit for today'],
   [/^something (?:calm|quiet|plain|muted|subtle|understated|simple)(?:er)?[?.! ]*$/i, 'neutral outfit'],
   [/^(?:how (?:do|can|should) i (?:wear|style) (?:a|my|the) suit (?:casual(?:ly)?|every ?day)|casual suit(?: look| outfit)?)[?.! ]*$/i, 'dress down my suit'],
+  [/^(?:where(?:'?s| is| are|'?re) my|find my|show(?: me)? my|look up my) (?!saved|fav|order|package|clothes|closet|week|plan|outfit|wish|style|refund|delivery|data|backup|photos?|settings|money)([a-z][a-z -]*?)[?.! ]*$/i, 'do i own $1'],
   [/^which (?:of my )?(?:clothes|pieces|things|items)(?: (?:do i own|of mine))? (?:match|go|work|goes|matches)(?:es)?(?: together)?(?: the)? (?:best|most|with (?:the most|everything))[?.! ]*$/i, 'what is the best piece i own'],
   [/^(?:what'?s |what is |which is |which )?my most (?:versatile|useful|matchable) (?:piece|item|thing|clothes)?[?.! ]*$/i, 'what is the best piece i own'],
   [/^what do i (?:wear|use) (?:the )?least[?.! ]*$/i, 'what do i never wear'],

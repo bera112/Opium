@@ -307,9 +307,10 @@ const OCCASIONS: [RegExp, Style][] = [
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
   [/\bbachelorette\b|\bhen (?:do|party|night)\b|\bbachelor party\b|\bstag (?:do|party|night)\b|\bjury\b|\bgalentine|\brecital\b|\bschool play\b|\bmatinee\b|\b(?:look|feel) (?:more )?(?:powerful|in charge|important|like a boss)\b|\bboss (?:lady|babe|outfit|look)\b/, 'smart'],
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
-  [/\bspeed dating\b|\bhappy hour\b|\bmixer\b|\bfundraiser\b|\bauction\b|\bspeech\b|\bawards?\b/, 'smart'],
+  [/\bmasquerade\b|\bmother of the (?:bride|groom)\b|\blaw firm\b(?! party)|\bcelebration of life\b/, 'formal'],
+  [/\bbroadway\b|\bpoetry\b|\bbook (?:signing|launch)\b|\bjuneteenth\b|\bfriendsgiving\b|\bproposal\b|\bpropos(?:e|ing)\b|\bspeed dating\b|\bhappy hour\b|\bmixer\b|\bfundraiser\b|\bauction\b|\bspeech\b|\bawards?\b/, 'smart'],
   [/\bspin class\b|\bspinning class\b|\bpilates\b|\bmarathon\b|\b(?:half|5k|10k)\b(?= ?(?:marathon|run|race|$))|\brock climbing\b|\bbouldering\b|\bclimbing gym\b|\bpickleball\b|\bkayak|\bcanoe|\bpaddle ?board|\bcrossfit\b|\bzumba\b|\bdance class\b|\bboxing\b|\bkickboxing\b|\bmartial arts\b|\bkarate\b|\bjiu ?jitsu\b|\bsoccer practice\b/, 'sporty'],
-  [/\bsail(?:ing)?\b|\bhaunted house\b|\bretreat\b|\bcorn maze\b|\bcarnival\b|\bfairs?\b(?! ?(?:enough|skin|hair|isle))|\bcircus\b|\bparade\b|\bplanetarium\b|\bbotanical\b|\blaser tag\b|\bmini ?golf\b|\bgo.?kart/, 'casual'],
+  [/\bluau\b|\bbon ?fire\b|\bcampfire\b|\blake (?:day|house)\b|\bbible study\b|\bmlk day\b|\bblack history month\b|\b(?:car|bus) (?:ride|tour|trip)\b|\bwalking tour\b|\bco-?working\b|\b(?:cafe|café) work|\bwork(?:ing)? (?:in|at|from) (?:a |the )?(?:cafe|café)\b|\bteaching (?:kinder|pre|school|kids)|\bsubstitute teach|\bwaitress|\bbartend|\bhouse cleaning\b|\b(?:yard|garage|rummage) sale\b|\blaundry day\b|\bsick day\b|\blazy (?:day|sunday|saturday|morning)\b|\bsail(?:ing)?\b|\bhaunted house\b|\bretreat\b|\bcorn maze\b|\bcarnival\b|\bfairs?\b(?! ?(?:enough|skin|hair|isle))|\bcircus\b|\bparade\b|\bplanetarium\b|\bbotanical\b|\blaser tag\b|\bmini ?golf\b|\bgo.?kart/, 'casual'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\boff-?site\b|\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
@@ -1015,7 +1016,7 @@ const MOODS: [RegExp, string][] = [
   [/\bmy ex\b/, 'Wear what makes you stand up straight. '],
   [/\bhurry|\b(i'?m|running|am) late\b|\bwoke up late\b|\boverslept\b|(?<!walk (?:for |about )?)\b\d+ min(?:ute)?s\b(?! (?:walk|drive|bike|run|in the|outside|to walk|away))|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
   [/\blook (so |really |too )?(fat|ugly|bad|awful|terrible)\b/, 'That’s the clothes, not you. This one is easy to feel good in. '],
-  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired(?! of)|insecure|awful|sick|meh)\b|\bchill(?:ing|in)?\b|\bat home\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick(?! of)|hungover)\b|\blazy day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
+  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired(?! of)|insecure|awful|sick|meh)\b|\bchill(?:ing|in)?\b|\bat home\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick(?! of)|hungover)\b|\blazy (?:day|sunday|saturday|morning)\b|\bsick day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
   [/\blike (?:an? )?(?!that|this|these|those|it\b|wearing\b|to\b)[a-z]+ [a-z]+$|\b(?:like|dress like) an? (?!that|this)[a-z]+$|\binspired by|\baesthetic\b|\b[a-z]+core\b/, 'I can’t copy a style without the AI connection, so this is the best of your own. '],
   [/\b(?:too|so|feel(?:ing)?|kinda|a bit) (?:boring|plain|basic)\b/, 'Let’s try something else. '],
   [/\bphoto ?shoot|\b(?:family|graduation) (?:pictures|photos)\b|\bpicture day\b|\bheadshot/, 'Plain colors photograph best, so nothing busy. '],
@@ -1263,7 +1264,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/\b(how do i look(?! (?:less|not|awake|healthy|cool|taller|slimmer|thinner|expensive|rich|classy|put|more|older|younger|better))|do i look (good|ok|okay|nice))\b/.test(q)) return { ...base, content: 'I can’t see you, but tell me what you have on, like “rate jeans and a grey sweater”, and I’ll tell you what I think.' };
   if (/^(?:so |hey )*(?:how|why) (?:do|did|does|are) (?:you|this|it|hanger|the app) (?:pick|choose|decide|picking|choosing|make|work)\b/.test(q) && !last?.length)
     return { ...base, content: 'I try every mix of what you own and score it: colors that go together, the same level of dressy, warm enough for the day. Then I leave out what you wore lately, and learn from what you save and skip.', followUps: ['What should I wear today?', 'Surprise me'] };
-  if (/\b(?:is|are) (?:this|it|the|hanger|you)(?: app)? (?:really |actually )?free\b|\bhow much (?:is|does) (?:(?:this|the) app|hanger)(?: cost)?[ ?]*$|\bdo i have to pay\b|\bsubscription\b/.test(q))
+  if (/\b(?:does|is) (?:this|the|hanger)(?: app)? (?:cost|free|paid)\b|\bhow much (?:is|does) (?:(?:this|the) app|hanger)(?: cost)?$|\b(?:is|are) (?:this|it|the|hanger|you)(?: app)? (?:really |actually )?free\b|\bhow much (?:is|does) (?:(?:this|the) app|hanger)(?: cost)?[ ?]*$|\bdo i have to pay\b|\bsubscription\b/.test(q))
     return { ...base, content: 'Free, and no account. When something in Shop catches your eye, you buy it from the store itself.', followUps: ['What should I wear today?'] };
   if (/\bdo you (?:sell|ship|deliver)\b|\bcan i buy (?:clothes |stuff |things )?(?:here|from you)\b/.test(q))
     return { ...base, content: 'I don’t sell anything myself. Shop shows pieces that would go with your closet, and each one opens in the store that sells it.', actions: [{ type: 'go', label: 'See all in Shop', to: 'shop' }] };
@@ -1380,9 +1381,17 @@ function closetAnswer(q: string, ctx: AssistantContext, base: AssistantTurn): As
     if (!/how many (clothes|pieces|items|things|clothing)/.test(q)) return undefined;
     return { ...base, content: `${ctx.wardrobe.length} pieces.`, actions: go };
   }
-  const mine = ctx.wardrobe.filter(kind.hit);
+  // "A leather jacket" isn't the denim one.
+  const cloth = /\b(leather|suede|denim|linen|wool|silk|satin|corduroy|velvet|cashmere|canvas|puffer|trench|bomber|chelsea|cargo|flannel|floral|striped|running)\b/.exec(q)?.[1];
+  const kin = ctx.wardrobe.filter(kind.hit);
+  const mine = cloth ? kin.filter((i) => i.name.toLowerCase().includes(cloth) || (cloth === 'denim' && /denim|indigo/i.test(colorName(i.color)))) : kin;
+  if (!mine.length && kin.length) return { ...base, content: `${/^(?:puffer|trench|bomber|chelsea|cargo|floral|striped|running)$/.test(cloth!) ? 'Nothing like that' : `Nothing in ${cloth}`}. The closest you own ${kin.length === 1 ? 'is' : 'are'} your ${list(kin.slice(0, 3).map((i) => i.name.toLowerCase()))}.`, picks: kin.slice(0, 3).map((i) => ({ itemId: i.id, reason: 'In your closet' })) };
   if (!mine.length) {
     const more = ctx.shopNudges !== false ? ctx.shop.filter(kind.hit).slice(0, 2) : [];
+    // No white shirt, but there is a blue one.
+    const word = kind.word.split(' ').pop()!;
+    const near = kind.word.includes(' ') ? ctx.wardrobe.filter(meant(word, [])?.hit ?? (() => false)).slice(0, 3) : [];
+    if (near.length) return { ...base, content: `Not in that color. The closest you own ${near.length === 1 ? 'is' : 'are'} your ${list(near.map((i) => i.name.toLowerCase()))}.`, picks: near.map((i) => ({ itemId: i.id, reason: 'In your closet' })) };
     return { ...base, content: `Nothing like that in your closet.${more.length ? ' Shop has these.' : ''}`, picks: more.map((i) => ({ itemId: i.id, reason: 'From Shop' })), ...(more.length ? {} : { actions: go }) };
   }
   const n = NUMBER[mine.length] ?? String(mine.length);
@@ -2192,8 +2201,13 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     };
   // Hours on your feet: no heels, no stiff soles.
   if (/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/.test(q) && !keep.length && pool.some((i) => i.shape === 'sneakers' || i.shape === 'flats')) pool = pool.filter((i) => i.category !== 'shoes' || i.shape === 'sneakers' || i.shape === 'flats');
+  // Heels sink in sand and grass, and nobody skates in a skirt.
+  if (!keep.length && /\bbeach\b|\b(?:garden|backyard|vineyard|barn|farm|outdoor|ranch) (?:wedding|party|ceremony)\b|\bpicnic\b|\bice skat/.test(q)) {
+    const flat = pool.filter((i) => i.shape !== 'heels' && !(/\bice skat/.test(q) && ['skirt', 'dress', 'shorts', 'jumpsuit'].includes(i.shape)));
+    if (flat.some((i) => i.category === 'shoes') && flat.some((i) => i.category === 'bottom' || i.shape === 'dress' || i.shape === 'jumpsuit')) pool = flat;
+  }
   // The two days to leave the jeans at home.
-  if (/new year|\bgala\b|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|first day (?:at|of) (?:a |my |the )?(?:new )?(?:work|job)/.test(q) && !first.dress) first.dress = 1;
+  if (/new year|\bgala\b|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|first day (?:at|of) (?:a |my |the )?(?:new )?(?:work|job)|\bi'?m an? (?:\w+ )?(?:lawyer|attorney|banker|judge|paralegal)\b/.test(q) && !first.dress) first.dress = 1;
   // Clothes that may get dirty.
   if (/\bmoving\b|\bpaint(ing)?\b|\bgarden|\bcamping\b|\bchores?\b|\bwarehouse|\bconstruction\b|\bfactory\b|\bcleaning (the )?(house|garage)/.test(q) && !first.dress) first.dress = -1;
   // Tired of the usual? Then leave out the usual: what Hanger would say first, and what they wore lately.
@@ -2203,7 +2217,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   if (/hurry|\blate\b|minutes/.test(q) && !/minutes (?:in|outside|to|walk)|rain|snow/.test(q)) looks.sort((a, b) => a.items.length - b.items.length);
   const day = weekdayIn(q);
   const pick = looks[0]?.items.map((i) => i.id) ?? [];
-  const note = /\bblack tie\b/.test(q) ? '' : shortOf(occasion, relaxed);
+  const note = /\bblack tie\b|\b(?:beach|garden|backyard|vineyard|barn|farm|outdoor|ranch) (?:wedding|party|ceremony)\b/.test(q) ? '' : shortOf(occasion, relaxed);
   // "Wear my hoodie to dinner" when there is no hoodie: say so before suggesting something else.
   const my = /\bmy ([a-z' -]+?)(?= (?:to|with|for|at|on|in|and|today|tonight|tomorrow)\b|[?.!]|$)/.exec(first.rest)?.[1];
   const gone = my && !first.keep.length ? meant(my, ctx.wardrobe) : undefined;

@@ -178,7 +178,7 @@ export function sceneIn(question: string): Scene {
   if (/\bwindy?\b|\bbreezy\b|\bgusty\b/.test(q)) scene.wind = true;
   if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|\bphilharmonic\b|\bbroadway\b/.test(q)) scene.festive = true;
   if (/\bgym\b|\bworkout|\byoga|\bpilates|\bspin class|\bbasketball|\bdance/.test(q)) scene.gym = true;
-  if (/\bzoom\b|\bvideo call|\bat home\b|\b(?:at|to|in) (?:my|our) (?:own )?(?:house|home|place|apartment|flat)\b|\bhosting\b|\bcoming over\b|\bfrom home\b|\bwfh\b|\bloung|\b(?:staying|stay|day|night) in\b(?! (?:the|a|my))/.test(q)) scene.indoors = true;
+  if (/\bzoom\b|\bvideo call|\bat home\b|\b(?:at|to|in) (?:my|our) (?:own )?(?:house|home|place|apartment|flat)\b|\bhosting\b|\bcoming over\b|\bfrom home\b|\bsick day\b|\blazy (?:day|sunday|saturday|morning)\b|\blaundry day\b|\bwfh\b|\bloung|\b(?:staying|stay|day|night) in\b(?! (?:the|a|my))/.test(q)) scene.indoors = true;
   const c =
     q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??
     q.match(new RegExp(`\\b(something|wear|dressed|outfit|look|dress me)(?: all)? in (?:all )?(${COLOR})\\b(?! \\w)`)) ??

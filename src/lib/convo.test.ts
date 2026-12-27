@@ -142,3 +142,12 @@ it('knows the calendar, and says when a piece isn’t owned', () => {
   for (const q of ['how to wear a trench coat', 'how to wear a turtleneck', 'how to wear leather pants', 'how to wear a beret']) expect(talk(q)[0].content, q).toMatch(/^You don’t own/);
   expect(talk('how to style white sneakers')[0].content).toMatch(/your white sneakers/);
 });
+
+it('answers what you own to the letter', () => {
+  expect(talk('do i have a leather jacket')[0].content).toMatch(/^Nothing in leather.*denim jacket/);
+  expect(talk('where is my denim jacket')[0].content).toMatch(/denim jacket/);
+  expect(talk('do i own a red shirt')[0].content).toMatch(/^Not in that color.*blue shirt/);
+  for (const q of ['are jeans ok for a funeral', 'are sneakers ok for church', 'too many clothes', 'i have wide feet']) expect(talk(q)[0].outfits ?? [], q).toHaveLength(0);
+  const beach = talk('beach wedding')[0].outfits!.flatMap((o) => o.itemIds.map((id) => by.get(id)!.shape));
+  expect(beach).not.toContain('heels');
+});
