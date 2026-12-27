@@ -1383,7 +1383,7 @@ function closetAnswer(q: string, ctx: AssistantContext, base: AssistantTurn): As
   }
   // "A leather jacket" isn't the denim one.
   const cloth = /\b(leather|suede|denim|linen|wool|silk|satin|corduroy|velvet|cashmere|canvas|puffer|trench|bomber|chelsea|cargo|flannel|floral|striped|running)\b/.exec(q)?.[1];
-  const kin = ctx.wardrobe.filter(kind.hit);
+  const kin = /\bdenim(?! [a-z])/.test(q) ? ctx.wardrobe.filter((i) => i.shape === 'jeans' || /denim/i.test(i.name)) : ctx.wardrobe.filter(kind.hit);
   const mine = cloth ? kin.filter((i) => i.name.toLowerCase().includes(cloth) || (cloth === 'denim' && /denim|indigo/i.test(colorName(i.color)))) : kin;
   if (!mine.length && kin.length) return { ...base, content: `${/^(?:puffer|trench|bomber|chelsea|cargo|floral|striped|running)$/.test(cloth!) ? 'Nothing like that' : `Nothing in ${cloth}`}. The closest you own ${kin.length === 1 ? 'is' : 'are'} your ${list(kin.slice(0, 3).map((i) => i.name.toLowerCase()))}.`, picks: kin.slice(0, 3).map((i) => ({ itemId: i.id, reason: 'In your closet' })) };
   if (!mine.length) {

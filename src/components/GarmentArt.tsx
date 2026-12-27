@@ -112,7 +112,7 @@ export function ItemArt({ item, className = '', stored, laid }: { item: Item; cl
       <GarmentSvg shape={item.shape} color={item.color} tight={stored ? 'hung' : laid ? 'laid' : undefined} name={item.name} />
     );
   return (
-    <div ref={box} className={`art ${stored === 'rail' ? 'hung' : stored ? 'stands' : ''} ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
+    <div ref={box} className={`art ${stored === 'rail' ? `hung ${item.shape === 'shorts' ? 'brief' : ''}` : stored ? 'stands' : ''} ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
       {stored ? (
         <span className="sway">
           {piece}
