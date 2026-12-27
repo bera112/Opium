@@ -79,7 +79,7 @@ export function meant(phrase: string, closet: Item[]): Meant | undefined {
   if (own) return own;
   const kind = WORDS.find(([re]) => re.test(phrase)) ?? nicknamed(phrase);
   const color = PALETTE.map((p) => p.name.toLowerCase()).sort((a, b) => b.length - a.length).find((c) => new RegExp(`\\b${c}\\b`).test(phrase.replace('gray', 'grey')));
-  const inColor = (i: Item) => colorName(i.color).toLowerCase() === color || (!!color && i.name.toLowerCase().includes(color));
+  const inColor = (i: Item) => colorName(i.color).toLowerCase() === color || (!!color && new RegExp(`\\b${color}\\b`).test(i.name.toLowerCase()));
   if (kind && color) return { word: `${color} ${kind[1]}`, hit: (i) => kind[2](i) && inColor(i) };
   if (kind) return { word: kind[1], hit: kind[2] };
   if (color) return { word: color, hit: inColor };

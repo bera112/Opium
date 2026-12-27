@@ -131,3 +131,13 @@ it('knows the things around the clothes', () => {
   for (const q of ['what bra do i wear with a backless dress', 'how do i wear tights', 'can i mix gold and silver', 'how do i layer', 'my new shoes hurt', 'static cling', 'how many clothes do i need', 'are skinny jeans out']) expect(knowHow(q), q).toBeTruthy();
   for (const q of ['what goes with my boots', 'how many pieces do i have', 'something comfortable for walking']) expect(knowHow(q), q).toBeFalsy();
 });
+
+it('answers with the piece that was asked about', () => {
+  const says = (q: string) => localAnswer(q, ctx);
+  expect(says('what color goes with red').content).toMatch(/^Red goes with navy/);
+  expect(says('what colors go with brown').content).toMatch(/^Brown goes with cream/);
+  const shoes = says('what shoes go with my jeans');
+  expect(shoes.content).toMatch(/^Your /);
+  expect(new Set(shoes.outfits!.map((o) => o.itemIds.map((id) => ctx.wardrobe.find((i) => i.id === id)!).find((i) => i.category === 'shoes')?.id)).size).toBe(shoes.outfits!.length);
+  for (const q of ['something with my sandals', 'whats the difference between a blazer and a suit jacket', 'im going to be on camera', 'i only have 20 dollars', 'what should i throw away', 'grey sweater with black trousers and boots', 'does my sweater match my trousers', 'how do i tie a scarf', 'how should a blazer fit', 'does this look good']) expect(says(q).content, q).not.toMatch(/beyond me/);
+});

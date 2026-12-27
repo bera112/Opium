@@ -2,7 +2,7 @@ import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { pickOf, plainly } from './say';
-import { knowHow } from './knowhow';
+import { colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
 import { displayCurrency, money, price, priceValue, total } from './money';
@@ -799,6 +799,7 @@ const MOODS: [RegExp, string][] = [
   [/\bmodest(?:ly)?\b|\bhijab|\bcover(?:s|ed|ing)? (?:up\b|my (?:arms|shoulders|legs|knees|skin))/, 'Covered and easy. '],
   [/\bpregnan|\bmaternity\b|\bpostpartum\b|\bnursing\b/, 'Soft waists and open layers are your friends right now. '],
   [/\bblack tie\b/, 'Black tie means a tuxedo or a long dress; you can rent one. From your closet, this comes closest. '],
+  [/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/, 'On your feet that long, shoes come first: something flat and cushioned. '],
   [/\bnothing to wear\b|\bhate (?:all )?(?:my|these) (?:clothes|closet|wardrobe|outfits)\b/, 'You have more than it feels like. '],
   [/\bzoom\b|\bvideo call/, 'Only the top half shows, so that’s where it counts. '],
 ];
@@ -815,6 +816,13 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const good = reasons.filter((r) => !BAD.test(r)).slice(0, 3).map((r) => plainly(r));
     const rested = last.filter((i) => !i.worn && i.category !== 'accessory').length;
     return { ...base, content: `${list(good.map((g, n) => (n ? lower(g) : g))) || 'It’s the best match for what you asked'}.${rested > 1 ? ` It also uses ${rested} pieces you haven’t worn yet.` : ''}`, followUps: ['Something else', 'Something dressier'] };
+  }
+  if (/^(?:so |ok |hey )*(?:(?:is|does|do|are|will) (?:my|this|the|these|those|it) ?(?:outfit|look|fit|pieces|clothes)? ?(?:look |looks )?(?:good|ok|okay|nice|cute|bad|weird|work|match|go together|go)(?: together| on me)?|how do i look|(?:rate|judge) (?:my|this) (?:outfit|look|fit))[\s?.!]*$/.test(q)) {
+    if (!last?.length) return { ...base, content: 'Tell me what’s in it, like “the grey sweater with black trousers and boots”, and I’ll say.', followUps: ['What should I wear today?'] };
+    const { reasons } = scoreOutfit(last, currentSeason());
+    const bad = reasons.filter((r) => BAD.test(r)).map((r) => plainly(r));
+    const good = reasons.filter((r) => !BAD.test(r)).slice(0, 2).map((r) => plainly(r));
+    return { ...base, content: bad.length ? `Almost. ${bad[0]}, so I’d change that first.` : `Yes, I’d wear it. ${list(good.map((g, n) => (n ? lower(g) : g)))}.`, followUps: ['Something dressier', 'Something else'] };
   }
   const slot = /^(and |ok |so )?(what |which )?(about )?(the |for )?([a-z]+)\s*\?*$/.exec(q)?.[5];
   const kind = slot && last?.length ? WORDS.find(([re]) => re.test(slot)) : undefined;
@@ -1062,10 +1070,17 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
     }
   }
 
+  // Only pieces, nothing else: "grey sweater with black trousers and boots", "does my sweater match my chinos".
+  const bits = q
+    .replace(/^(?:so |ok |and )*(?:(?:does|do|would|will|is|are) |i'?m wearing |wearing |i have on |today i'?m wearing )?/, '')
+    .replace(/(?: (?:match|go together|work|look good|ok(?:ay)?|good))*(?: together)?[\s?.!]*$/, '')
+    .split(/\s*(?:,|\+|\band\b|\bwith\b|\b(?:match(?:es)?|go(?:es)?|works?|pairs?)(?: with)?\b)\s*/)
+    .filter(Boolean);
+  const listed = bits.length > 1 && bits.every((b) => b.split(/\s+/).length <= 5 && WORDS.some(([re]) => re.test(b)) && !/\b(what|which|how|where|when|outfit|need|buy|no|without|not|or)\b/.test(b) && meant(b, pool));
   // "Rate my outfit: jeans and a grey sweater"
-  if (/\brate\b|\bhow (is|are|about|does)\b.*\b(outfit|look|together)\b|\bwhat do you think of\b|^(is|are|does|do) .*\b(work|look good|match) together\b|\bthoughts on\b/.test(q)) {
+  if (listed || /\brate\b|\bhow (is|are|about|does)\b.*\b(outfit|look|together)\b|\bwhat do you think of\b|^(is|are|does|do) .*\b(work|look good|match) together\b|\bthoughts on\b/.test(q)) {
     const worn: Item[] = [];
-    for (const bit of q.replace(/^.*?(rate|think of|thoughts on|how (is|are|about|does))( my)?( outfit)?:?/, '').split(/,|\band\b|\bwith\b|\+/)) {
+    for (const bit of listed ? bits : q.replace(/^.*?(rate|think of|thoughts on|how (is|are|about|does))( my)?( outfit)?:?/, '').split(/,|\band\b|\bwith\b|\+/)) {
       const m = meant(bit, pool);
       const it = m && pool.find((i) => m.hit(i) && !worn.some((w) => w.category === i.category));
       if (it) worn.push(it);
@@ -1077,7 +1092,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
       const extra = whole?.items.filter((i) => !worn.includes(i)).map(the) ?? [];
       return {
         ...base,
-        content: `${score >= 0.8 && !off ? 'Good outfit' : score >= 0.65 ? 'It works' : 'Not the strongest mix'}${off ? `${score >= 0.65 ? ', though' : ':'} ${/Little contrast/.test(off) ? 'the pieces are close in tone' : /Mixes dressy/.test(off) ? 'it mixes dressy and casual' : /compete/.test(off) ? 'the colors compete a bit' : 'the pieces belong to different seasons'}` : ''}.${extra.length ? ` I’d finish it with ${list(extra)}.` : ''}`,
+        content: `${score >= 0.8 && !off ? 'Good outfit' : score >= 0.65 ? 'It works' : 'Not the strongest mix'}${off ? `${score >= 0.65 ? ', though' : ':'} ${/Little contrast/.test(off) ? 'the pieces are close in tone' : /Mixes dressy/.test(off) ? 'it mixes dressy and casual' : /compete/.test(off) ? 'the colors compete a bit' : 'the pieces belong to different seasons'}` : ''}.${extra.length ? ` ${score >= 0.65 ? 'I’d finish it with' : 'If you love it anyway, add'} ${list(extra)}.` : ''}`,
         outfits: whole ? [{ title: 'Finished', itemIds: ids(whole) }] : [],
         actions: whole ? [{ type: 'wear', label: 'Wearing this today', itemIds: ids(whole) }] : [],
       };
@@ -1158,7 +1173,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const q = question.toLowerCase();
   const all = ctx.wardrobe.filter((i) => !i.away);
   const first = wishIn(question, ctx.wardrobe);
-  const pool = first.without.length ? all.filter((i) => !first.without.some((x) => x.hit(i))) : all;
+  let pool = first.without.length ? all.filter((i) => !first.without.some((x) => x.hit(i))) : all;
   const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
   const nudges = ctx.shopNudges !== false;
   const seed = Date.now() % 997;
@@ -1213,7 +1228,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (known) return { ...base, content: known, followUps: ['What should I wear today?'] };
 
   // Wanting to buy less, or asking what isn't getting worn: always answer from the closet.
-  const letGo = /\bget rid of|\bdonate|\bdeclutter|\bclean out|\bshould i (sell|toss|throw)/.test(q);
+  const letGo = /\bget rid of|\bdonate|\bdeclutter|\bclean out|\bshould i (sell|toss|throw)|\b(throw|toss|give) (it |them |stuff |things |clothes )?(out|away)\b|\bclear out\b/.test(q);
   if (letGo || /buy less|stop buying|shop less|spend less|not wearing|not worn|don.?t wear|haven.?t (i )?worn|never wear|forgot|neglect|least worn|unworn|declutter|sitting in my|what i (already )?(own|have)/.test(q)) {
     if (!pool.length) return { ...base, content: 'Add your clothes first, and I’ll show you what’s getting forgotten.', actions: [{ type: 'go', label: 'Add clothes', to: 'closet' }] };
     const tracked = pool.some((i) => i.worn);
@@ -1272,7 +1287,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
 
   // Shopping questions, including a budget.
-  if (/^(show|find|get) me (?!.*\bmy\b|.*\boutfit|.*\blook)|\bbest .* for me\b|\bbuy|(?<!coffee |barber )\bshop(s|ping)?\b|\bneed\b(?! (help|an outfit|something to wear|to))|recommend|missing|get next|add to my|new piece|\bgift|purchase|budget|cheap|afford|worth getting|piece would|under \$?\d|\bfind me\b|looking for|where can i (get|find)/.test(q)) {
+  if (/^(show|find|get) me (?!.*\bmy\b|.*\boutfit|.*\blook)|\bbest .* for me\b|\bbuy|(?<!coffee |barber )\bshop(s|ping)?\b|\bneed\b(?! (help|an outfit|something to wear|to))|recommend|missing|get next|add to my|new piece|\bgift|purchase|budget|cheap|afford|\bhave (?:only |like |about )?\$?\d+ ?(?:dollars|bucks|\$)|\bhave (?:only |like |about )?\$\d+|worth getting|piece would|under \$?\d|\bfind me\b|looking for|where can i (get|find)/.test(q)) {
     if (!nudges) {
       const found = rediscover(pool, 1)[0];
       return {
@@ -1421,10 +1436,21 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // "New ways to wear my white cotton tee": every outfit has to include it.
   const scene = /\bmonochrom|\btonal\b|\bone colou?r\b/.test(q) && !colorsIn(q).length ? oneColor(pool, sceneIn(question)) : sceneIn(question);
   let keep = first.keep.filter((i) => pool.includes(i));
+  // "What color goes with olive?" is about the color, whether or not anything here is olive.
+  const next = colorsWith(question);
+  if (next) {
+    const mine = pool.filter(meant(next.color, [])!.hit);
+    const { looks } = mine.length ? looksFor(pool, undefined, seed, first, [mine[0]], [], scene) : { looks: [] };
+    return { ...base, content: `${next.say}${looks.length ? ` Like this, with your ${mine[0].name.toLowerCase()}.` : ''}`, outfits: looks.slice(0, 2).map((o, n) => ({ title: n ? 'Or this' : 'My pick', itemIds: o.items.map((i) => i.id) })), followUps: ['What should I wear today?'] };
+  }
   // "What goes with a pink shirt?" when there is none: show it with one from Shop.
-  const wanted = !first.keep.length && /\b(?:go(?:es)?|wear|pair|style|what|which)\b.*\bwith (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest)?.[1];
+  const wanted = !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
   const kindOf = wanted ? meant(wanted, ctx.wardrobe) : undefined;
   if (kindOf) keep = pool.filter(kindOf.hit).slice(0, 1);
+  // "Something with jeans and boots" means both.
+  const both = /\bwith (.+)/.exec(first.rest)?.[1].split(/\s*(?:,|\band\b|\+)\s*/).filter((w) => WORDS.some(([re]) => re.test(w))).map((w) => meant(w, pool)) ?? [];
+  const named = both.flatMap((m) => pool.find((i) => !!m && m.hit(i)) ?? []).filter((i, n, l) => l.findIndex((x) => x.category === i.category) === n);
+  if (both.length > 1 && named.length === both.length) keep = named;
   if (kindOf && !keep.length) {
     const stand = ctx.shop.find(kindOf.hit);
     const { looks } = stand ? looksFor([...pool, stand], occasionIn(first.rest), seed, first, [stand], [], scene) : { looks: [] };
@@ -1445,12 +1471,17 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     }
   }
   if (keep.length) {
-    const { looks } = looksFor(pool, occasionIn(first.rest), seed, first, keep, [], scene);
+    // "What jacket goes over my dress?" needs a jacket in every answer.
+    const kind = /\b(?:what|which) (?:kind of |sort of )?([a-z]+) (?:go(?:es)?|works?|looks? good|should i|do i|can i|to wear)\b/.exec(first.rest)?.[1];
+    const near = kind && !/^(colou?r|outfit|look|thing)s?$/.test(kind) ? WORDS.find(([re]) => re.test(kind)) : undefined;
+    const partners = near ? pool.filter((i) => (near[2](i) || (/jacket|coat/.test(near[1]) && i.category === 'outerwear')) && !keep.some((k) => k.category === i.category)) : [];
+    const each = partners.flatMap((p) => looksFor(pool, occasionIn(first.rest), seed, first, [...keep, p], [], scene).looks.slice(0, 1)).sort((x, y) => y.score - x.score).slice(0, 3);
+    const looks = each.length ? each : looksFor(pool, occasionIn(first.rest), seed, first, keep, [], scene).looks;
     if (looks.length) {
       const ids = looks.map((o) => o.items.map((i) => i.id));
       return {
         ...base,
-        content: `${looks.length === 1 ? 'One way' : `${['', '', 'Two', 'Three'][looks.length]} ways`} to wear your ${list(keep.map((i) => i.name.toLowerCase()))}. ${describe(looks[0], true)}`,
+        content: `${each.length ? `Your ${each[0].items.find((i) => partners.includes(i))!.name.toLowerCase()}${each.length > 1 ? ' first' : ''}.` : `${looks.length === 1 ? 'One way' : `${['', '', 'Two', 'Three'][looks.length]} ways`} to wear your ${list(keep.map((i) => i.name.toLowerCase()))}.`} ${describe(looks[0], true)}`,
         outfits: ids.map((itemIds, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds })),
         actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids[0] }],
         followUps: tweaks(first),
@@ -1472,6 +1503,8 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       content: 'That one’s beyond me. Tell me where you’re going, name a piece you want to wear, or ask how to get a stain out.',
       followUps: ['What should I wear today?', 'Plan my week'],
     };
+  // Hours on your feet: no heels, no stiff soles.
+  if (/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/.test(q) && !keep.length && pool.some((i) => i.shape === 'sneakers' || i.shape === 'flats')) pool = pool.filter((i) => i.category !== 'shoes' || i.shape === 'sneakers' || i.shape === 'flats');
   // The two days to leave the jeans at home.
   if (/new year|\bgala\b|first day (?:at|of) (?:a |my |the )?(?:new )?(?:work|job)/.test(q) && !first.dress) first.dress = 1;
   // Clothes that may get dirty.

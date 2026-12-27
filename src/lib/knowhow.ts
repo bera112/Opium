@@ -115,6 +115,15 @@ function pairing(q: string): string | undefined {
 
 /** Asked with "wear" in it, but about something no closet here holds: underwear, jewelry, hair. */
 const BESIDE: [RegExp, string][] = [
+  [/\b(?:how|what|when)\b.*\b(?:clothes|shirts?|jeans|pants|trousers|jackets?|blazers?|coats?|dress(?:es)?|something|it|they|this|things?)\b.*\b(?:fits?|supposed to fit)\b(?! (?:in|into)\b)/, 'Shoulder seams sit at the edge of your shoulders, sleeves end at the wrist bone, and you can pinch an inch of cloth at the sides. Trousers stay up without a belt and just touch the shoe. If it pulls into an X when buttoned, go up a size.'],
+  [/\bhow long\b.*\b(?:sneakers|shoes|boots|trainers|clothes|jeans|shirts?|tees?|t-?shirts?)\b.*\blast\b/, 'Everyday sneakers last about a year, good leather shoes ten or more if you resole them, jeans three to five years and tees one or two. Resting shoes for a day between wears almost doubles their life.'],
+  [/\b(?:tie|wear|fold|wrap) (?:a |my |the )?(?:scarf|scarves)\b/, 'Fold it in half, put it behind your neck and pull both ends through the loop. That’s the warm one. For something easier, drape it and let both ends hang inside an open coat.'],
+  [/\btie (?:a |my |the )?(?:neck ?)?(?:tie|bow ?tie)\b/, 'Wide end over narrow, around the back, across the front, up through the neck loop and down through the front knot. The tip should just touch your belt.'],
+  [/\b(?:arm|wrist|hand|shoulder|elbow)\b.*\b(?:cast|sling)\b|\b(?:cast|sling)\b.*\b(?:arm|wrist|hand|shoulder|elbow)\b|\bbroke(?:n)? (?:my )?(?:arm|wrist|hand|shoulder|elbow)\b/, 'Go for things that open at the front and have wide sleeves: a loose shirt, a zip hoodie, a coat worn over the shoulder. Put the hurt arm in first and take it out last. Elastic waists and slip-on shoes save a lot of trouble.'],
+  [/\bhow many (?:pairs of )?(?:shoes|sneakers|coats|jackets|jeans|bags)\b.*\b(?:should|need|enough)\b/, 'Fewer than you’d think. Shoes: clean sneakers, one smart pair, one for bad weather. Jackets: a light one, a warm one, a smart one. Two or three pairs of trousers you love beat ten you don’t.'],
+  [/\bblazers?\b.*\b(?:suit|sport) ?(?:jackets?|coats?)\b|\b(?:suit|sport) ?(?:jackets?|coats?)\b.*\bblazers?\b/, 'A suit jacket was cut from the same cloth as its trousers, so on its own it looks like half a suit. A blazer is made to stand alone: thicker cloth, softer shoulders, often different buttons. Wear the blazer with jeans or chinos, and keep the suit together.'],
+  [/\bon (?:camera|video|tv)\b/, 'Solid colors close to your face, in blue, green, burgundy or cream. Skip thin stripes and tiny checks, which shimmer on camera, and pure white or black, which are hard to light. Only the top half matters, so put the effort there.'],
+  [/\btoo (?:short|low|tight|sheer|revealing|see.?through)\b.*\b(?:work|office|church|school|interview|mosque)\b/, 'Sit down in front of a mirror. If you’d want to tug at it, it’s too much for there. Tights, a longer layer or a plain top underneath usually save it.'],
   [/\bbras?\b/, 'For a low or open back: a stick-on bra, or cups sewn in by a tailor. For thin straps: strapless or clear straps. Under anything thin or white, pick one close to your own skin color.'],
   [/\b(?:tights|stockings|pantyhose)\b/, 'Black tights go with black shoes and make legs one long line. Sheer looks dressier, thick looks cozier with knits and boots. Skip them with sandals and open toes.'],
   [/\b(?:mix|mixing|combine)\b.*\b(?:gold|silver|metals?)\b|\bgold (?:and|with) silver\b/, 'Yes. Wear at least two pieces of each so it looks meant, or one piece that has both.'],
@@ -124,6 +133,20 @@ const BESIDE: [RegExp, string][] = [
   [/\bnails?\b/, 'Red, a soft pink or a clear coat goes with everything you own. For something quieter, match your shoes or bag.'],
   [/\b(?:flats|loafers|dress sandals)\b.*\bwedding\b/, 'Yes. Flats are fine at a wedding if they look dressy: pointed, satin, metallic or smooth leather. Keep a pair in your bag anyway if you start in heels.'],
 ];
+
+/** What to put next to one color: the easy ones first, then one that wakes it up. */
+const WITH: Record<string, [string, string]> = {
+  black: ['white, grey, camel and denim', 'red or emerald'], white: ['anything, best with navy, denim, tan and olive', 'a bright shoe'], cream: ['camel, brown, navy and olive', 'burgundy'], beige: ['white, navy, brown and black', 'sage or burgundy'],
+  tan: ['white, navy, denim and olive', 'burgundy'], camel: ['black, cream, grey and denim', 'burgundy or forest green'], brown: ['cream, navy, denim and olive', 'sky blue'], grey: ['white, navy, black and denim', 'burgundy or pink'],
+  blue: ['white, grey, tan and brown', 'rust or mustard'], navy: ['white, cream, camel and grey', 'burgundy or mustard'], denim: ['white, grey, brown and black', 'red'], green: ['cream, tan, navy and brown', 'pink'], olive: ['white, cream, navy, tan and black', 'burgundy or rust'],
+  teal: ['cream, grey, navy and tan', 'rust'], red: ['navy, white, grey, black and denim', 'camel or pink'], burgundy: ['navy, grey, camel and cream', 'pink or forest green'], pink: ['grey, white, navy and denim', 'red or olive'],
+  purple: ['grey, black, cream and navy', 'mustard'], lavender: ['white, grey, navy and light denim', 'sage'], yellow: ['navy, white, grey and denim', 'olive'], orange: ['navy, cream, brown and denim', 'teal'],
+};
+export function colorsWith(question: string): { color: string; say: string } | undefined {
+  const color = /\b(?:what|which) (?:other )?(?:colou?rs? )?(?:go(?:es)?|works?|looks? good|pairs?|match(?:es)?|should i wear|do i wear|can i wear) (?:best |well )?with (?:the colou?r )?([a-z]+)[\s?.!]*$/.exec(question.toLowerCase().replace(/\bgray\b/g, 'grey'))?.[1];
+  const pair = color && WITH[color];
+  return pair ? { color, say: `${color.charAt(0).toUpperCase()}${color.slice(1)} goes with ${pair[0]}. For more life, add ${pair[1]}.` } : undefined;
+}
 
 /** An answer that doesn't depend on what's in the closet, or nothing. */
 export function knowHow(question: string): string | undefined {
