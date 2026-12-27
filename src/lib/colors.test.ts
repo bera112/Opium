@@ -31,3 +31,8 @@ it('names the in-between colors the way people do', () => {
   const said: Record<string, string> = { '#2743b8': 'Cobalt', '#4169e1': 'Cobalt', '#c9cacc': 'Grey', '#c4c5c7': 'Grey', '#dcdad6': 'White', '#eceded': 'White', '#8b7d6e': 'Brown', '#f3e2a0': 'Yellow', '#efe6d2': 'Cream', '#6a3a8c': 'Purple', '#1f3b2d': 'Forest', '#1b2340': 'Navy' };
   for (const [hex, name] of Object.entries(said)) expect(colorName(hex), hex).toBe(name);
 });
+
+it('calls dusty greens green, and greys grey', () => {
+  const said: Record<string, string> = { '#868879': 'Olive', '#a1a59d': 'Sage', '#33342d': 'Forest', '#848484': 'Grey', '#97979b': 'Grey', '#99958f': 'Grey', '#544f4c': 'Charcoal', '#8f9396': 'Grey' };
+  for (const [hex, name] of Object.entries(said)) expect(colorName(hex), hex).toBe(name);
+});
