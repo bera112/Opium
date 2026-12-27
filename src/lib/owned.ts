@@ -71,7 +71,15 @@ export function listIn(text: string): { names: string[]; unknown: string[] } {
 /** One per line, with or without dashes and numbers, is a list too. */
 export const lines = (text: string) => text.trim().replace(/^(?:[-*•]|\d+[.)])\s*/gm, '').replace(/\s*\n+\s*/g, ', ').toLowerCase().replace(/’/g, "'");
 
-export function pieceFrom(name: string, id: string, now = Date.now()): Item | undefined {
+/** One hanger holds one: "white tees" is hung as "white tee". Jeans, shoes and glasses stay as they are. */
+const single = (name: string) =>
+  name
+    .replace(/\b(tee|t-?shirt|shirt|hoodie|sweater|sweatshirt|jumper|cardigan|jacket|coat|blazer|vest|top|polo|blouse|skirt|hat|cap|beanie|bag|tote|belt|tie|necklace|bracelet|ring)s$/i, '$1')
+    .replace(/\b(dress|watch)es$/i, '$1')
+    .replace(/\bscar(?:ve|f)s$/i, 'scarf');
+
+export function pieceFrom(said: string, id: string, now = Date.now()): Item | undefined {
+  const name = single(said);
   const shape = shapeIn(name);
   if (!shape) return undefined;
   const color = colorIn(name) ?? colorIn(USUAL[shape] ?? 'black')!;

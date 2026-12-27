@@ -25,6 +25,8 @@ interface Props<T extends string> {
   /** What the + grows into. */
   onPhotos: (files: File[]) => void;
   create: Shortcut[];
+  /** Counts up to open the + menu from outside. */
+  grow: number;
   onSearch: () => void;
   /** Scrolled down on a phone: the bar slims to icons only. */
   small: boolean;
@@ -37,6 +39,9 @@ export function NavBar<T extends string>(p: Props<T>) {
   const menu = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const bind = useLongPress();
+  useEffect(() => {
+    if (p.grow) setOpen({ kind: 'create' });
+  }, [p.grow]);
 
   // Close on outside tap or Escape; move focus into the menu so keyboard users can use it.
   useEffect(() => {

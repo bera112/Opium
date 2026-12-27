@@ -13,8 +13,10 @@ const SMALL = /^(?:[a-z]{2}[-_][a-z]{2}|us|uk|en|eu|gb|de|fr|en-us|en-gb|www|sho
 
 /** Reads a store's address: who sells it and, usually, what it is. */
 export function readLink(text: string): FromLink | undefined {
-  const found = /^\s*((?:https?:\/\/|www\.)\S+)\s*$/i.exec(text)?.[1];
+  // Apps often share a sentence around the link: "Check out this coat https://…".
+  const found = /(?:https?:\/\/|www\.)\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}\/\S+/i.exec(text)?.[0];
   if (!found) return undefined;
+  const around = text.replace(found, ' ').replace(/^\s*(?:check (?:out|this out)|look at|i found|see)\b:?\s*(?:this|these|the)?\s*|\b(?:on|at|from) \w+\s*:?\s*$|[|:!–—-]+\s*$/gi, '').trim();
   let url: URL;
   try {
     url = new URL(/^http/i.test(found) ? found : `https://${found}`);
@@ -38,6 +40,7 @@ export function readLink(text: string): FromLink | undefined {
   } catch {
     // An address that can't be decoded still gives the store.
   }
+  if (!best.length && shapeIn(around)) best = around.split(/\s+/);
   const name = best.filter((w, i) => !(i < 2 && /^(?:mens?|womens?|men's|women's)$/i.test(w))).slice(0, 7).join(' ').toLowerCase();
   return { url: url.href, store, name: name ? name.charAt(0).toUpperCase() + name.slice(1) : undefined };
 }

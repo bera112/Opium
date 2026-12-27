@@ -34,3 +34,9 @@ it('knows what people call their clothes', () => {
   expect(notClothes('black socks')).toBe('socks');
   expect(notClothes('black tee')).toBeUndefined();
 });
+
+it('finds the link inside a shared message, and without https', () => {
+  expect(readLink('Check out this wool coat https://www.zara.com/p01234.html')).toMatchObject({ store: 'Zara', name: 'Wool coat', url: 'https://www.zara.com/p01234.html' });
+  expect(readLink('uniqlo.com/us/en/products/linen-shirt')).toMatchObject({ store: 'Uniqlo', name: 'Linen shirt' });
+  expect(readLink('red wool scarf')).toBeUndefined();
+});

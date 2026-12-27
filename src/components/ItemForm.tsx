@@ -68,7 +68,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
     store: mode === 'find' ? brand.trim() || 'Online find' : initial?.store,
     price: price ? Number(price) : undefined,
     currency: price ? (initial?.currency ?? displayCurrency()) : undefined,
-    url: url.trim() || undefined,
+    url: readLink(url)?.url,
     image,
     addedAt: initial?.addedAt ?? Date.now(),
   };
@@ -112,8 +112,8 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
 
   /** A store's link often spells out the piece, and always the store. */
   function onLink(text: string) {
-    setUrl(text.trim());
     const link = readLink(text);
+    setUrl(link && /\s/.test(text.trim()) ? link.url : text);
     if (!link) return;
     if (!brand) setBrand(link.store);
     if (link.name && !nameTouched) setName(link.name);
@@ -167,7 +167,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
       onSubmit={(e) => {
         e.preventDefault();
         // Return on the link's own field: nothing says what it is yet, so ask for that first.
-        if (blank) return e.currentTarget.querySelector<HTMLInputElement>('[data-name]')?.focus();
+        if (blank) return e.currentTarget.querySelector<HTMLTextAreaElement>('[data-name]')?.focus();
         if (several?.length) return onSubmitAll!(several);
         onSubmit(draft);
       }}
@@ -223,13 +223,36 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
           {mode === 'find' && (
             <label>
               Link
-              <input type="url" inputMode="url" value={url} onChange={(e) => onLink(e.target.value)} placeholder="Paste it here" />
+              <input
+                type="text"
+                inputMode="url"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                value={url}
+                onChange={(e) => onLink(e.target.value)}
+                onBlur={() => {
+                  // Words instead of a link: that's the piece's name, so put it where it belongs.
+                  if (name.trim() || !shapeIn(url) || readLink(url)) return;
+                  onName(url.trim());
+                  setUrl('');
+                }}
+                placeholder="Paste it here"
+              />
             </label>
           )}
           <label>
             Name
-            <input
+            <textarea
               data-name
+              // A long list stays readable from its first word.
+              rows={Math.min(5, Math.max(1, Math.ceil(name.length / 35)))}
+              enterKeyHint="done"
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }}
               value={name}
               onChange={(e) => onName(e.target.value)}
               onPaste={(e) => {

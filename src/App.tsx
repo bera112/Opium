@@ -26,7 +26,6 @@ import { Planner } from './components/Planner';
 import { SavedLooks } from './components/SavedLooks';
 import { PackPlanner } from './components/PackPlanner';
 import { localCurrency, setDisplayCurrency } from './lib/money';
-import { AddSheet } from './components/AddSheet';
 import type { OutfitsView } from './views/Outfits';
 import { Stylist } from './views/Stylist';
 import { Ask } from './views/Ask';
@@ -53,7 +52,7 @@ import { hideSplash, syncStatusBar, tap } from './lib/native';
 import { IS_ARTIFACT } from './lib/platform';
 
 type Tab = 'ask' | 'wardrobe' | 'stylist' | 'shop' | 'outfits';
-type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | { kind: 'add' } | { kind: 'lens' } | null;
+type ModalState = { kind: 'detail'; id: string } | { kind: 'form'; mode: 'wardrobe' | 'find'; item?: Item } | { kind: 'tryon'; items: Item[] } | { kind: 'bulk'; files: File[] } | { kind: 'settings' } | { kind: 'lens' } | null;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'ask', label: 'Ask', icon: 'chat' },
@@ -92,6 +91,8 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [askDraft, setAskDraft] = useState<{ text: string; n: number }>({ text: '', n: 0 });
   const [drawerSignal, setDrawerSignal] = useState(0);
+  /** Opens the + menu from elsewhere, like an answer in the chat. */
+  const [grow, setGrow] = useState(0);
   const [small, setSmall] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -429,7 +430,7 @@ export default function App() {
         });
       case 'addToCloset':
         if (photos?.length) return setModal({ kind: 'bulk', files: photos.map((x, n) => new File([dataUrlToBlob(x)], `photo-${n}`, { type: x.slice(5, x.indexOf(';')) })) });
-        return setModal({ kind: 'add' });
+        return setGrow((n) => n + 1);
       case 'own': {
         const pieces = a.names.map((n) => pieceFrom(n, uid('own'))).filter((i): i is Item => !!i);
         dispatch({ type: 'addItems', items: pieces });
@@ -570,6 +571,7 @@ export default function App() {
           </span>
         </div>
         <NavBar
+          grow={grow}
           tabs={TABS}
           tab={tab}
           onTab={(t) => {
@@ -980,17 +982,6 @@ export default function App() {
           }}
         />
       )}
-      {modal?.kind === 'add' && (
-        <Modal onClose={close}>
-          <AddSheet
-            onPhotos={(files) => setModal({ kind: 'bulk', files })}
-            onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
-            onFind={() => setModal({ kind: 'form', mode: 'find' })}
-            onLens={() => setModal({ kind: 'lens' })}
-          />
-        </Modal>
-      )}
-
       {modal?.kind === 'lens' && (
         <Modal onClose={close} wide>
           <StoreSearch

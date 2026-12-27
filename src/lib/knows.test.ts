@@ -26,3 +26,7 @@ it.each([
 it('does not mistake getting dressed for laundry', () => {
   for (const q of ['what should i wear to clean the house', 'clean look for work', 'outfit for a flight with no wifi']) expect(localAnswer(q, ctx).outfits?.length, q).toBeGreaterThan(0);
 });
+
+it('hangs one of a kind', () => {
+  expect(['white tees', 'black dresses', 'blue jeans', 'wool scarves', 'white sneakers', 'black dress'].map((n) => pieceFrom(n, 'x')?.name)).toEqual(['White tee', 'Black dress', 'Blue jeans', 'Wool scarf', 'White sneakers', 'Black dress']);
+});
