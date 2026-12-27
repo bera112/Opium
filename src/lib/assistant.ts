@@ -1780,6 +1780,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   const typed = question;
   // "My suit" is two pieces on the rail.
+  question = question.replace(/^suit(?:ed)? up[?.! ]*$/i, 'wear my suit').replace(/^(?:something |an outfit |a look )?(?:for )?(?:a |the |my )?([a-z' ]+?) in my ((?:[a-z]+ )?suit)[?.! ]*$/i, 'wear my $2 to a $1');
   const jacket = ctx.wardrobe.find((i) => i.shape === 'blazer' && ctx.wardrobe.some((x) => x.shape === 'trousers' && x.color === i.color));
   const suit = suitOf(ctx.wardrobe) ?? (jacket ? ([jacket, ctx.wardrobe.find((x) => x.shape === 'trousers' && x.color === jacket.color)!] as [Item, Item]) : undefined);
   const MY_SUIT = /(?:\b(?:my|the)|\bwear a) (?:[a-z]+ )?suit\b(?! (?:jacket|trousers|pants|case))/i;
