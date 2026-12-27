@@ -1264,7 +1264,6 @@ header.top { background: var(--bg); box-shadow: none; border: 0; -webkit-backdro
 .detail-line { color: var(--ink-2); margin: 10px 0 18px; line-height: 1.5; }
 .detail-foot { color: var(--muted); font-size: 0.8rem; margin-top: 28px; line-height: 1.5; }
 .detail-foot a { color: inherit; }
-.confirm-line { margin-top: 12px; font-size: 0.9333rem; }
 .detail .meta { color: var(--muted); }
 .heart-toggle.on { color: var(--accent); }
 /* One header: the orb and the page's name, then search and settings. */

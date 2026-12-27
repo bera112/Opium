@@ -37,7 +37,6 @@ export function ItemDetail(p: Props) {
   const isOwned = owned.has(item.id);
   const isWished = wished.has(item.id);
   const [seed, setSeed] = useState(1);
-  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const find = useCallback(() => {
     const pool = wardrobe.filter((w) => w.id !== item.id);
@@ -103,7 +102,7 @@ export function ItemDetail(p: Props) {
                     { label: item.away ? 'It’s clean again' : 'In the laundry', icon: 'undo', run: () => p.onAway(item, !item.away) },
                     ...(need ? [] : [{ label: 'Outfits around it', icon: 'layers' as const, run: () => p.onBuildAround(item) }]),
                     { label: 'Edit details', icon: 'edit', run: () => p.onEdit(item) },
-                    { label: 'Remove from closet', icon: 'trash', run: () => setConfirmRemove(true) },
+                    { label: 'Remove from closet', icon: 'trash', run: () => p.onRemove(item) },
                   ]}
                 />
               </>
@@ -127,17 +126,6 @@ export function ItemDetail(p: Props) {
               </>
             )}
           </div>
-          {confirmRemove && (
-            <p className="confirm-line">
-              Remove {item.name.toLowerCase()} from your closet?{' '}
-              <button className="link danger-link" onClick={() => p.onRemove(item)}>
-                Remove
-              </button>{' '}
-              <button className="link muted-link" onClick={() => setConfirmRemove(false)}>
-                Cancel
-              </button>
-            </p>
-          )}
         </div>
       </div>
 
