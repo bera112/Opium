@@ -106,6 +106,10 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
     // Turning one thing down, without saying what to put in its place.
     const lessOf = /^(?:a (?:bit|little) )?(?:less|not so much|too much) ([a-z]+)$/.exec(q)?.[1];
     if (lessOf && !/^(?:formal|dressy|fancy|casual)$/.test(lessOf) && colorsIn(lessOf).length) return `no ${lessOf}`;
+    // Quieter for a funeral still means a funeral, and looser for yoga still means yoga.
+    const plan = [...mine].slice(-4).reverse();
+    if (/^(?:nothing|not|less|too|something) (?:too |so )?(?:bright|colou?rful|loud|flashy|dark|darker)$|^darker$/.test(q) && plan.some((t) => /\b(?:funeral|memorial|wake|burial|viewing)\b/i.test(t))) return 'what should i wear to a funeral, something darker';
+    if (/^(?:it'?s |that'?s |a (?:bit|little) |way )*(?:too tight|less tight|looser|baggier)$|^(?:something |some )?(?:loose|looser|baggy|baggier)(?: ones?)?$/.test(q) && plan.some((t) => /\b(?:yoga|gym|work ?out|pilates|run|running|leg day|training)\b/i.test(t)) && own.some((i) => !i.away && /track|sweatpant|jogger/i.test(i.name))) return 'what should i wear to the gym, no leggings, no shorts';
     if (/^(?:a (?:bit|little) )?less$|^(?:tone it down|too much|that'?s too much|not that much)$/.test(q)) return 'more casual';
     if (/^(?:i'?m |im |i am )?(?:gonna |going to )?(?:wearing|wear) (?:it|this|that)(?: (?:today|now|tonight))?$/.test(q)) return 'wear this';
     const put = /^with (?:the |my |some )?([a-z]+)(?: instead)?$/.exec(q)?.[1];
@@ -164,6 +168,9 @@ export function aboutLook(question: string, history: AssistantTurn[], lookup: (i
     if (it) return `Your ${name(it)}.`;
   }
   if (/^(?:where(?:'?s| is| are| did) (?:it|that|this|they|those|these|the [a-z]+)(?: come)? from|(?:where )?(?:do|did) i (?:own|have) (?:that|this|it|those|these))$/.test(q)) return 'Your own closet, all of it. Tap a piece to open it.';
+  if (/^(?:what if )?i (?:don'?t|dont|do not) (?:own|have) (?:that|it|this|those|these|any of (?:that|this|it|those|these))(?: (?:any ?more|though))?$/.test(q)) return 'Everything in that outfit comes from your closet. If you no longer have a piece, tap it and remove it, and I’ll stop using it.';
+  if (/^(?:so |then )*what (?:do|should|can) i do(?: then| now| about it| instead)?$/.test(q)) return 'Go with that one. Press the top, clean the shoes and tuck in what tucks: that does more than a new piece would. If you want more to work with, ask me what to buy first.';
+  if (/^(?:but )?i (?:don'?t|dont|do not) (?:own|have) (?:a |any |a real |a warm |a winter )?(?:coat|coats|jacket)$/.test(q) && !worn.some((i) => i.category === 'outerwear')) return 'Then wear your layers together: a thin top, the warmest thing you own over it, and a scarf and hat if you have them. A warm coat is the first thing I’d buy.';
   if (/^(?:is (?:it|this|that) warm enough|will (?:i|that|it|this) be (?:warm(?: enough)?|cold|too cold)|will i freeze)$/.test(q)) {
     const coat = worn.find((i) => i.category === 'outerwear');
     const knit = worn.some((i) => /sweater|knit|hoodie|cardigan|fleece|wool|puffer/i.test(i.name) && i.category === 'top');

@@ -240,3 +240,10 @@ it('keeps up when they turn one thing down or go back', () => {
   expect(talk('pack for 3 days', 'only one pair of shoes').slice(-1)[0].content).toMatch(/one pair of shoes/);
   expect(talk('dinner', 'add a jacket').slice(-1)[0].outfits?.length).toBeGreaterThan(0);
 });
+
+it('less color means less color', () => {
+  const bright = (t: ReturnType<typeof talk>[number]) => /With some color|as colorful as/.test(t.content);
+  for (const q of ['less colorful', 'nothing bright', 'not so bright', 'too loud', 'something darker']) expect(bright(talk('dinner', q)[1]), q).toBe(false);
+  expect(talk('dinner', 'something bright')[1].content).toMatch(/color|bright/);
+  expect(talk('funeral tomorrow', 'nothing bright')[1].content).toMatch(/dark and quiet|brighter than the day/i);
+});

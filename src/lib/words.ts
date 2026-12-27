@@ -200,7 +200,14 @@ export function sceneIn(question: string): Scene {
     q.match(new RegExp(`\\b(something|wearing|wear|a|an) (${COLOR})(?: (?:outfit|look|fit)|$|[?.!,])`));
   const theme = /\bst\.? patrick/.test(q) ? ['', 'all', 'green'] : c ? undefined : /\bpart(?:y|ies)\b/.test(q) ? q.match(new RegExp(`\\b(all[ -])?(${COLOR}) (?:themed? |only |out )?part(?:y|ies)\\b`)) : undefined;
   const liked = theme ? [theme[0], theme[2] === 'green' ? 'something' : 'all', theme[2]] : c ?? q.match(new RegExp(`\\b(he|she|they|i) (?:really )?(?:likes?|loves?) (${COLOR})\\b(?! \\w)`));
-  if (liked) {
+  // "Nothing bright" and "less colorful" ask for the opposite of "bright" and "colorful".
+  const quiet = /\b(?:nothing|less|not|no|without|isn'?t|minus)(?: (?:so|too|as|that|anything|very|really|any|all))* (?:bright|colou?rful|loud|flashy|bold|vivid|bright colou?rs|colou?r)\b|\b(?:too|so) (?:bright|colou?rful|loud|flashy|bold|vivid)\b|\b(?:muted|subdued|quieter|duller) ?(?:colou?rs?|tones?)?\b/.test(q);
+  const darker = /\bdarker\b(?! (?:than|jeans|wash|denim))|\b(?:something|dress|dressed|all|in|wear|wearing) dark(?: colou?rs)?$|\b(?:only )?dark colou?rs\b/.test(q);
+  if ((quiet || darker) && MOURNING.test(q)) scene.color = { word: 'dark', all: false, hit: (i) => ['Black', 'Charcoal', 'Navy', 'Indigo'].includes(colorName(i.color)) };
+  else if (quiet) scene.color = { word: 'quiet', all: true, hit: (i) => isNeutral(i.color) };
+  else if (darker) scene.color = { word: 'darker', all: true, hit: (i) => ['Black', 'Charcoal', 'Navy', 'Indigo', 'Brown', 'Dark brown', 'Burgundy', 'Forest'].includes(colorName(i.color)) };
+  else if (/\b(?:just |only )?(?:one|a single|1) (?:bright|colou?rful|bold|loud) (?:piece|thing|item|one)\b|\b(?:just|only) (?:a |one )?pop of colou?r\b/.test(q)) scene.color = { word: 'one bright', all: false, hit: (i) => !isNeutral(i.color) };
+  else if (liked) {
     const c = liked;
     const names = FAMILY[c[2]];
     scene.color = { word: c[2], all: /all|head|mono|tonal|only|dressed/.test(c[1]), hit: (i) => names.includes(colorName(i.color)) };

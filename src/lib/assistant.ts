@@ -507,6 +507,9 @@ function setting(scene: Scene, look: ScoredOutfit | undefined, warmer = false): 
   if (c) {
     const s = share(look, c);
     if (c.word === 'dark') return s > 0.5 ? 'Dark and quiet, which is right for the day. ' : 'It’s brighter than the day asks for, so borrow something black or navy if you can. ';
+    if (c.word === 'quiet') return look.items.every(c.hit) ? 'Nothing bright in it. ' : 'This is as quiet as your closet gets for this. ';
+    if (c.word === 'darker') return s >= 0.6 ? 'Darker. ' : 'As dark as your closet goes for this. ';
+    if (c.word === 'one bright') return look.items.filter(c.hit).length === 1 ? 'One bright piece, and the rest stays quiet. ' : look.items.some(c.hit) ? 'As close to one bright piece as your closet gets. ' : 'You own mostly neutrals, so nothing bright to add. ';
     if (c.word === 'color') return look.items.some(c.hit) ? 'With some color in it. ' : 'You own mostly neutrals, so this is as colorful as it gets. ';
     if (s >= (c.all ? 0.95 : 0.4)) return c.all ? (c.word === 'neutrals' ? 'All neutrals. ' : `Head to toe ${c.word}. `) : '';
     return look.items.some(c.hit) ? `You don’t have enough ${c.word} for ${c.all ? 'head to toe' : 'a whole look'}, so this is the closest. ` : `You don’t own anything ${c.word} that works here. `;
@@ -626,6 +629,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       if (scene.color) r += (scene.color.all ? 2.5 : 0.9) * share(o, scene.color);
       if (scene.color && !scene.color.all && o.items.some(scene.color.hit)) r += 0.2;
       // A camel coat isn't for a funeral, whatever is under it.
+      if (scene.color?.word === 'one bright') r -= 1.2 * Math.abs(1 - o.items.filter(scene.color.hit).length);
       if (scene.color?.word === 'dark') r -= 0.2 * o.items.filter((i) => !scene.color!.hit(i) && !['shirt', 'blouse', 'jewelry', 'watch'].includes(i.shape)).length;
       if (scene.season === 'summer' && w.warm <= 0) r -= 0.06 * warmth(o.items);
       if (scene.snow || scene.frozen) r += 0.05 * warmth(o.items);
@@ -653,7 +657,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     // One idea isn't much of a choice: add a couple of the next best kind.
     if (looks.length < 2 && occasion && !w.swap && !shown.length && step !== 'any' && season !== 'summer') {
       const have = new Set(looks.map((o) => o.key));
-      const wider = gen({ season, nearSeason: true, occasion: 'any' }).filter((o) => !have.has(o.key));
+      const wider = gen({ season, nearSeason: true, occasion: 'any' }).filter((o) => !have.has(o.key) && (occasion !== 'sporty' || !o.items.some((i) => ['jeans', 'dress', 'skirt', 'heels', 'coat', 'blazer'].includes(i.shape))));
       const near = wider.map((o) => ({ o, r: o.score - o.items.reduce((n, i) => n + (fancy || occasion === 'smart' ? tooCasual(i) : 0), 0) - 0.1 * o.items.filter((i) => looks[0]?.items.includes(i)).length }));
       looks.push(...varied(near, want - looks.length));
     }

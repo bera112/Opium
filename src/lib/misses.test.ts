@@ -144,7 +144,7 @@ it('answers with the piece that was asked about', () => {
 
 it('answers the everyday questions it used to miss', () => {
   const says = (q: string) => localAnswer(q, ctx);
-  for (const q of ['its windy', 'going fishing', 'is black and navy ok', 'im cold all the time']) expect(says(q).content, q).not.toMatch(/beyond me/);
+  for (const q of ['any boots', 'any dark jeans?', 'what can i make', 'its windy', 'going fishing', 'is black and navy ok', 'im cold all the time']) expect(says(q).content, q).not.toMatch(/beyond me/);
   expect(says('my boss said dress nicer').content).not.toMatch(/don’t own/);
   const shoe = W.find((i) => /white .*sneaker/i.test(i.name))!;
   const week = says(`i want to wear my white sneakers all week`);
