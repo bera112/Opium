@@ -809,7 +809,7 @@ function standing(question: string, history: AssistantTurn[], closet: Item[]): M
   return no.filter((x) => !now.keep.some(x.hit));
 }
 
-const LOST = /^That one’s beyond me/;
+export const LOST = /^That one’s beyond me/;
 const NOD = /^(?:Good to know|That one’s beyond me|Good\. What’s next|Nice)/;
 
 /** The question a change refers to, plus everything asked to change since. */
@@ -1085,7 +1085,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/\b(what'?s|what is|whats|describe|rate|judge|analy[sz]e|how'?s|how is) my (style|aesthetic|vibe)\b/.test(q) && ctx.wardrobe.length > 2) {
     const me = localStyleProfile(ctx.wardrobe, ctx.wishlist, ctx.saved, [], ctx.lookup);
     const top = me.palette.slice(0, 3).map((p) => p.name.toLowerCase());
-    return { ...base, content: `${me.styleName}. Your closet is mostly ${list(top)}.`, followUps: ['What should I wear today?', 'What am I not wearing?'] };
+    return { ...base, content: `${me.styleName}. Your closet is mostly ${list(top)}.`, actions: [{ type: 'go', label: 'See your style', to: 'style' }], followUps: ['What should I wear today?', 'What am I not wearing?'] };
   }
   if (/\broast\b/.test(q) && ctx.wardrobe.length > 5) {
     // Gently, and only about what's really in there.

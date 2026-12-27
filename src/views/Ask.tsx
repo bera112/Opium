@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item } from '../types';
-import { askAssistant, hanging, localAnswer, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
+import { ConsentDeclined } from '../lib/consent';
+import { askAssistant, hanging, localAnswer, LOST, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
 import { NotConfigured } from '../lib/ai';
 import { scoreOutfit, sortBySlot, stillNeeds } from '../lib/outfits';
 import { PIECE, processPhoto, processPieces, smaller } from '../lib/image';
@@ -19,6 +20,8 @@ import { gsap, useGSAP, reducedMotion } from '../lib/motion';
 import { ChatDrawer } from '../components/ChatDrawer';
 import { chatTitle, type ChatThread } from '../lib/store';
 
+/** Said when the AI fails and the on-device stylist steps in. */
+const SPARE = 'No word from the AI. This is from your device.';
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 /** The "plan this" action belonging to one outfit card, so its button can sit on the card. */
 const planFor = (t: AssistantTurn, ids: string[]) => t.actions?.find((a) => a.type === 'plan' && same(a.itemIds, ids));
@@ -203,9 +206,14 @@ export function Ask(p: Props) {
         answer = await askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);
       } else answer = await onDevice(question, shot);
     } catch (e) {
-      if (e instanceof NotConfigured) answer = await onDevice(question, shot);
-      else {
-        setError((e as Error).message);
+      const why = (e as Error).message;
+      // Busy, over the limit or no signal: this device can still answer most things, and says that it did.
+      const own = p.ai && (e instanceof NotConfigured || !stop.current?.signal.aborted) ? await onDevice(question, shot) : undefined;
+      if (own && (e instanceof NotConfigured || !LOST.test(own.content))) {
+        answer = own;
+        if (!(e instanceof NotConfigured)) setError(e instanceof ConsentDeclined ? why : SPARE);
+      } else {
+        setError(why);
         p.setTurns(turns);
         setText(question);
         setBusy(false);
@@ -477,7 +485,7 @@ export function Ask(p: Props) {
         <div ref={end} className="ask-end" />
       </div>
 
-      {error && <p className="error ask-error">{error}</p>}
+      {error && <p className={`error ask-error ${error === SPARE ? 'calm' : ''}`}>{error}</p>}
 
       <form
         className="ask-composer"

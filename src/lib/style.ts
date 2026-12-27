@@ -1,3 +1,4 @@
+import { ONE_FAMILY } from './recommend';
 import type { Item, SavedOutfit, Style, StyleProfile } from '../types';
 import { SHAPES, STYLES } from '../types';
 import { colorName, harmony, hexToHsl, isNeutral } from './colors';
@@ -75,8 +76,7 @@ export function localStyleProfile(
       const pal = palette.length ? Math.max(...palette.map((p) => harmony(p.hex, c.color).score)) : 0.8;
       const stats = matchStats(c, wardrobe);
       // Don't push skirts/dresses on someone whose wardrobe has none (and vice versa it's their call).
-      const wearsSkirts = wardrobe.some((i) => i.shape === 'skirt' || i.shape === 'dress');
-      if (!wearsSkirts && (c.shape === 'skirt' || c.shape === 'dress')) return { c, score: -1, stats: matchStats(c, []), fit: 0 };
+      if (ONE_FAMILY.has(c.shape) && !wardrobe.some((i) => ONE_FAMILY.has(i.shape))) return { c, score: -1, stats: matchStats(c, []), fit: 0 };
       const dup = ownedShapes.get(`${c.shape}:${colorName(c.color)}`) ? 0.35 : 0;
       const score = 0.45 * fit + 0.2 * pal + 0.35 * Math.min(1, stats.outfits / 30) - dup + (c.category === 'accessory' ? -0.08 : 0);
       return { c, score, stats, fit };

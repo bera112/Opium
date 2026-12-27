@@ -573,7 +573,7 @@ export default function App() {
         <NavBar
           grow={grow}
           tabs={TABS}
-          tab={tab}
+          tab={tab === 'stylist' ? 'ask' : tab}
           onTab={(t) => {
             setToast((cur) => (cur?.undo ? cur : null));
             setTab(t);
@@ -675,6 +675,8 @@ export default function App() {
             owned={owned}
             wished={wished}
             style={state.style}
+            shopping={state.shopNudges !== false}
+            onBack={() => setTab('ask')}
             aiAvailable={caps.stylist}
             lookup={find}
             onStyle={(style) => dispatch({ type: 'style', style })}

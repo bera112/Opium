@@ -233,40 +233,10 @@ textarea { height: auto; padding: 10px 12px; resize: vertical; line-height: 1.45
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 26px; }
 
 /* ============ Stylist ============ */
-.style-card { display: grid; grid-template-columns: 1.35fr 1fr; gap: 28px; background: var(--hero); color: #f3ede4; border-radius: var(--r-lg); padding: 32px; }
-.style-card h2 { font-size: 2.6667rem; line-height: 1.05; margin-bottom: 12px; color: #fff; }
-.style-main > p { line-height: 1.6; color: #d9d0c4; font-size: 1.0333rem; max-width: 560px; }
-.style-main .chips { margin-top: 18px; }
-.style-card .chip { background: transparent; color: #f3ede4; border-color: rgba(255, 255, 255, 0.22); }
-.palette { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; font-size: 0.8333rem; color: #d9d0c4; }
-.palette span { display: flex; align-items: center; gap: 7px; }
-.palette i { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
-.style-ask { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-.style-ask h3 { font-size: 1.3333rem; color: #fff; }
-.style-ask .muted { color: #b8ad9f; }
-.style-ask textarea { border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #f3ede4; }
-.style-ask textarea::placeholder { color: #b8ad9f; }
-.style-ask .btn.primary { background: #fff; color: #191714; align-self: flex-start; }
-.style-ask .error { color: #ffb4a6; }
-.style-ask .link { color: #f0c3ad; align-self: flex-start; }
 .inspo { display: flex; gap: 8px; flex-wrap: wrap; }
 .inspo-thumb { width: 64px; height: 80px; border-radius: 10px; overflow: hidden; border: 0; padding: 0; background: rgba(255, 255, 255, 0.1); }
 .inspo-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .inspo-thumb.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 0.7667rem; color: #e9e1d6; cursor: pointer; padding: 6px; width: 96px; border: 1px dashed rgba(255, 255, 255, 0.3); }
-.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-.rec { display: grid; grid-template-columns: 112px 1fr; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
-.rec-art { border: 0; padding: 0; background: none; }
-.rec b { display: block; font-size: 1rem; }
-.rec .sub { color: var(--muted); font-size: 0.8667rem; }
-.rec p { font-size: 0.9rem; line-height: 1.5; margin-top: 6px; color: var(--ink-2); }
-.rec .actions { margin-top: 10px; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 34px; }
-.two-col h3 { font-size: 1.4667rem; margin-bottom: 12px; }
-.lookfor, .tips { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.lookfor li, .tips li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; font-size: 0.9333rem; line-height: 1.5; }
-.lookfor a { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; color: var(--accent); text-decoration: none; }
-.lookfor a::first-letter { text-transform: uppercase; }
-.lookfor span { display: block; color: var(--muted); font-size: 0.8667rem; margin-top: 2px; }
 
 /* ============ Outfit board (pieces) ============ */
 .mini.add { display: grid; place-items: center; width: 52px; aspect-ratio: 1; border-radius: 10px; background: var(--tile); color: var(--muted); }
@@ -301,13 +271,9 @@ header.top { padding: 12px 0; margin-bottom: 0; backdrop-filter: none; -webkit-b
 .lock-strip .strip { flex-basis: 100%; }
 .modal { padding: 24px 18px; border-radius: 22px; }
 .backdrop { padding: 3vh 8px; }
-.detail-head, .form-grid, .style-card, .tryon, .two-col { grid-template-columns: 1fr; }
+.detail-head, .form-grid, .tryon { grid-template-columns: 1fr; }
 .detail-head .art.big, .form-preview .art.big { width: 200px; margin: 0 auto; }
 .detail-head h2 { font-size: 1.8rem; }
-.style-card { padding: 22px; gap: 20px; }
-.style-card h2 { font-size: 2.1333rem; }
-.rec-grid { grid-template-columns: 1fr; }
-.rec { grid-template-columns: 92px 1fr; }
 .toast { bottom: 100px; }
 
 /* iOS notch / home indicator */
@@ -567,7 +533,7 @@ header.top { justify-content: space-between; }
 
 /* Nothing may push the page wider than the screen (iPhone SE, Planner). */
 .app { overflow-x: clip; }
-.mix, .planner, .pack-grid, .detail-head, .form-grid, .style-card, .tryon, .two-col, .today { grid-template-columns: minmax(0, 1fr); }
+.mix, .planner, .pack-grid, .detail-head, .form-grid, .tryon, .today { grid-template-columns: minmax(0, 1fr); }
 .app { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
 .tabs { left: 10px; right: 10px; }
 .tab { min-width: 0; }
@@ -766,7 +732,7 @@ a.find-art { display: block; }
 .icon-btn.small { width: 28px; height: 28px; }
 .link { color: var(--ink); }
 /* Flatter cards and tiles everywhere */
-.item-card, .find, .style-card, .chat-outfit { box-shadow: none !important; }
+.item-card, .find, .chat-outfit { box-shadow: none !important; }
 .item-card .art, .find .art { border-radius: 12px; }
 .tabs { box-shadow: none; }
 .tabs { box-shadow: none; border-color: var(--line); }

@@ -125,7 +125,7 @@
 .grow-icon { background: none; }
 .grow-row.primary .grow-icon { background: var(--brand); color: var(--brand-ink); border-radius: 50%; }
 
-header.top.on-ask { margin-left: calc(var(--pad) * -1); margin-right: calc(var(--pad) * -1); padding-left: var(--pad); padding-right: var(--pad); }
+header.top:is(.on-ask, .on-stylist) { margin-left: calc(var(--pad) * -1); margin-right: calc(var(--pad) * -1); padding-left: var(--pad); padding-right: var(--pad); }
 
 /* The logo lives on Ask, where the app opens. Other pages start with their words. */
 header.top:not(.on-ask):not(.on-stylist) { position: relative; padding: 0; margin: 0; min-height: 0; background: none; }
