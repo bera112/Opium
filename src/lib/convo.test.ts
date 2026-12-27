@@ -313,3 +313,12 @@ it('hangs what they bought, without the story around it', () => {
   expect(name('i got a new blue scarf from zara for $40')).toEqual(['blue scarf']);
   expect(name('add a navy suit')).toEqual(['navy suit jacket', 'navy suit trousers']);
 });
+
+it('keeps a named look true to its name', () => {
+  for (const q of ['tomboy', 'mob wife', 'office siren outfit', 'balletcore']) {
+    const [a] = talk(q);
+    expect(a.outfits?.length, q).toBeTruthy();
+    expect(a.content, q).not.toMatch(/beyond me|can’t copy/);
+  }
+  expect(talk('barbie')[0].content).toMatch(/don’t have anything pink/);
+});

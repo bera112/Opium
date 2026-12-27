@@ -137,7 +137,7 @@ export function saidToOwn(question: string, wardrobe: Item[]): { add: string[]; 
   const names = namesIn(question);
   if (!names) return undefined;
   // "I just bought" is a new piece even when there's one like it.
-  const fresh = /\b(?:bought|ordered|new|just got|just received|another|thrifted|picked up)\b/i.test(question);
+  const fresh = /\b(?:bought|ordered|new|just got|just received|another|thrifted|picked up)\b|\bgot\b.*(?:[$£€]\d|\b(?:yesterday|today|last|from|at|on sale)\b)/i.test(question);
   const out = { add: [] as string[], have: [] as string[], other: [] as string[], guessed: [] as string[] };
   for (const name of names) {
     const piece = pieceFrom(name, 'said');

@@ -1741,7 +1741,7 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
   const said = saidToOwn(question, ctx.wardrobe) ?? (invited ? saidToOwn(`i own ${question}`, ctx.wardrobe) : undefined);
   if (!said) return undefined;
   if (said.have.length === 1 && !said.add.length && !said.other.length)
-    return { role: 'assistant', content: `Your ${said.have[0]} ${many(said.have[0]) ? 'are' : 'is'} already in the closet.`, source: 'device', at: Date.now(), followUps: [`What goes with my ${said.have[0]}?`] };
+    return { role: 'assistant', content: `Your ${said.have[0]} ${many(said.have[0]) ? 'are' : 'is'} already in the closet. Got another? Say “I bought ${many(said.have[0]) ? '' : 'a '}new ${said.have[0].replace(/^new /, '')}”.`, source: 'device', at: Date.now(), followUps: [`What goes with my ${said.have[0]}?`] };
   if (!(said.add.length || said.other.length)) return undefined;
   const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
   const { add, have, other, guessed } = said;
@@ -2437,7 +2437,9 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   const absent = gone && !ctx.wardrobe.some(gone.hit) ? `You don’t own ${aOr(gone.word)} yet. ` : '';
   // "Easy to wear all day" is no praise at a wedding, and nothing should do the talking at a funeral.
   const tone = MOURNING.test(q) ? /casual|statement|touch of|^Complementary|^Crisp|street/ : occasion === 'formal' || relaxed ? /casual|street/ : undefined;
-  const opening = `${absent}${note}${mood ?? ''}${setting(scene, looks[0], first.warm > 0)}`;
+  // "Barbie" without anything pink isn't Barbie, and saying nothing would sound like it is.
+  const pale = scene.taste?.word === 'Barbie' && !looks[0].items.some((i) => scene.taste!.fit(i) > 0) ? 'You don’t have anything pink for this weather, so this is the closest. ' : '';
+  const opening = `${absent}${note}${mood ?? ''}${pale}${setting(scene, looks[0], first.warm > 0)}`;
   return {
     ...base,
     content: looks[0] ? `${opening || freshOf(LEAD, pickOf(looks[0].key))}${describe(looks[0], true, tone)}`.trim() : opening,
