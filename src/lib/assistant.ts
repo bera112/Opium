@@ -1791,7 +1791,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const MY_SUIT = /(?:\b(?:my|the)|\bwear a) (?:[a-z]+ )?suit\b(?! (?:jacket|trousers|pants|case))/i;
   if (suit && /^(?:where(?:'s| is)|find|show(?: me)?|do i (?:have|own)) (?:my |a )?(?:[a-z]+ )?suit[?.! ]*$/i.test(question))
     return { role: 'assistant', at: Date.now(), source: 'device', content: `It hangs as two pieces in Closet: the ${suit[0].name.toLowerCase()} and the ${suit[1].name.toLowerCase()}.`, followUps: ['What goes with my suit?'] };
-  if (!suit && ctx.shopNudges !== false && /^(?:find|get|show|shop for|buy|i (?:want|need|am looking for)|looking for)(?: me)?(?: to buy)? (?:a|an) (?:[a-z]+ )?suit[?.! ]*$/i.test(question)) {
+  if (!suit && ctx.shopNudges !== false && /^(?:find|get|show|shop for|buy|i (?:want|need|am looking for)|looking for)(?: me)?(?: to buy)? (?:a|an) (?:[a-z]+ )?suit(?: for [a-z ]+)?[?.! ]*$/i.test(question)) {
     const legs = ctx.shop.find((i) => i.shape === 'trousers' && i.styles.includes('formal'));
     const top = ctx.shop.find((i) => i.shape === 'blazer');
     if (top && legs)
@@ -1891,7 +1891,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
   // Small casual tips don't belong at a gala or a funeral.
   if (a.outfits?.length && (/\bblack tie\b|\bgala\b|\binterview\b|\bceremony\b/i.test(lately) || MOURNING.test(lately)))
-    a = { ...a, content: a.content.replace(/Leave the top button open and it stays easy/, 'Tuck the shirt in and it looks twice as sharp').replace(/Roll the sleeves twice and leave the top button open|Push the sleeves up a little so it looks less stiff|Turn the jeans up once so the boots show|Tuck the front of the tee in and leave the coat open/, 'Every piece looks at home there') };
+    a = { ...a, content: a.content.replace(/Leave the top button open and it stays easy/, 'Tuck the shirt in and it looks twice as sharp').replace(/Roll the tee sleeves once if they feel long/, 'Make sure everything is clean and pressed: it counts more than the pieces').replace(/Roll the sleeves twice and leave the top button open|Push the sleeves up a little so it looks less stiff|Turn the jeans up once so the boots show|Tuck the front of the tee in and leave the coat open/, 'Every piece looks at home there') };
   // Nobody leaves their coat open in the snow.
   if (a.outfits?.length && (/\b(?:cold|freezing|snow\w*|rain\w*|windy|chilly|warmer|winter)\b/i.test(lately) || (skyUsed && weather && dressFor(weather).season === 'winter')))
     a = { ...a, content: a.content.replace(/Leave the coat open so the sweater shows/, 'A sweater under a coat is warm without looking bulky').replace(/Tuck the front of the tee in and leave the coat open/, 'Button the coat up and only the collar has to look good').replace(/Let a little ankle show[^,.]*/, 'Warm socks, since the sneakers are the thinnest part') };

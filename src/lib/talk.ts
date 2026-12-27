@@ -203,6 +203,9 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:i (?:want|have|got|wanna|can|need)(?: to| about)?(?: spend)?|let'?s spend|if i had|with) (?:about |around |only |up to )?\$?(\d{2,4}) ?(?:dollars|bucks|usd|\$)?(?: to spend)?(?: on clothes)?[?.! ]*$/i, 'what should i buy next under $$$1'],
   [/^(?:good|best|nice|high|better)[- ]?(?:quality )?(white tee|black tee|tee|t-?shirt|hoodie|sweater|jeans|coat|jacket|boots|sneakers|shirt)s?[?.! ]*$/i, 'find me a $1'],
   [/^(?:dupes?|alternatives?|something like|similar) (?:for|to|like)? ?(?:the )?(?:adidas |nike )?(sambas?|gazelles?|air force ones|af1s?|dunks|jordans|new balances?|converse|vans|golden goose)[?.! ]*$/i, 'find me sneakers'],
+  [/^(?:it'?s |its |it got |its getting |it'?s getting |but )?colder(?: (?:now|today|outside|than that))?[?.! ]*$/i, 'something warmer'],
+  [/^(?:so )?what (?:can|do|else can) (?:you|u|this app|hanger) (?:do|help (?:me )?with)[?.! ]*$/i, 'help'],
+  [/^plan (?:for )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)[?.! ]*$/i, 'what should i wear on $1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
