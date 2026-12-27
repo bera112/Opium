@@ -371,3 +371,5 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .modal { overflow-x: hidden; }
 .empty-state.calm .btn { margin-top: 20px; }
 .hook.clips { overflow: visible; }
+.chat-outfit-meta .planned { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 600; color: var(--accent-ink, inherit); }
+.btn.plan-all { width: 100%; margin-top: 6px; }

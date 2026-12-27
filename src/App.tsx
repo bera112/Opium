@@ -561,6 +561,14 @@ export default function App() {
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
             onToggleWish={toggleWish}
             onAction={runAction}
+            onPlanAll={(days) => {
+              const before = state.plans ?? {};
+              days.forEach((d) => dispatch({ type: 'plan', ...d }));
+              flash(`Planned ${days.length} days`, () => {
+                days.forEach((d) => dispatch({ type: 'plan', day: d.day, itemIds: before[d.day] ?? null }));
+                setToast(null);
+              });
+            }}
             onPhotos={(files) => setModal({ kind: 'bulk', files })}
             onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             today={

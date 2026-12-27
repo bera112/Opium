@@ -733,7 +733,7 @@ function weekAnswer(pool: Item[], occasion: Style | undefined, seed: number, bas
     ...base,
     content:
       week.length > 1
-        ? `${lead}A different outfit for ${on ? list(week.map((_, n) => wd(days[n], 'long'))) : `each of the next ${week.length} days`}. Tap Plan to put one in your calendar.`
+        ? `${lead}A different outfit for ${on ? list(week.map((_, n) => wd(days[n], 'long'))) : `each of the next ${week.length} days`}. Plan the ones you like, or all of them at once.`
         : 'You have enough for one outfit so far. Add a few more pieces and I can fill the week.',
     outfits: week.map((o, n) => ({ title: wd(days[n], 'long'), itemIds: o.items.map((i) => i.id) })),
     actions: week.map((o, n) => ({ type: 'plan' as const, label: `Plan ${wd(days[n], 'short')}`, day: days[n], itemIds: o.items.map((i) => i.id) })),

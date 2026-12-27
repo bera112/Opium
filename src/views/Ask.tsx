@@ -22,6 +22,9 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
 /** The "plan this" action belonging to one outfit card, so its button can sit on the card. */
 const planFor = (t: AssistantTurn, ids: string[]) => t.actions?.find((a) => a.type === 'plan' && same(a.itemIds, ids));
 /** Everything else goes under the answer. */
+/** The days of a planned week that aren't in the calendar yet. */
+const toPlan = (t: AssistantTurn, plans: AssistantContext['plans'] = {}) =>
+  (t.actions ?? []).flatMap((a) => (a.type === 'plan' && t.outfits?.some((o) => same(a.itemIds, o.itemIds)) && !same(plans[a.day] ?? [], a.itemIds) ? [{ day: a.day, itemIds: a.itemIds }] : []));
 const loose = (t: AssistantTurn) => (t.actions ?? []).filter((a) => a.type !== 'plan' || !t.outfits?.some((o) => same(a.itemIds, o.itemIds)));
 
 interface Props {
@@ -33,6 +36,7 @@ interface Props {
   wished: Set<string>;
   onOpen: (item: Item) => void;
   onTryOn: (items: Item[]) => void;
+  onPlanAll: (days: { day: string; itemIds: string[] }[]) => void;
   onSaveOutfit: (items: Item[], score: number, reasons: string[]) => void;
   onToggleWish: (item: Item) => void;
   /** Runs a button the assistant offered. Store searches resolve to results shown in the chat. */
@@ -356,8 +360,12 @@ export function Ask(p: Props) {
                         <button className="inline-link" onClick={() => p.onTryOn(items)} aria-label={`Style it: ${o.title}`}>
                           Style it
                         </button>
-                        {plan ? (
-                          <button className="btn primary small" aria-label={`Plan: ${o.title}`} onClick={() => act(plan, n)}>
+                        {plan?.type === 'plan' && same(ctx.plans?.[plan.day] ?? [], o.itemIds) ? (
+                          <span className="planned">
+                            <Icon name="check" size={16} /> Planned
+                          </span>
+                        ) : plan ? (
+                          <button className={(t.actions ?? []).filter((x) => x.type === 'plan').length > 1 ? 'inline-link strong' : 'btn primary small'} aria-label={`Plan: ${o.title}`} onClick={() => act(plan, n)}>
                             Plan
                           </button>
                         ) : (
@@ -370,6 +378,11 @@ export function Ask(p: Props) {
                   </div>
                 );
               })}
+              {toPlan(t, ctx.plans).length > 1 && (
+                <button className="btn primary plan-all" onClick={() => p.onPlanAll(toPlan(t, ctx.plans))}>
+                  Plan all {toPlan(t, ctx.plans).length}
+                </button>
+              )}
               {!!t.picks?.length && <PickRail turn={t} lookup={ctx.lookup} wished={p.wished} onOpen={p.onOpen} onToggleWish={p.onToggleWish} />}
               {t.results && t.results.length > 0 && (
                 <div className="ask-results">
