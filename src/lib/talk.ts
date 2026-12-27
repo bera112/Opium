@@ -125,6 +125,8 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:what|which) colou?r (?!should|do|can)([a-z ]+?) (?:should i|do i|to) (?:get|buy)\b/i, 'find me $1'],
   [/^(?:how (?:do|can) i |can i |i want to )?(?:make|dress) (?:the|my) ((?!outfit|look|first|second|third|last|week|whole)[a-z][a-z -]*?) (?:look |feel |be )?(?:more |less |a (?:bit|little) (?:more )?)?(?:casual|down|everyday|relaxed)[?.! ]*$/i, 'casual outfit with my $1'],
   [/^(?:how (?:do|can) i |can i |i want to )?(?:make|dress) (?:the|my) ((?!outfit|look|first|second|third|last|week|whole)[a-z][a-z -]*?) (?:look |feel |be )?(?:more |less |a (?:bit|little) (?:more )?)?(?:dressy|dressier|fancy|fancier|smart|smarter|formal|up)[?.! ]*$/i, 'smart outfit with my $1'],
+  [/^(?:how (?:do|can) i |can i |i want to )?dress down (?:the|my|a|an) ((?!suit)[a-z][a-z -]*?)[?.! ]*$/i, 'casual outfit with my $1'],
+  [/^(?:how (?:do|can) i |can i |i want to )?dress up (?:the|my|a|an) ([a-z][a-z -]*?)[?.! ]*$/i, 'smart outfit with my $1'],
   [/^what'?s the (?:thing |piece |one )?(?:i wear (?:the )?most|most i wear)\b.*/i, 'what do i wear most'],
   [/\b(?:help me |i (?:want|need) to |how do i )?(?:downsiz(?:e|ing)|purge|thin out)\b(?: my (?:closet|wardrobe|clothes))?/i, 'what should i get rid of'],
   [/^i (?:look|dress) like (?:a|an|my) (?:dad|mom|grandpa|grandma|kid|child|slob|mess|bum|teenager)\b[?.! ]*$/i, 'i want to start dressing better'],
