@@ -1778,6 +1778,9 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   const care = careFor(question) ?? (ctx.wardrobe.length ? early(question) : undefined) ?? meaningOf(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
+  // Nothing on screen yet to have an opinion about.
+  if (!photo && !history[history.length - 1]?.outfits?.length && !history[history.length - 1]?.picks?.length && /^(?:is|does) (?:this|it|that)(?: outfit| fit| look)? (?:look )?(?:fire|drip|good|ok|cute|clean|tuff|tough|hard|bussin|mid|cringe)[?.! ]*$/.test(question.toLowerCase()))
+    return { role: 'assistant', at: Date.now(), source: 'device', content: 'Show me: tap the camera and add a photo, or list it like “grey hoodie, blue jeans, white sneakers” and I’ll say what I think.' };
   const typed = question;
   // "My suit" is two pieces on the rail.
   question = question.replace(/^suit(?:ed)? up[?.! ]*$/i, 'wear my suit').replace(/^(?:something |an outfit |a look )?(?:for )?(?:a |the |my )?([a-z' ]+?) in my ((?:[a-z]+ )?suit)[?.! ]*$/i, 'wear my $2 to a $1');

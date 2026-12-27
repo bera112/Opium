@@ -189,6 +189,12 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:drip me(?: out)?|give me drip|make me drippy|i want drip)[?.! ]*$/i, 'streetwear'],
   [/^(?:clean|wash|dry ?clean|iron|steam|press) (?:my |the |a )?suit[?.! ]*$/i, 'how do i clean my suit'],
   [/^(?:so |ok |omg |hey )*(?:my [a-z]+(?: [a-z]+)?|our friends?|a friend|(?:he|she|they)) (?:is|are|'s|'re|s) (?:finally )?getting (?:re)?married[^?]*$/i, 'what should i wear to a wedding'],
+  [/^(?:i'?m|i am|we'?re|we are) getting married\b.*\b(?:today|tomorrow|this week|wear)\b.*$/i, 'what should i wear to a wedding'],
+  [/^(?:i'?m )?(?:hang(?:ing|in)?|chill(?:ing|in)?|kick(?:ing|in) it|link(?:ing|in)?)(?: out)? (?:w|with|wit) (?:the |my |some )?(?:boys|girls|guys|homies|bros|friends|crew|gang|besties?|bro)(?: (?:today|tonight|later|tn|tmr|tomorrow))?[?.! ]*$/i, 'something casual to see friends'],
+  [/^(?:what (?:do|should) i wear (?:to|for) )?(?:a |the )?house ?party(?: (?:tn|tonight|tomorrow|tmr|later))?[?.! ]*$/i, 'something casual to see friends'],
+  [/^(?:layer|style|wear|rock|use) my ([a-z ]+?)[?.! ]*$/i, 'how do i style my $1'],
+  [/^(?:i (?:only|just|mostly|always) wear|i live in|show me|give me) (hoodies|sweaters|jeans|sneakers|boots|dresses|skirts|leggings)[?.! ]*$/i, 'what goes with my $1'],
+  [/^(hoodie|sweater|jeans|chinos|boots|sneakers?|loafers?|cardigan|skirt|dress|leather jacket|denim jacket) (?:fits?|outfits?|looks?|ideas?|inspo)(?: ideas?)?[?.! ]*$/i, 'what goes with my $1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
