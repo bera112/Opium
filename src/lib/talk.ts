@@ -134,6 +134,8 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:and |but )*(?:it'?s |its |for )(?:like |about |a )?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve) hours?(?: long| flight)?[?.! ]*$/i, 'something comfortable'],
   [/^(?:what |how do i |i want to |help me )?match(?:es|ing)? (?:with )?my ([a-z][a-z ]*?)[?.! ]*$/i, 'what goes with my $1'],
   [/^any ((?:[a-z]+ )?(?:jeans|sweaters?|boots|shirts?|dress(?:es)?|skirts?|jackets?|coats?|sneakers|heels|hoodies?|blazers?|trousers|pants|chinos|shorts|bags?|hats?|belts?|scar(?:f|ves)|tees|t-?shirts|loafers|sandals))(?: in (?:my|the) closet| i (?:own|have))?[?.! ]*$/i, 'do i own $1'],
+  [/^(?:it'?s |that'?s |looks |feels |a (?:bit|little) |way )*too (?:stiff|uptight|serious|buttoned[- ]up|corporate)(?: for me)?[?.! ]*$/i, 'more relaxed'],
+  [/^(?:i'?ll be |i'?m )?standing (?:up )?(?:the whole (?:time|night|day)|all (?:day|night)|for hours)[?.! ]*$/i, 'something comfortable for walking all day'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

@@ -85,6 +85,8 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
     // Who else will be there, and how they dress.
     const crowd = /^(?:she|he|they|it|the (?:place|restaurant|crowd|office)|everyone|his (?:family|parents)|her (?:family|parents)|my boss)(?:'?s|'?re| is| are| looks?) (?:kind of |kinda |a bit |a little |pretty |really |very |quite |so |super |always |all )*(fancy|classy|posh|elegant|dressy|formal|strict|conservative|old school|traditional|picky|bougie|stylish|well dressed|chill|casual|laid ?back|relaxed|low ?key|simple)$/.exec(q)?.[1];
     if (crowd) return /chill|casual|laid|relaxed|low|simple/.test(crowd) ? 'more casual' : 'dressier';
+    const all = /^(?:everyone|everybody|they all|people|most people)(?: there)? (?:wears?|is wearing|will be in|is in|will wear) (?:a |an )?([a-z]+)$/.exec(q)?.[1] ?? /^(?:ok(?:ay)? )?(?:show me |try |use )(?:the |a |my )([a-z]+)(?: (?:instead|then|one))?$/.exec(q)?.[1];
+    if (all && shapeWord(all) && own.some((i) => !i.away && meant(all, own)!.hit(i))) return `with the ${all}`;
     if (/^(?:it'?s |its )?(?:at |for )(?:a |an )?(?:small |tech )?(?:startup|start-up|tech company|agency|creative (?:company|agency))$/.test(q)) return 'more casual';
     const swap = /^(?:what if|can|could|should) i (?:just )?(?:wear|wore|do|use|put on) (?:the |my |a |an |some )?([a-z' -]+?)(?: instead| with (?:it|that|this))?$/.exec(q)?.[1];
     if (swap && meant(swap, own) && own.some((i) => meant(swap, own)!.hit(i)) && !worn.some((i) => meant(swap, own)!.hit(i))) return `with the ${swap}`;
@@ -168,6 +170,20 @@ export function aboutLook(question: string, history: AssistantTurn[], lookup: (i
     if (it) return `Your ${name(it)}.`;
   }
   if (/^(?:where(?:'?s| is| are| did) (?:it|that|this|they|those|these|the [a-z]+)(?: come)? from|(?:where )?(?:do|did) i (?:own|have) (?:that|this|it|those|these))$/.test(q)) return 'Your own closet, all of it. Tap a piece to open it.';
+  const said = history.filter((t) => t.role === 'user').slice(-5).map((t) => t.content.toLowerCase()).join(' | ');
+  if (/^(?:is it (?:ok|okay|fine|alright|bad) (?:to wear|if i wear)|can i (?:just )?wear|are|would) (?:my |dark |blue |black )*jeans(?: (?:ok|okay|fine|alright|bad|work|too casual))?$/.test(q)) {
+    if (/\binterview\b/.test(said)) return 'For an office, no: trousers are safer, and a little too neat never hurts. For a café, a shop or a workshop, dark jeans with no holes are fine, with a proper shirt and clean shoes.';
+    if (/\b(?:funeral|wake|memorial)\b/.test(said)) return 'Only if you have nothing else. Then plain black or very dark ones, with a dark top and dark shoes.';
+    if (/\bwedding\b/.test(said)) return 'Not unless the invitation says casual. Dark trousers, a dress or a skirt are right almost anywhere.';
+  }
+  if (/^what would you (?:change|do differently|swap)(?: about (?:it|this|that))?$/.test(q)) return 'The shoes. They change an outfit more than anything else does. Say “other shoes” and I’ll show you.';
+  if (/^(?:is there )?(?:anything|what) else (?:should i |do i need to |i should |i need |to |can i )?(?:to )?(?:bring|pack|take|carry)(?: with me)?$/.test(q)) {
+    if (/\b(?:camping|hik(?:e|ing)|backpacking)\b/.test(said)) return 'Spare socks, a warm hat, something dry to sleep in, and a rain layer that packs small. Skip cotton next to your skin if it’s cold: once wet, it stays wet.';
+    if (/\b(?:beach|pool|lake|swim)/.test(said)) return 'Sunscreen, a hat, something dry to change into, and a bag for the wet things.';
+    if (/\b(?:concert|festival|game|match|stadium)\b/.test(said)) return 'Earplugs, a small bag (many places have a size limit, so check), and a layer for the way home.';
+    if (/\b(?:flight|plane|airport|flying)\b/.test(said)) return 'Warm socks, a big scarf that doubles as a blanket, and a spare top in your hand luggage.';
+    if (/\b(?:wedding|graduation|party|shower)\b/.test(said)) return 'A layer for later, flat shoes if you’re in heels, and a stain wipe. Everyone forgets the stain wipe.';
+  }
   if (/^(?:what if )?i (?:don'?t|dont|do not) (?:own|have) (?:that|it|this|those|these|any of (?:that|this|it|those|these))(?: (?:any ?more|though))?$/.test(q)) return 'Everything in that outfit comes from your closet. If you no longer have a piece, tap it and remove it, and I’ll stop using it.';
   if (/^(?:so |then )*what (?:do|should|can) i do(?: then| now| about it| instead)?$/.test(q)) return 'Go with that one. Press the top, clean the shoes and tuck in what tucks: that does more than a new piece would. If you want more to work with, ask me what to buy first.';
   if (/^(?:but )?i (?:don'?t|dont|do not) (?:own|have) (?:a |any |a real |a warm |a winter )?(?:coat|coats|jacket)$/.test(q) && !worn.some((i) => i.category === 'outerwear')) return 'Then wear your layers together: a thin top, the warmest thing you own over it, and a scarf and hat if you have them. A warm coat is the first thing I’d buy.';

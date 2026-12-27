@@ -247,3 +247,9 @@ it('less color means less color', () => {
   expect(talk('dinner', 'something bright')[1].content).toMatch(/color|bright/);
   expect(talk('funeral tomorrow', 'nothing bright')[1].content).toMatch(/dark and quiet|brighter than the day/i);
 });
+
+it('remarks in the middle of a plan get a real answer', () => {
+  expect(talk('job interview tomorrow', 'is it ok to wear jeans')[1].content).toMatch(/trousers are safer/);
+  expect(talk('going camping', 'anything else to bring')[1].content).toMatch(/Spare socks/);
+  for (const q of ['too stiff', 'what would you change', 'i dont have that', 'then what do i do', 'standing the whole time']) expect(talk('dinner tonight', q)[1].content, q).not.toMatch(/beyond me|Good to know/);
+});
