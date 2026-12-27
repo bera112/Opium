@@ -7,7 +7,8 @@ import { Icon } from './Icon';
 
 interface Props {
   items: Item[];
-  owned: Set<string>;
+  /** Pieces that aren't in here carry their price. */
+  owned?: Set<string>;
   /** Tapping the look opens it to style. */
   onLook: () => void;
   /** Its name, or what it's for. Without one the card says why it works. */
@@ -19,7 +20,7 @@ interface Props {
 
 /** One look and one line under it. Tapping the look opens it; everything else lives there. */
 export function OutfitCard({ items, owned, onLook, title, saved, onSave, children }: Props) {
-  const toBuy = items.filter((i) => !owned.has(i.id));
+  const toBuy = items.filter((i) => owned && !owned.has(i.id));
   const cost = total(toBuy);
   return (
     <article className="outfit">

@@ -43,7 +43,7 @@ export const SpotRings = () => (
 
 /** One outfit hanging on its rails as a whole look. */
 export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, active, locked, owned, wide, stage, cheer }: Props) {
-  const { places, rails, shelves } = wardrobeLayout(items);
+  const { places, rails, shelves, from } = wardrobeLayout(items);
   const main = active && items.find((i) => i.category === active);
   const mainSits = !!main && sits(main);
   const root = useRef<HTMLElement>(null);
@@ -75,7 +75,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
         <i key={r.y} className={`rod ${main && (n || mainSits) ? 'away' : ''}`} style={{ top: `${r.y}%`, left: `${r.x ?? 0}%`, width: `${r.w}%` }} aria-hidden="true" />
       ))}
       {shelves.map((y, n) => (
-        <i key={`s${n}`} className={`shelf ${main ? 'away' : ''}`} style={{ top: `${y}%`, left: '49%' }} aria-hidden="true" />
+        <i key={`s${n}`} className={`shelf half ${main ? 'away' : ''}`} style={{ top: `${y}%`, left: `${from}%` }} aria-hidden="true" />
       ))}
       {mainSits && <i className="shelf" style={{ top: `${SPOTLIGHT_SHELF.y + SPOTLIGHT_SHELF.h}%`, left: 0 }} aria-hidden="true" />}
     </>

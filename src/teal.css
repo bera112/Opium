@@ -134,7 +134,7 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .art.stands img, .art.stands svg { filter: drop-shadow(0 0 0.6px var(--edge, transparent)) drop-shadow(0 3px 4px rgba(6, 26, 24, 0.4)) !important; }
 .look .art.look-art.stands img { padding: 0; }
 .look > .shelf { position: absolute; right: 0; transition: opacity 0.3s; }
-.look > .shelf[style*='49%'] { border-radius: 4px 0 0 4px; }
+.look > .shelf.half { border-radius: 4px 0 0 4px; }
 /* In a grid the shelf comes first in the row; its board drops down by one picture's height. */
 .item-grid > .shelf { grid-column: 1 / -1; margin: 0 calc(var(--pad) * -1); height: 0; box-shadow: none; background: none; }
 .item-grid.stage > .shelf ~ .item-card:has(.stands) { margin-top: 0; }
@@ -379,3 +379,5 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 /* A list typed as a name: the pieces it makes, side by side. */
 .several { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; min-height: 190px; padding: 12px 0; }
 .several .art { width: 74px; height: 84px; background: none; }
+.outfit-grid.saved.two .look-name { display: block; }
+.look-name small { display: block; margin-top: 1px; font-size: 0.8rem; font-weight: 500; color: var(--muted); white-space: nowrap; }

@@ -1,3 +1,4 @@
+import { total } from '../lib/money';
 import { useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { shareOutfit } from '../lib/share';
@@ -36,15 +37,19 @@ export function SavedLooks({ outfits: all, owned, resolve, onTryOn, onWear, onRe
       </div>
     );
 
+  const small = outfits.length > 4;
   return (
-    <div className={`outfit-grid compact saved${outfits.length > 4 ? ' two' : ''}`}>
+    <div className={`outfit-grid compact saved${small ? ' two' : ''}`}>
       {outfits.map((o) => {
         const its = o.itemIds.map(resolve).filter((i): i is Item => !!i);
+        // Two in a row: price tags would cover the pieces, so what's left to buy is said once, underneath.
+        const missing = small ? its.filter((i) => !owned.has(i.id)) : [];
+        const buy = missing.length ? `${total(missing) || missing.length} to buy` : '';
         return (
           <div key={o.id} className={`saved-look${editing === o.id ? ' naming' : ''}`}>
             <OutfitCard
               items={its}
-              owned={owned}
+              owned={small ? undefined : owned}
               onLook={() => onTryOn(its)}
               title={
                 editing === o.id ? (
@@ -60,8 +65,9 @@ export function SavedLooks({ outfits: all, owned, resolve, onTryOn, onWear, onRe
                     <button className="btn primary small">Save</button>
                   </form>
                 ) : (
-                  <button className="look-name" onClick={() => (setEditing(o.id), setDraft(o.name ?? ''))} aria-label={o.name ? `Rename ${o.name}` : 'Name this look'}>
-                    {o.name ?? (outfits.length > 4 ? 'Name it' : 'Name this look')}
+                  <button className="look-name" onClick={() => (setEditing(o.id), setDraft(o.name ?? ''))} aria-label={`${o.name ? `Rename ${o.name}` : 'Name this look'}${buy && `, ${buy}`}`}>
+                    {o.name ?? (small ? 'Name it' : 'Name this look')}
+                    {buy && <small>{buy}</small>}
                   </button>
                 )
               }
