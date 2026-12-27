@@ -69,6 +69,9 @@ const SLIPS: [RegExp, string][] = [
   // Other ways to ask something it already answers.
   [/^(?:please )?(?:help me (?:to )?|can you )?(?:pick|choose|decide) between (?:my |the )?(.+?) (?:and|or) (?:my |the )?(.+)$/i, '$1 or $2'],
   [/^(?:just )?(?:show|give) me ([2-6]|two|three|four|five|six)(?: more)?(?: please)?[.!?]*$/i, 'show me $1 outfits'],
+  [/\blittle black dress\b|\blbd\b/gi, 'black dress'],
+  [/^(?:what|which) (bag|belt|hat|scarf|watch|necklace|tie) (?:goes|should i wear|would go|do i wear|works?|to wear) (?:with )?(?:this|it|that)(?: outfit| look)?[?.! ]*$/i, 'and a $1'],
+  [/\bis my outfit too\b/gi, 'is my look too'],
   [/^compare (?:my |the )?(.+?) (?:and|with|to|vs\.?|versus) (?:my |the )?(.+)$/i, '$1 or $2'],
   [/^how (?:many days|long)(?: has it been| is it)?(?: ago)? since i(?:'ve| have)? (?:last )?(?:wore|worn) /i, 'when did i last wear '],
   [/^(?:which|what) (?:piece|item|thing|of my (?:clothes|pieces))(?: of mine)? (?:costs?|cost) (?:me )?(?:the )?most\??$/i, 'what is my most expensive piece'],

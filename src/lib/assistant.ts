@@ -263,10 +263,10 @@ export function clean(raw: Record<string, unknown>, ctx: AssistantContext): Assi
 // ---------- On-device brain (no AI connection) ----------
 
 const OCCASIONS: [RegExp, Style][] = [
-  [/\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b|\b(?:book|chess|garden|drama|car) club\b|\brun(?:ning)? (?:some |a few |my )?errands?\b|\bspa(?: day)?\b|\btail ?gat|\b(?:poker|bingo|movie|trivia|taco|pizza) night\b|\bhospital\b(?! gala)|\btailor(?:'?s)?$|\bst\.? patrick|\bcinco de mayo\b|\bmardi gras\b|\bcute but\b|\bconfident\b/, 'casual'],
+  [/\bpick(?:ing)? (?:up )?(?:my |the |our )?(?:kids?|son|daughter|children)\b(?: up)?|\bschool pick ?up\b|\bnew year'?s day\b|\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b|\b(?:book|chess|garden|drama|car) club\b|\brun(?:ning)? (?:some |a few |my )?errands?\b|\bspa(?: day)?\b|\btail ?gat|\b(?:poker|bingo|movie|trivia|taco|pizza) night\b|\bhospital\b(?! gala)|\btailor(?:'?s)?$|\bst\.? patrick|\bcinco de mayo\b|\bmardi gras\b|\bcute but\b|\bconfident\b/, 'casual'],
   [/\bnikk?ah\b|\bwalima\b|\bquincea|\b(?:bar|bat) mitzvah\b/, 'formal'],
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
-  [/\bjury\b|\bgalentine|\brecital\b|\bschool play\b|\bmatinee\b|\b(?:look|feel) (?:more )?(?:powerful|in charge|important|like a boss)\b|\bboss (?:lady|babe|outfit|look)\b/, 'smart'],
+  [/\bbachelorette\b|\bhen (?:do|party|night)\b|\bbachelor party\b|\bstag (?:do|party|night)\b|\bjury\b|\bgalentine|\brecital\b|\bschool play\b|\bmatinee\b|\b(?:look|feel) (?:more )?(?:powerful|in charge|important|like a boss)\b|\bboss (?:lady|babe|outfit|look)\b/, 'smart'],
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
@@ -948,6 +948,19 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     if (on.length) return { ...base, content: `Tap below and I’ll remember you wore your ${list(on.map((i) => i.name.toLowerCase()))} today.`, actions: [{ type: 'wear', label: 'Log it for today', itemIds: on.map((i) => i.id) }], followUps: [`What goes with my ${on[0].name.toLowerCase()}?`] };
   }
   const shown = history[history.length - 1]?.outfits ?? [];
+  // "Do I need a jacket?" is about the day, not about buying one.
+  if (/^(?:so |and |but )*(?:do i|does (?:this|it|that)|should i|will i|would i|is it) (?:even |really )?(?:need|wear|bring|take|cold enough for) (?:a |my )?(?:jacket|coat|layer)(?: (?:with (?:this|it|that)|today|tonight|tomorrow|for (?:this|it)|on top|outside|over (?:this|it)))*[\s?.!]*$/.test(q)) {
+    const now = currentSeason();
+    const on = shown[0]?.itemIds.map(ctx.lookup).filter((i): i is Item => !!i) ?? [];
+    const has = on.find((i) => i.category === 'outerwear');
+    const when = new Date().toLocaleDateString('en-US', { month: 'long' });
+    if (has && now !== 'summer') return { ...base, content: `It has one: the ${has.name.toLowerCase()}. In ${when} I’d keep it on.`, followUps: ['Without the coat', 'Something warmer'] };
+    if (now === 'summer') return { ...base, content: 'Probably not. Bring a light layer if you’ll be out late or somewhere with strong air conditioning.', followUps: ['What should I wear today?'] };
+    const mine = ctx.wardrobe.filter((i) => !i.away && i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes(now)));
+    const layer = mine.sort((a, b) => warmth([b]) - warmth([a]))[now === 'winter' ? 0 : mine.length - 1];
+    const set = layer && on.length ? [layer, ...on] : undefined;
+    return { ...base, content: `In ${when}, yes${layer ? `. The ${layer.name.toLowerCase()}${on.length ? ', like this' : ' would do it'}` : ', and you don’t have a warm one hanging here yet'}. If it’s mild where you are, carry it.`, outfits: set ? [{ title: 'With a layer', itemIds: set.map((i) => i.id) }] : [], followUps: ['What should I wear today?'] };
+  }
   if (shown.length && /^(?:so |ok |yes |yeah )*i(?:'m| am| did| just|'ve| have)? ?(?:wore|wear|wearing|worn) (?:it|this|that|this one|that one|the first(?: one)?)(?: today| already| now)?[\s.!]*$/.test(q))
     return { ...base, content: 'Nice. Tap below and I’ll remember it for today.', actions: [{ type: 'wear', label: 'Log it for today', itemIds: shown[0].itemIds }], followUps: ['What should I wear tomorrow?'] };
   if (shown.length > 1 && /^(?:and |so |ok )*(?:which (?:one |of (?:these|those|them) )?(?:is|would be|looks?|do you (?:like|prefer))(?: the)? ?(?:better|best|more|nicer|nicest|your favou?rite)?|what'?s your favou?rite|pick (?:one|for me)|you (?:pick|choose|decide))[\s?.!]*$/.test(q)) {
@@ -1299,6 +1312,16 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // "And a hat?" about the outfit just shown: put one in.
   const extra = history[history.length - 1]?.outfits?.length ? /^(?:and |maybe |plus |add |with )+(?:a |an |some )([a-z' -]+?)[\s?.!]*$/.exec(question.toLowerCase())?.[1] : undefined;
   const mine = extra ? meant(extra, ctx.wardrobe) : undefined;
+  const seen = history[history.length - 1]?.outfits?.[0]?.itemIds.map(ctx.lookup).filter((i): i is Item => !!i) ?? [];
+  const adds = mine ? ctx.wardrobe.filter((i) => !i.away && i.category === 'accessory' && mine.hit(i)) : [];
+  if (adds.length && seen.length) {
+    // Keep the outfit they're looking at, and put the one that suits it best on top.
+    const on = seen.find((i) => adds.some((x) => x.id === i.id));
+    const sets = adds.filter((i) => i !== on).map((i) => [...seen.filter((x) => x.shape !== i.shape), i]).sort((a, b) => scoreOutfit(b).score - scoreOutfit(a).score);
+    const items = on ? seen : sets[0];
+    const piece = on ?? items[items.length - 1];
+    return { role: 'assistant', source: 'device', at: Date.now(), content: on ? `It already has one: the ${on.name.toLowerCase()}.${sets.length ? '' : ' It’s the only one you own.'}` : `The ${piece.name.toLowerCase()}, like this.`, outfits: [{ title: 'My pick', itemIds: items.map((i) => i.id) }], actions: [{ type: 'wear', label: 'Wearing it today', itemIds: items.map((i) => i.id) }], followUps: tweaks() };
+  }
   if (mine && ctx.wardrobe.some(mine.hit)) question = `with my ${extra}`;
   // Nothing like it in the closet: show one to buy.
   else if (extra && shapeIn(extra) && ctx.shopNudges !== false) question = `which ${extra} should i buy`;
@@ -1672,7 +1695,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
         followUps: ['What should I wear today?'],
       };
     // Not in Shop either: picture one, dress around it, and say so.
-    const shape = (Object.keys(SHAPES) as Shape[]).find((x) => kindOf.hit({ id: '', name: kindOf.word, shape: x, category: SHAPES[x].category, color: tintOf(kindOf.word), styles: [], seasons: [], addedAt: 0 }));
+    const shape = shapeIn(kindOf.word) ?? (Object.keys(SHAPES) as Shape[]).find((x) => kindOf.hit({ id: '', name: kindOf.word, shape: x, category: SHAPES[x].category, color: tintOf(kindOf.word), styles: [], seasons: [], addedAt: 0 }));
     if (shape && !stand) {
       const dream: Item = { id: 'dream', name: kindOf.word, shape, category: SHAPES[shape].category, color: tintOf(kindOf.word), styles: [...DEFAULT_STYLES[shape]], seasons: [], addedAt: 0 };
       const around = looksFor([...pool, dream], occasionIn(first.rest) ?? (['dress', 'skirt', 'heels', 'blazer'].includes(shape) ? 'smart' : undefined), seed, first, [dream], [], scene).looks.slice(0, 1).map((o) => o.items.filter((i) => i !== dream));
