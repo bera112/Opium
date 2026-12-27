@@ -20,7 +20,7 @@ import { requireAiConsent } from './consent';
 import { plural, similarOwned, countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
 import { localStyleProfile } from './style';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
-import { learnTaste, recommend, wants, type RecPick } from './recommend';
+import { ONE_FAMILY, learnTaste, recommend, wants, type RecPick } from './recommend';
 
 /**
  * Hanger's assistant: one conversation that can see your whole closet, knows your taste
@@ -1555,6 +1555,10 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 }
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
+  // A full closet without a dress or heels isn't shopping for them, unless they're named or on the wishlist.
+  const asked = [...history.filter((t) => t.role === 'user').slice(-4).map((t) => t.content), question].join(' ');
+  if (ctx.wardrobe.length >= 8 && !ctx.wardrobe.some((i) => ONE_FAMILY.has(i.shape)) && !ctx.wishlist.some((i) => ONE_FAMILY.has(i.shape)) && !/\b(?:dress(?:es)?|gowns?|jumpsuits?|skirts?|blouses?|heels?|pumps|stilettos|flats|ballet|wom[ae]n'?s?|girls?|girly|femin\w+|ladies|gifts?|presents?)\b/i.test(asked))
+    ctx = { ...ctx, shop: ctx.shop.filter((i) => !ONE_FAMILY.has(i.shape)) };
   // "Warmer" is still about Friday's dinner; "what should I wear today" isn't.
   const alone = /\b(?:today|tonight|right now)\b/i.test(question) || NEW_ASK.test(question.toLowerCase());
   const lately = [...(alone ? [] : history.filter((t) => t.role === 'user').slice(-2).map((t) => t.content)), question].join(' ').toLowerCase();

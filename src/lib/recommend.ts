@@ -193,6 +193,9 @@ export interface RankOptions {
 
 const IDEAL: Partial<Record<Category, number>> = { top: 0.32, bottom: 0.2, outerwear: 0.12, shoes: 0.16, accessory: 0.1 };
 
+/** Pieces some closets are full of and others never have. */
+export const ONE_FAMILY = new Set<Shape>(['dress', 'jumpsuit', 'skirt', 'blouse', 'heels', 'flats']);
+
 export function recommend(candidates: Item[], wardrobe: Item[], taste: Taste, opts: RankOptions = {}): RecPick[] {
   const limit = opts.limit ?? 8;
   const owned = new Set(wardrobe.map((i) => i.id));
@@ -209,7 +212,6 @@ export function recommend(candidates: Item[], wardrobe: Item[], taste: Taste, op
   for (const i of wardrobe) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
   const hasLike = norm(taste.like) > 0;
   // A closet without dresses, skirts or heels probably isn't shopping for them, unless the person has shown interest.
-  const ONE_FAMILY = new Set<Shape>(['dress', 'jumpsuit', 'skirt', 'blouse', 'heels', 'flats']);
   const wearsFamily = wardrobe.some((i) => ONE_FAMILY.has(i.shape)) || [...ONE_FAMILY].some((s) => (taste.arms.get(s)?.a ?? 1) > 1.5);
   const hasDislike = norm(taste.dislike) > 0;
 

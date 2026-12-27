@@ -1,7 +1,8 @@
 import { money, displayCurrency, price, priceValue } from '../lib/money';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFlipGrid } from '../lib/motion';
-import type { Category, Item, Shape } from '../types';
+import type { Category, Item } from '../types';
+import { ONE_FAMILY } from '../lib/recommend';
 import { CATEGORIES, CATEGORY_LABEL } from '../types';
 import { CATALOG } from '../lib/data';
 import { matchStats, type MatchStats } from '../lib/outfits';
@@ -36,7 +37,6 @@ interface Props {
 type Sort = 'match' | 'value' | 'low' | 'high';
 
 /** Pieces most often worn by people who own at least one of them. */
-const ONE_FAMILY = new Set<Shape>(['dress', 'jumpsuit', 'skirt', 'blouse', 'heels', 'flats']);
 
 /** Price per new outfit, in your currency: the number that stops impulse buys. */
 export function perOutfit(i: Item, outfits: number): string | undefined {
