@@ -1,6 +1,7 @@
 import { hexToHsl, mainColor } from './colors';
 import { SHAPES, type Shape } from '../types';
 import { straighten } from './straighten';
+import { around, clearLegGap } from './legs';
 import { cropToContent, cutOut, cutWithMask } from './cutout';
 import { look, rankShapes } from './vision';
 import { png8Url } from './png8';
@@ -37,6 +38,12 @@ export async function processPhoto(file: File, max = 480, opts: { cutout?: boole
       const again = cut && !clear && seen ? await look(cut, false) : null;
       shapes = seen ? rankShapes(again ? [seen.odds, again.odds] : [seen.odds]) : [];
       if (cut) {
+        if (seen?.mask && ['jeans', 'trousers', 'jumpsuit'].includes(shapes[0])) {
+          const g = cut.getContext('2d', { willReadFrequently: true })!;
+          const px = g.getImageData(0, 0, cut.width, cut.height);
+          const floor = around(ctx.getImageData(0, 0, canvas.width, canvas.height), seen.mask, 320);
+          if (floor && clearLegGap(px, floor)) g.putImageData(px, 0, 0);
+        }
         // Shoes and bags stand the way they were put; clothes hang straight even if the photo was crooked.
         const hangs = shapes[0] && !['shoes', 'accessory'].includes(SHAPES[shapes[0]].category);
         const color = dominantColor(cut.getContext('2d')!, cut.width, cut.height, true);
