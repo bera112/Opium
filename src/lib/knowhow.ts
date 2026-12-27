@@ -104,6 +104,8 @@ export function knowHow(question: string): string | undefined {
   const q = question.toLowerCase().replace(/’/g, "'");
   if (/\bblack\b.*\bwedding/.test(q) && /\b(ok|okay|can|rude|bad|allowed|fine|should)\b/.test(q)) return 'Yes, black is fine at most weddings now. Keep it festive with a good shoe or some color, and check with the couple if their family is traditional.';
   if (/\bwhite\b.*\bwedding/.test(q) && /\b(ok|okay|can|rude|bad|allowed|fine|should)\b/.test(q)) return 'Leave white, cream and anything close to it for the couple, unless the invitation says otherwise. A white shirt under something else is fine.';
+  if (/\bwhite\b.*\blabor day/.test(q)) return 'Yes. That rule is long gone. In fall and winter, go for thicker white: a wool sweater, heavy cotton or white jeans with boots.';
+  if (/\bwear\b [a-z ]+\b(and|with)\b/.test(q) && !/\b(what|which)\b/.test(q) && colorsIn(q).length === 2 && !/\b(shirt|tee|jeans|pants|trousers|shoes|boots|jacket|coat|dress|skirt|sweater|belt)\b/.test(q)) return pairing(`${q} together`);
   // "My coat is at the cleaners, what should I wear?" is about an outfit.
   if (/\b(should|can|could|do|to) i? ?wear\b(?!.*\b(with|together)\b)|\boutfits?\b/.test(q) && !/\bi'?m .*\b(short|petite|skinny|thin|slim|tall)\b/.test(q)) return undefined;
   return FACTS.find(([re]) => re.test(q))?.[1] ?? pairing(q);

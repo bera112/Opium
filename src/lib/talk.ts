@@ -1,0 +1,75 @@
+import type { Item } from '../types';
+import { WORDS } from './words';
+import { PALETTE } from './colors';
+
+/** Follow-ups that only make sense after the question before them: "and my sweater?", "in grey", "cheaper ones". */
+
+/** What the answer before showed. */
+export interface Had {
+  outfits: boolean;
+  picks: boolean;
+  /** The lowest price among the pieces shown. */
+  low?: number;
+}
+
+export interface Said {
+  role: 'user' | 'assistant';
+  content: string;
+  outfits?: { itemIds: string[] }[];
+  picks?: { itemId: string }[];
+}
+
+const SHADES = [...new Set([...PALETTE.map((p) => p.name.toLowerCase()), 'blue', 'green', 'purple', 'yellow', 'orange', 'gray'])].sort((a, b) => b.length - a.length);
+const SHADE = new RegExp(`\\b(${SHADES.join('|')})\\b`);
+const kindOf = (s: string) => {
+  for (const [re] of WORDS) {
+    const m = re.exec(s);
+    if (m) return m;
+  }
+  return undefined;
+};
+const FILLER = /\b(my|the|a|an|some|one|ones|it|them|those|instead|ones?|please|then)\b/g;
+
+/** The whole question a short follow-up stands for, or nothing when it stands on its own. */
+export function carry(question: string, before: string, had: Had): string | undefined {
+  const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const prev = before.toLowerCase().replace(/[?!]+$/g, '').trim();
+  const bare = prev.replace(/\b(under|below|less than|up to|max) \$?\d+( dollars| bucks)?/g, '').replace(/\s+/g, ' ').trim();
+  if (had.picks) {
+    if (/^(any |show me |got )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under $${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
+    const cap = /^(?:and |ok |but |something |ones? |anything )*(under|below|less than|up to|max) \$?(\d+)( dollars| bucks)?$/.exec(q);
+    if (cap) return `${bare} under $${cap[2]}`;
+  }
+  const lead = /^(and|ok|what about|how about|what if|maybe|or|in|same for|also|now)\b/.test(q);
+  const rest = q.replace(/^(?:(?:and|ok|what about|how about|what if|maybe|or|in|same for|also|now|for)\b ?)+/, '').trim();
+  if (!rest || rest.split(' ').length > 5) return undefined;
+  const kind = kindOf(rest);
+  const shade = SHADE.exec(rest)?.[1];
+  if (!kind && !shade) return undefined;
+  // Nothing in it but a piece, a color and small words.
+  const left = rest.replace(kind?.[0] ?? '', ' ').replace(SHADE, ' ').replace(FILLER, ' ').replace(/\b(wool|leather|suede|denim|cotton|linen|silk)\b/, ' ').trim();
+  if (left) return undefined;
+  if (had.outfits && !/\bmy\b/.test(rest)) return undefined;
+  if (!lead && !had.picks) return undefined;
+  const old = kindOf(prev);
+  if (!old) return undefined;
+  const was = SHADE.exec(prev)?.[1];
+  if (kind) {
+    const thing = rest.replace(/^(my|the|a|an|some) /, '');
+    const from = was && new RegExp(`\\b${was} (?:[a-z]+ )?${old[0]}`).exec(prev);
+    return prev.replace(from ? from[0] : old[0], thing);
+  }
+  return was ? bare.replace(was, shade!) : bare.replace(old[0], `${shade} ${old[0]}`);
+}
+
+/** The last question asked, with everything it left unsaid filled in. */
+export function lastAsked(history: Said[], lookup: (id: string) => Item | undefined): { asked?: string; had: Had } {
+  let asked: string | undefined;
+  let had: Had = { outfits: false, picks: false };
+  for (const t of history) {
+    if (t.role === 'user') asked = (asked && carry(t.content, asked, had)) ?? t.content;
+    else had = { outfits: !!t.outfits?.length, picks: !!t.picks?.length, low: Math.min(...(t.picks ?? []).map((p) => lookup(p.itemId)?.price ?? Infinity)) };
+  }
+  if (had.low === Infinity) had.low = undefined;
+  return { asked, had };
+}
