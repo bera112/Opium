@@ -255,7 +255,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; 
 
 /* Clothes and words sink into the wood behind the tab bar instead of being cut off by the edge of the screen. */
 .app::after { content: ''; position: fixed; inset: 0; z-index: 9; pointer-events: none; background: var(--grain), var(--bg); -webkit-mask: linear-gradient(transparent, #000 72%) bottom / 100% calc(var(--dock) + 6px) no-repeat; mask: linear-gradient(transparent, #000 72%) bottom / 100% calc(var(--dock) + 6px) no-repeat; }
-.app:has(.ask)::after { -webkit-mask-size: 100% calc(var(--dock) + 44px); mask-size: 100% calc(var(--dock) + 44px); }
+/* Solid before the gap under the ask bar, so nothing shows in slivers there. */
+.app:has(.ask)::after { -webkit-mask-image: linear-gradient(transparent, #000 32px); mask-image: linear-gradient(transparent, #000 32px); -webkit-mask-size: 100% calc(var(--dock) + 44px); mask-size: 100% calc(var(--dock) + 44px); }
 html.kb .app::after { display: none; }
 .item-grid.shop > .shelf ~ .item-card:has(.stands) { margin-top: -18px; }
 .item-grid.shop > .shelf::after { translate: 0 -18px; }
