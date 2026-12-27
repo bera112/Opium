@@ -319,3 +319,6 @@ html.kb .app::after { display: none; }
 .link { min-height: 40px; }
 .cal-day .n { flex: none; }
 .look-row.waiting { min-height: 300px; }
+/* A long message takes a second line instead of running off its bubble. */
+.toast { width: max-content; white-space: normal; border-radius: 24px; line-height: 1.3; }
+.toast .toast-undo { white-space: nowrap; flex: none; }

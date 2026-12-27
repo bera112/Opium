@@ -808,7 +808,7 @@ export default function App() {
             onTryOn={tryOn}
             onAway={(item, away) => {
               dispatch({ type: 'setAway', ids: [item.id], away });
-              flash(away ? `${item.name} is in the laundry. Outfit ideas will skip it.` : `${item.name} is back in your closet`);
+              flash(away ? `${item.name} is in the laundry` : `${item.name} is back in your closet`);
             }}
             onWore={(item) => {
               const before = state;

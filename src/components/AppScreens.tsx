@@ -235,7 +235,7 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         </ul>
         <p className="muted tiny">
           Hanger {VERSION}
-          {IS_NATIVE ? ' for iOS' : ''}. Match scores are suggestions, not rules.
+          {IS_NATIVE ? ' for iOS' : ''}.
         </p>
       </details>
     </div>

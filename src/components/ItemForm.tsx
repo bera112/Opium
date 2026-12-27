@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES, STYLES } from '../types';
 import { PALETTE, colorName, pieceName } from '../lib/colors';
+import { colorIn, readLink, shapeIn } from '../lib/link';
 import { PIECE, processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
@@ -54,11 +55,12 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(false);
   const [guesses, setGuesses] = useState<Shape[]>([]);
+  const [colorTouched, setColorTouched] = useState(!!initial);
   const [touchedStyles, setTouchedStyles] = useState(!!initial);
 
   const draft: Item = {
     id: initial?.id ?? uid(mode === 'find' ? 'find' : 'own'),
-    name: name.trim() || pieceName(color, SHAPES[shape].label),
+    name: name.trim().replace(/^\p{Ll}/u, (c) => c.toUpperCase()) || pieceName(color, SHAPES[shape].label),
     shape,
     category: SHAPES[shape].category,
     color,
@@ -87,6 +89,35 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
     setShape(s);
     setShapeTouched(true);
     if (!touchedStyles) setStyles(DEFAULT_STYLES[s]);
+  }
+
+  /** "Navy wool coat" already says what it is and what color. */
+  function onName(text: string) {
+    const link = readLink(text);
+    if (link) return onLink(text);
+    setName(text);
+    setNameTouched(true);
+    learn(text);
+  }
+
+  function learn(text: string) {
+    const kind = shapeIn(text);
+    if (kind && !shapeTouched) {
+      setShape(kind);
+      if (!touchedStyles) setStyles(DEFAULT_STYLES[kind]);
+    }
+    const hue = colorIn(text);
+    if (hue && !colorTouched && !image) setColor(hue);
+  }
+
+  /** A store's link often spells out the piece, and always the store. */
+  function onLink(text: string) {
+    setUrl(text.trim());
+    const link = readLink(text);
+    if (!link) return;
+    if (!brand) setBrand(link.store);
+    if (link.name && !nameTouched) setName(link.name);
+    if (link.name) learn(link.name);
   }
 
   async function onPhoto(file?: File) {
@@ -138,7 +169,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
     >
       <h2>{initial ? 'Edit item' : mode === 'find' ? 'Add a find' : 'Add a piece'}</h2>
       {mode === 'find' && !initial && (
-        <p className="muted">Spotted something online or in a shop? Add it here and see how many outfits it makes with what you already own, before you buy.</p>
+        <p className="muted">See how many outfits it makes with your clothes before you buy it.</p>
       )}
       <div className="form-grid">
         <div className="form-preview">
@@ -171,6 +202,16 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
               <ShapeChips guesses={guesses} shape={shape} onPick={pickShape} />
             </div>
           )}
+          {mode === 'find' && (
+            <label>
+              Link
+              <input type="url" inputMode="url" value={url} onChange={(e) => onLink(e.target.value)} placeholder="Paste it here" />
+            </label>
+          )}
+          <label>
+            Name
+            <input value={name} onChange={(e) => onName(e.target.value)} placeholder={draft.name} />
+          </label>
           <label>
             Type
             <select
@@ -190,16 +231,6 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
               ))}
             </select>
           </label>
-          <label>
-            Name
-            <input value={name} onChange={(e) => (setName(e.target.value), setNameTouched(true))} placeholder={draft.name} />
-          </label>
-          {mode === 'find' && (
-            <label>
-              Link
-              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
-            </label>
-          )}
           <details className="more-details">
             <summary>
               <i style={{ background: color }} />
@@ -222,11 +253,11 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
                   title={p.name}
                   aria-label={p.name}
                   aria-pressed={p.hex === color}
-                  onClick={() => setColor(p.hex)}
+                  onClick={() => (setColor(p.hex), setColorTouched(true))}
                 />
               ))}
               <label className="swatch custom" title="Custom color">
-                <input type="color" value={color} aria-label="Custom color" onChange={(e) => setColor(e.target.value)} />
+                <input type="color" value={color} aria-label="Custom color" onChange={(e) => (setColor(e.target.value), setColorTouched(true))} />
               </label>
             </div>
           </div>
