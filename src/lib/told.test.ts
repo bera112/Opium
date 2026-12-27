@@ -59,3 +59,7 @@ describe('occasions with rules of their own', () => {
     expect(localAnswer('blue', ctx).outfits?.length).toBeGreaterThan(0);
   });
 });
+it('answers for every color people say, swatch or not', () => {
+  for (const c of ['maroon', 'khaki', 'emerald', 'olive', 'rust', 'mustard', 'cobalt', 'charcoal', 'sage', 'terracotta', 'gray', 'dark green'])
+    for (const q of [c, `what goes with ${c}`, `something ${c}`, `${c} dress`, `do i own anything ${c}`, `i need ${c} shoes`, `no ${c}`, `is ${c} ok with black`]) expect(localAnswer(q, ctx).content, q).toBeTruthy();
+});

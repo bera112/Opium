@@ -1242,7 +1242,7 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
 }
 
 const KIND_OF = /^(?:light|dark|bright|pale|wash|washed|skinny|slim|straight|wide|leg|baggy|loose|relaxed|flared?|bootcut|high|low|waist(?:ed)?|rise|cropped|oversized|boxy|fitted|long|short|sleeved?|maxi|midi|mini|linen|cotton|wool|cashmere|leather|suede|denim|silk|satin|velvet|corduroy|knit|knitted|fleece|canvas|cable|striped|plaid|checked|floral|chelsea|ankle|knee|ballet|running|winter|summer|cargo|puffer|trench|bomber|dress|polo|graphic|plain|button|down|up|v|neck|crew|zip|chunky|platform|new|old|vintage|and)$/;
-const HUE_ONLY = { test: (w: string) => /^(?:gray|silver|gold)$/.test(w) || colorsIn(w.replace(/^(?:light|dark|sky|bright) /, '')).join() === w.replace(/^(?:light|dark|sky|bright) /, '').replace('gray', 'grey') };
+const HUE_ONLY = { test: (w: string) => colorsIn(w)[0] === w.replace(/^(?:light|dark|sky|bright) /, '').replace('gray', 'grey') };
 
 /** A message that is nothing but a piece or a color. */
 function justNamed(question: string): { name: string; color?: boolean } | undefined {
@@ -1579,7 +1579,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // "What color goes with olive?" is about the color, whether or not anything here is olive.
   const next = colorsWith(question);
   if (next) {
-    const mine = pool.filter(meant(next.color, [])!.hit);
+    const mine = pool.filter(meant(next.color, [])?.hit ?? (() => false));
     const { looks } = mine.length ? looksFor(pool, undefined, seed, first, [mine[0]], [], scene) : { looks: [] };
     return { ...base, content: `${next.say}${looks.length ? ` Like this, with your ${mine[0].name.toLowerCase()}.` : ''}`, outfits: looks.slice(0, 2).map((o, n) => ({ title: n ? 'Or this' : 'My pick', itemIds: o.items.map((i) => i.id) })), followUps: ['What should I wear today?'] };
   }

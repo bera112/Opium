@@ -88,8 +88,13 @@ export function meant(said: string, closet: Item[]): Meant | undefined {
   const color = PALETTE.map((p) => p.name.toLowerCase()).sort((a, b) => b.length - a.length).find((c) => new RegExp(`\\b${c}\\b`).test(phrase.replace('gray', 'grey')));
   const inColor = (i: Item) => colorName(i.color).toLowerCase() === color || (!!color && new RegExp(`\\b${color}\\b`).test(i.name.toLowerCase()));
   if (kind && color) return { word: `${color} ${kind[1]}`, hit: (i) => kind[2](i) && inColor(i) };
+  const other = !color && kind ? colorsIn(phrase)[0] : undefined;
+  if (kind && other) return { word: `${other} ${kind[1]}`, hit: (i) => kind[2](i) && familyOf(other).includes(colorName(i.color)) };
   if (kind) return { word: kind[1], hit: kind[2] };
   if (color) return { word: color, hit: inColor };
+  // "Maroon" and "emerald" have no swatch of their own, so the nearest ones count.
+  const near = colorsIn(phrase)[0];
+  if (near && familyOf(near)) return { word: near, hit: (i) => familyOf(near).includes(colorName(i.color)) };
   return undefined;
 }
 
