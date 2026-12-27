@@ -318,6 +318,8 @@ const SAY: [RegExp, string[]][] = [
   [/^A touch of (.+)/, ['The $1 gives it some life', 'The bit of $1 is what people will notice']],
   [/^(.+) as the statement/, ['The $1 does the talking', 'All eyes go to the $1']],
   [/^Neutral palette/, ['The colors all go together', 'The colors are calm and easy to mix', 'Nothing in it fights for attention']],
+  [/^Matching (.+) leather/, ['The $1 leather matches', 'Matching $1 leather ties it together']],
+  [/^Shoes echo the (.+)/, ['The shoes pick up the color of the $1', 'The shoes match the $1']],
   [/^Tonal/, ['It’s all shades of one color']],
   [/^Analogous/, ['The colors sit close to each other']],
   [/^Complementary/, ['The colors bring each other out']],

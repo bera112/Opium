@@ -1,0 +1,91 @@
+import type { Item, Season } from '../types';
+import { colorName, hexToHsl } from './colors';
+
+/**
+ * The small rules a stylist follows without thinking: which shoes go with what, denim on denim,
+ * a belt that matches the shoes. Colors and styles are scored elsewhere; this is the rest.
+ */
+interface Facts {
+  denim: boolean;
+  /** Track pants, leggings, running shoes: made for moving. */
+  sport: boolean;
+  /** Silk, satin, pleats: made for going out. */
+  fine: boolean;
+  warm: boolean;
+  leather?: 'black' | 'brown';
+  light: number;
+  color: string;
+}
+
+const kept = new WeakMap<Item, Facts>();
+function facts(i: Item): Facts {
+  let f = kept.get(i);
+  if (f) return f;
+  const n = i.name.toLowerCase();
+  const { h, s, l } = hexToHsl(i.color);
+  const goods = i.category === 'shoes' ? i.shape !== 'sneakers' : i.shape === 'belt' || (i.shape === 'bag' && !/canvas|nylon|cotton|straw/.test(n));
+  f = {
+    denim: i.shape === 'jeans' || /\bdenim\b|\bjean\b/.test(n),
+    sport: /track|jogger|sweatpant|legging|running|gym|training/.test(n) || (i.styles.length > 0 && i.styles.every((x) => x === 'sporty')),
+    fine: /silk|satin|pleat|slip|sequin|velvet|tailored|wool trouser|evening/.test(n) || (i.styles.length > 0 && i.styles.every((x) => x === 'smart' || x === 'formal')),
+    warm: i.shape === 'coat' || /puffer|parka|wool|shearling|down jacket/.test(n),
+    leather: !goods ? undefined : l < 0.2 ? 'black' : h >= 10 && h <= 45 && s > 0.2 && l < 0.65 ? 'brown' : undefined,
+    light: l,
+    color: colorName(i.color),
+  };
+  kept.set(i, f);
+  return f;
+}
+
+const ON_TOP: Partial<Record<Item['category'], string>> = { top: 'top', outerwear: 'jacket', dress: 'dress', accessory: 'bag' };
+
+export function craft(items: Item[], season?: Season | 'any'): { delta: number; good?: string } {
+  let delta = 0;
+  let good: string | undefined;
+  const find = (c: Item['category']) => items.find((i) => i.category === c);
+  const shoes = find('shoes');
+  const outer = find('outerwear');
+  const bottom = find('bottom');
+  const top = find('top');
+  const dress = find('dress');
+  const extra = find('accessory');
+  const cold = season === 'winter' || season === 'fall';
+
+  // Denim on denim needs two clearly different washes.
+  const denims = items.filter((i) => i.category !== 'accessory' && i.category !== 'shoes' && facts(i).denim);
+  if (denims.length > 1) delta -= Math.abs(facts(denims[0]).light - facts(denims[1]).light) < 0.22 ? 0.07 : 0.02;
+
+  if (shoes) {
+    const f = facts(shoes);
+    const dressy = shoes.shape === 'heels' || shoes.shape === 'dressShoes';
+    const under = bottom ?? dress;
+    // Heels and loafers don't go with a hoodie or track pants; running shoes don't go with silk or a blazer.
+    if (dressy && top?.shape === 'hoodie') delta -= 0.1;
+    if (shoes.shape !== 'sneakers' && bottom && facts(bottom).sport) delta -= shoes.shape === 'boots' ? 0.05 : 0.12;
+    if (f.sport && ((under && facts(under).fine) || outer?.shape === 'blazer')) delta -= 0.09;
+    if (dressy && bottom?.shape === 'shorts') delta -= 0.05;
+    // Bare feet and snow.
+    if (season === 'winter' && (shoes.shape === 'flats' || shoes.shape === 'heels' || shoes.shape === 'sandals')) delta -= 0.05;
+    if (season === 'winter' && shoes.shape === 'boots') delta += 0.015;
+    if (season === 'summer' && shoes.shape === 'boots') delta -= 0.06;
+    // Leathers that match look planned; a brown belt with black shoes is the classic slip.
+    if (extra && f.leather) {
+      const l = facts(extra).leather;
+      if (l && l !== f.leather) delta -= extra.shape === 'belt' ? 0.07 : 0.02;
+      else if (l) (delta += 0.02), (good = `Matching ${l} leather`);
+    }
+    // Shoes in the color of something higher up tie it together.
+    if (!good && f.color !== 'Black') {
+      const twin = items.find((i) => i !== shoes && i !== bottom && facts(i).color === f.color);
+      if (twin) (delta += 0.02), (good = `Shoes echo the ${twin.category === 'accessory' && twin.shape !== 'bag' ? twin.shape : ON_TOP[twin.category]}`);
+    }
+  }
+
+  // One soft layer under a jacket, not a sweater over a sweater's worth.
+  if (outer && top && outer.shape === 'blazer' && top.shape === 'hoodie') delta -= 0.03;
+  if (extra?.shape === 'belt' && (dress || top?.shape === 'hoodie')) delta -= 0.05;
+  if ((extra?.shape === 'beanie' || extra?.shape === 'cap') && ((bottom && facts(bottom).fine) || outer?.shape === 'blazer' || (dress && facts(dress).fine) || shoes?.shape === 'heels')) delta -= 0.07;
+  // Bare arms and legs under a thin jacket aren't winter clothes.
+  if (cold && dress && dress.shape === 'dress' && !(outer && facts(outer).warm)) delta -= season === 'winter' ? 0.09 : 0.03;
+  return { delta, good };
+}

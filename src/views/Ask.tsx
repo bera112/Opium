@@ -331,7 +331,7 @@ export function Ask(p: Props) {
           ) : (
             <div key={n} className={`bubble them ${n === fresh ? 'fresh' : ''}`}>
               <RevealText text={t.content} animate={n === fresh} />
-              {t.source === 'device' && n === turns.length - 1 && <small className="offline-note">Answered on this device, without AI</small>}
+              {t.source === 'device' && n === turns.findIndex((x) => x.source === 'device') && <small className="offline-note">Answered on this device, without AI</small>}
               {t.outfits?.map((o, k) => {
                 const items = resolve(o.itemIds);
                 const s = scoreOutfit(items);

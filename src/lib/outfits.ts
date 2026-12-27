@@ -1,5 +1,6 @@
 import type { Category, Item, Season, Shape, Style } from '../types';
 import { STYLES } from '../types';
+import { craft } from './craft';
 import { colorName, harmony, hexToHsl, isNeutral, type HarmonyKind } from './colors';
 
 export interface ScoredOutfit {
@@ -177,9 +178,13 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
     bad.push('Little contrast');
   } else if (range > 0.45 && chroma.length <= 1) reasons.push('Crisp light-dark contrast');
 
+  // 6. The small rules: shoes, denim, matching leather.
+  const small = craft(items, season);
+  if (small.good) reasons.splice(Math.min(1, reasons.length), 0, small.good);
+
   if (worst < 0.45 || chroma.length >= 3) bad.push('Colors compete a bit');
 
-  const score = Math.max(0, Math.min(1, 0.45 * color + 0.2 * bold + 0.35 * coherence - penalty));
+  const score = Math.max(0, Math.min(1, 0.45 * color + 0.2 * bold + 0.35 * coherence - penalty + small.delta));
   return { score, reasons: [...bad, ...reasons] };
 }
 
@@ -359,7 +364,7 @@ export function todaysOutfit(
     if (weather && !weather.needsLayer && weather.season === 'summer' && layered) w -= 0.1;
     if (weather?.wet && o.items.some((i) => i.shape === 'shorts' || i.shape === 'dressShoes')) w -= 0.05;
     const repeat = avoid ? o.items.filter((i) => avoid.has(i.id) && i.category !== 'shoes' && i.category !== 'outerwear').length : 0;
-    const turn = o.items.reduce((s, i) => s + mood(i) * (i.category === 'accessory' ? 0.04 : 0.07), 0) - o.items.length * 0.03;
+    const turn = o.items.reduce((s, i) => s + mood(i) * (i.category === 'accessory' ? 0.05 : i.category === 'outerwear' ? 0.16 : 0.09), 0) - o.items.length * 0.04;
     return o.score + turn - 0.03 * worn - 0.08 * recent - 0.12 * repeat + w;
   };
   return pool.sort((a, b) => rank(b) - rank(a))[0];
