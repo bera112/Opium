@@ -80,7 +80,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
       <button className="pack-trip" aria-expanded={editing} onClick={() => setEditing(!editing)}>
         <span>
           <b>{plural(days, 'day')}</b>
-          {[occasions.join(', ') || 'any occasion', season === 'any' ? 'any weather' : season, light && 'carry\u2011on'].filter(Boolean).join(' · ')}
+          {[occasions.join(', ') || 'any occasion', season === 'any' ? 'any weather' : season, light && 'carry\u2011on', !!skip?.length && `${skip.length} left out`].filter(Boolean).join(' · ')}
         </span>
         <span className="inline-link">{editing ? 'Done' : 'Change'}</span>
       </button>

@@ -75,3 +75,10 @@ it('answers short questions about what is on screen', () => {
   expect(shop[2].picks!.length).toBeGreaterThan(0);
   expect(talk('what should i wear today', 'how much')[1].content).toMatch(/already own/);
 });
+
+it('goes on giving advice about the same thing', () => {
+  const t = talk('how do i wash my jeans', 'how often', 'can i dry them');
+  expect(t[1].content).toMatch(/Every five to ten/);
+  expect(t[2].content).toMatch(/Hang them/);
+  expect(talk('im 180cm')[0].content).not.toMatch(/tall/);
+});

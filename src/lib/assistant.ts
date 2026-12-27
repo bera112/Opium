@@ -4,7 +4,7 @@ import type { Item, SavedOutfit, Shape, Signal, Season, Style } from '../types';
 import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
-import { colorsWith, knowHow } from './knowhow';
+import { nextFact, colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
 import { pieceFrom, listIn, namesIn, saidToOwn } from './owned';
@@ -743,9 +743,17 @@ function coatThere(q: string, pool: Item[], base: AssistantTurn): AssistantTurn 
 function aboutThat(question: string, history: AssistantTurn[], ctx: AssistantContext): AssistantTurn | undefined {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:and|ok|okay|so|but|yes|yeah|well) )+/, '');
   if (!q || q.split(' ').length > 7) return undefined;
+  const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
+  const talked = history.filter((t) => t.role === 'user').slice(-3).map((t) => t.content);
+  const said = history[history.length - 1];
+  if (!said?.outfits?.length && !said?.picks?.length) {
+    if (/^(?:give|show) me (?:an? |some )?examples?$|^(?:for example|like what|with what i (?:own|have)|show me)$/.test(q)) {
+      const kind = [...talked].reverse().map((t) => /\b(smart casual|business casual|black tie|formal|streetwear|preppy|old money|minimal(?:ist)?|cocktail|casual)\b/i.exec(t)?.[1]).find(Boolean);
+      return localAnswer(kind ? `${kind} outfit` : 'what should i wear today', ctx, undefined, []);
+    }
+  }
   const last = [...history].reverse().find((t) => t.role === 'assistant' && (t.outfits?.length || t.picks?.length || t.pieces?.length));
   if (!last) return undefined;
-  const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
   const no = standing(question, history, ctx.wardrobe);
   const left = ctx.wardrobe.filter((i) => !no.some((x) => x.hit(i)));
   const again = (t: string) => localAnswer(t, canDress(left.filter((i) => !i.away)) ? { ...ctx, wardrobe: left } : ctx, undefined, []);
@@ -1556,6 +1564,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const weather = day ? ctx.forecast?.[day] : undefined;
   sky = skyOf(weather);
   skyUsed = false;
+  // "How do I wash my jeans", then "can I dry them": advice goes on as advice, unless clothes came in between.
+  const heard = history[history.length - 1];
+  const next = photo || !heard || heard.outfits?.length || heard.picks?.length ? undefined : history.filter((t) => t.role === 'user').slice(-3).reverse().map((t) => nextFact(question, t.content)).find(Boolean);
+  if (next) return { role: 'assistant', content: next === heard?.content ? 'Yes, just like that.' : next, source: 'device', at: Date.now() };
   let a = answerTo(question, ctx, photo, history);
   // Several sentences, and together they make no sense: the last one it knows is the one that counts.
   if (LOST.test(a.content)) {
