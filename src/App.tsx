@@ -59,6 +59,21 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'shop', label: 'Shop', icon: 'bag' },
 ];
 
+/** Today, even when the app was left open overnight. */
+function useToday() {
+  const [day, setDay] = useState(dayKey);
+  useEffect(() => {
+    const look = () => setDay(dayKey());
+    const t = window.setInterval(look, 30_000);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
+  return day;
+}
+
 export default function App() {
   const [state, dispatch, unsaved] = useStore();
   const cloud = useCloudSync(state, dispatch);
@@ -279,7 +294,7 @@ export default function App() {
       setToast(null);
     });
   };
-  const today = dayKey();
+  const today = useToday();
   const tomorrow = (() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -550,7 +565,7 @@ export default function App() {
             onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             today={
               // Waits for the welcome screen to close, so your first look makes its entrance in front of you.
-              welcome ? undefined : <TodayCard
+              welcome ? undefined : <TodayCard key={today}
                 planned={(state.plans?.[today] ?? []).map((id) => lookup.get(id)).filter((i): i is Item => !!i && !i.away)}
                 logged={loggedToday}
                 onUndo={
