@@ -119,3 +119,20 @@ it('gives a straight yes or no on buying something', async () => {
   expect(localAnswer('do i need another white tee', ctx).content).toMatch(/skip it. Your white tee/);
   expect(localAnswer('should i buy green trousers', ctx).content).toMatch(/^(Yes|Only if)/);
 });
+
+it('remembers what was ruled out when the weather comes up', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'cream sweater, white tee, black trousers, blue jeans, white sneakers, brown boots, camel coat, white shirt, grey hoodie'.split(', ').map((n, k) => pieceFrom(n, `s${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  const history: never[] = [];
+  const ask = (q: string) => {
+    const a = localAnswer(q, ctx, undefined, history);
+    history.push({ role: 'user', content: q } as never, a as never);
+    return a;
+  };
+  ask('date tonight');
+  ask('without the sweater');
+  expect(ask('what if it rains').outfits!.flatMap((o) => o.itemIds)).not.toContain('s0');
+  expect(ask('i wore it').actions?.[0].type).toBe('wear');
+});

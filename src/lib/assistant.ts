@@ -947,6 +947,16 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     }
     if (on.length) return { ...base, content: `Tap below and I’ll remember you wore your ${list(on.map((i) => i.name.toLowerCase()))} today.`, actions: [{ type: 'wear', label: 'Log it for today', itemIds: on.map((i) => i.id) }], followUps: [`What goes with my ${on[0].name.toLowerCase()}?`] };
   }
+  const shown = history[history.length - 1]?.outfits ?? [];
+  if (shown.length && /^(?:so |ok |yes |yeah )*i(?:'m| am| did| just|'ve| have)? ?(?:wore|wear|wearing|worn) (?:it|this|that|this one|that one|the first(?: one)?)(?: today| already| now)?[\s.!]*$/.test(q))
+    return { ...base, content: 'Nice. Tap below and I’ll remember it for today.', actions: [{ type: 'wear', label: 'Log it for today', itemIds: shown[0].itemIds }], followUps: ['What should I wear tomorrow?'] };
+  if (shown.length > 1 && /^(?:and |so |ok )*(?:which (?:one |of (?:these|those|them) )?(?:is|would be|looks?|do you (?:like|prefer))(?: the)? ?(?:better|best|more|nicer|nicest|your favou?rite)?|what'?s your favou?rite|pick (?:one|for me)|you (?:pick|choose|decide))[\s?.!]*$/.test(q)) {
+    const items = shown[0].itemIds.map(ctx.lookup).filter((i): i is Item => !!i);
+    const look = { ...scoreOutfit(items), key: outfitKey(items), items };
+    return { ...base, content: `The first one. ${describe(look, true)}`, outfits: [{ title: 'My pick', itemIds: shown[0].itemIds }], actions: [{ type: 'wear', label: 'Wearing it today', itemIds: shown[0].itemIds }], followUps: ['Something else'] };
+  }
+  if (/^(?:a )?(?:shorter|less text|keep it short|be brief|too long|tl;?dr)(?: answers?| replies| please)*[\s.!]*$/.test(q)) return { ...base, content: 'Sure. The outfits say most of it anyway.' };
+  if (/\bcan you (?:see|look at|access) (?:my|what'?s in my) (?:clothes|closet|wardrobe|outfits?)\b/.test(q)) return { ...base, content: ctx.wardrobe.length ? `Yes, all ${ctx.wardrobe.length} pieces in your closet. Not what you have on right now, though, so tell me that.` : 'Only what you add here, and your closet is still empty. Tap + to add your first piece.', followUps: ['What should I wear today?'] };
   if (/^(please |can you )?(log|track|record) (my|this|today'?s|the) (outfit|look|clothes)/.test(q) && !last?.length)
     return { ...base, content: 'Tell me what you have on, like “I wore my black tee and jeans today”. Or tap Wear this under any outfit.', followUps: ['What should I wear today?'] };
   if (/^(please |can you )?(save|keep) (this|that|the) (outfit|look|one)/.test(q) && !last?.length)
@@ -1307,8 +1317,15 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     const plain = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').trim();
     const more = asked && had.picks ? aboutPicks(plain, asked, ctx, history, { role: 'assistant', content: '', source: 'device', at: Date.now() }) : undefined;
     if (more) return more;
-    const whole = asked && carry(question, asked, had);
-    if (whole) return localAnswer(whole, ctx, undefined, []);
+    // After "interview tomorrow" and "no coat", "it's cold though" is still about the interview.
+    const so = had.outfits ? thread('something else', history, ctx.wardrobe) : undefined;
+    const whole = asked && carry(question, so?.start ?? asked, had);
+    if (whole) {
+      // "What if it rains" keeps what they already ruled out: no sweater stays no sweater.
+      const left = so?.wish.without.length ? ctx.wardrobe.filter((i) => !so.wish.without.some((x) => x.hit(i))) : ctx.wardrobe;
+      const tone = so?.wish.dress ? (so.wish.dress < 0 ? ', but not too formal' : ', but dressier') : '';
+      return localAnswer(`${whole}${tone}`, canDress(left.filter((i) => !i.away)) ? { ...ctx, wardrobe: left } : ctx, undefined, []);
+    }
   }
   const q = question.toLowerCase();
   const all = ctx.wardrobe.filter((i) => !i.away);

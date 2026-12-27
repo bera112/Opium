@@ -67,6 +67,8 @@ const SLIPS: [RegExp, string][] = [
   [/\b(?:resturant|restaraunt|restraunt|restauraunt)\b/gi, 'restaurant'],
   [/\b(?:skool|scool)\b/gi, 'school'],
   // Other ways to ask something it already answers.
+  [/^(?:please )?(?:help me (?:to )?|can you )?(?:pick|choose|decide) between (?:my |the )?(.+?) (?:and|or) (?:my |the )?(.+)$/i, '$1 or $2'],
+  [/^(?:just )?(?:show|give) me ([2-6]|two|three|four|five|six)(?: more)?(?: please)?[.!?]*$/i, 'show me $1 outfits'],
   [/^compare (?:my |the )?(.+?) (?:and|with|to|vs\.?|versus) (?:my |the )?(.+)$/i, '$1 or $2'],
   [/^how (?:many days|long)(?: has it been| is it)?(?: ago)? since i(?:'ve| have)? (?:last )?(?:wore|worn) /i, 'when did i last wear '],
   [/^(?:which|what) (?:piece|item|thing|of my (?:clothes|pieces))(?: of mine)? (?:costs?|cost) (?:me )?(?:the )?most\??$/i, 'what is my most expensive piece'],
@@ -74,7 +76,7 @@ const SLIPS: [RegExp, string][] = [
 export const tidy = (question: string) => SLIPS.reduce((q, [re, right]) => q.replace(re, right), question);
 
 /** "In July", "and it's cold", "it's outside": more about the same plan, not a new one. */
-const ABOUT_IT = /^(?:(?:and|but|also|oh|wait|well|actually|what if|ok|if|so) )*(?:(?:it'?s|it is|it'?ll be|it will be|it might be|it gets|we'?re|i'?ll be|i'?m) )?(?:(?:going to|gonna|be|really|very|so|super|kinda|pretty|a bit|quite|get) )*(?:cold|hot|warm|freezing|chilly|windy|humid|rain\w*|snow\w*|outside|outdoors?|inside|indoors?|in (?:the )?(?:winter|summer|spring|fall|autumn|january|february|march|april|may|june|july|august|september|october|november|december|morning|evening|afternoon)|at night|during the day|-?\d+ degrees|(?:at|on) the beach|on a boat|on grass)(?: (?:out|outside|though?|today|there|too|as well|tonight|that day))*$/;
+const ABOUT_IT = /^(?:(?:and|but|also|oh|wait|well|actually|what if|ok|if|so) )*(?:(?:it'?s|it is|it'?ll be|it will be|it might be|it gets|it(?= (?:rain|snow))|we'?re|i'?ll be|i'?m) )?(?:(?:going to|gonna|be|really|very|so|super|kinda|pretty|a bit|quite|get) )*(?:cold|hot|warm|freezing|chilly|windy|humid|rain\w*|snow\w*|outside|outdoors?|inside|indoors?|in (?:the )?(?:winter|summer|spring|fall|autumn|january|february|march|april|may|june|july|august|september|october|november|december|morning|evening|afternoon)|at night|during the day|-?\d+ degrees|(?:at|on) the beach|on a boat|on grass)(?: (?:out|outside|though?|today|there|too|as well|tonight|that day))*$/;
 
 /** The whole question a short follow-up stands for, or nothing when it stands on its own. */
 export function carry(question: string, before: string, had: Had): string | undefined {
@@ -96,6 +98,11 @@ export function carry(question: string, before: string, had: Had): string | unde
   // Nothing in it but a piece, a color and small words.
   const left = rest.replace(kind?.[0] ?? '', ' ').replace(SHADE, ' ').replace(FILLER, ' ').replace(/\b(wool|leather|suede|denim|cotton|linen|silk)\b/, ' ').trim();
   if (left) return undefined;
+  // "What goes with the chinos", then "and the black ones".
+  if (had.outfits && lead && !kind && shade && /\bones?\b/.test(rest) && /\b(?:goes?|wear|pair|style) .*\bwith\b|\bstyle\b/.test(prev)) {
+    const old = kindOf(prev);
+    if (old) return `what goes with my ${shade} ${/chino|jean|slack|trouser|pant/.test(old[0]) ? 'trousers' : old[0]}`;
+  }
   if (had.outfits && !/\bmy\b/.test(rest)) return undefined;
   if (!lead && !had.picks) return undefined;
   const old = kindOf(prev);
