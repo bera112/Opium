@@ -1,5 +1,6 @@
 import { hexToHsl, mainColor } from './colors';
-import type { Shape } from '../types';
+import { SHAPES, type Shape } from '../types';
+import { straighten } from './straighten';
 import { cropToContent, cutOut, cutWithMask } from './cutout';
 import { look, rankShapes } from './vision';
 import { png8Url } from './png8';
@@ -36,8 +37,10 @@ export async function processPhoto(file: File, max = 480, opts: { cutout?: boole
       const again = cut && !clear && seen ? await look(cut, false) : null;
       shapes = seen ? rankShapes(again ? [seen.odds, again.odds] : [seen.odds]) : [];
       if (cut) {
+        // Shoes and bags stand the way they were put; clothes hang straight even if the photo was crooked.
+        const hangs = shapes[0] && !['shoes', 'accessory'].includes(SHAPES[shapes[0]].category);
         const color = dominantColor(cut.getContext('2d')!, cut.width, cut.height, true);
-        return { dataUrl: await small(cut), color, cutout: true, shapes };
+        return { dataUrl: await small(hangs ? straighten(cut) : cut), color, cutout: true, shapes };
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
