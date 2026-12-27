@@ -456,7 +456,7 @@ const shortOf = (occasion: Style | undefined, relaxed: Style | 'any' | undefined
     : occasion === 'sporty'
       ? 'Nothing made for sports yet, so this is the easiest to move in. '
       : relaxed === 'any'
-        ? 'This is the dressiest mix you own. '
+        ? occasion === 'formal' ? 'This is the dressiest mix you own. One smart piece would lift it, and borrowing it for the day counts. ' : 'This is the dressiest mix you own. '
         : `You don’t have a full ${occasion} outfit yet, so this is ${relaxed === 'smart' ? 'the smartest you own' : `your best ${relaxed} option`}. `;
 
 /** "Monochrome" without a color: the one this closet can really do, from tops and bottoms alike. */
@@ -481,6 +481,7 @@ function setting(scene: Scene, look: ScoredOutfit | undefined, warmer = false): 
     return look.items.some(c.hit) ? `You don’t have enough ${c.word} for ${c.all ? 'head to toe' : 'a whole look'}, so this is the closest. ` : `You don’t own anything ${c.word} that works here. `;
   }
   const warm = warmth(look.items);
+  if (scene.snow && !look.items.some((i) => i.category === 'outerwear')) return `This won’t be enough for snow: you need a warm coat over it${look.items.some((i) => i.shape === 'boots') ? '' : ', and boots'}. Until then, wear every layer you have. `;
   if (scene.snow) return look.items.some((i) => i.shape === 'boots') ? 'Warm layers, and boots for the snow. ' : 'Warm layers for the snow. You’ll want boots if you can get some. ';
   if (scene.rain) return look.items.some((i) => i.category === 'outerwear') ? 'A layer on top for the rain. ' : 'Take an umbrella with this one. ';
   if (scene.wind) return look.items.some((i) => i.category === 'outerwear') ? 'A layer to keep the wind out, and nothing that blows around. ' : 'Nothing here blows around. ';
