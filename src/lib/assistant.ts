@@ -2047,13 +2047,13 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   }
 
   // "And the day after?" Another outfit, for the next day.
-  const later = /^(?:and |ok |what about |how about |change |swap |redo |switch |another for |something else for )*(?:on |for )?(?:the )?(day after(?: that| tomorrow)?|next day|tomorrow|(?:sun|mon|tues|wednes|thurs|fri|satur)day)[\s?.!]*$/.exec(q)?.[1];
+  const later = /^(?:and |ok |what about |how about |change |swap |redo |switch |another for |something else for |plan |what (?:should|do) i wear )*(?:on |for )?(?:the )?(day after(?: that| tomorrow)?|next day|tomorrow|(?:sun|mon|tues|wednes|thurs|fri|satur)day)[\s?.!]*$/.exec(q)?.[1];
   const shown = history.flatMap((t) => t.outfits?.map((o) => o.itemIds) ?? []);
-  if (later && shown.length) {
+  if (later && (shown.length || !/after|next/.test(later))) {
     const asked = [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
     const day = weekdayIn(later === 'next day' ? 'day after' : later)!;
     const name = new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' });
-    const { looks } = looksFor(pool, occasionIn(asked), seed, { ...NO_WISH, other: true }, [], shown, sceneIn(asked));
+    const { looks } = looksFor(pool, occasionIn(asked), seed, { ...NO_WISH, other: shown.length > 0 }, [], shown, sceneIn(asked));
     if (looks.length) {
       const ids = looks.map((o) => o.items.map((i) => i.id));
       return { ...base, content: `For ${name}: ${lower(describe(looks[0]))}`, outfits: ids.map((itemIds, n) => ({ title: n ? `Option ${n + 1}` : 'My pick', itemIds })), actions: [{ type: 'plan', label: `Plan the first for ${name}`, day, itemIds: ids[0] }], followUps: ['Plan my week', 'Something else'] };

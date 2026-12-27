@@ -129,7 +129,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:and |but |ok |maybe |do )*(boots|heels|sneakers|flats|loafers|sandals)(?: instead)[?.! ]*$/i, 'with $1'],
   [/^(?:(?:is|isn'?t) (?:it|this|that) )?(?:covered enough|modest enough|too (?:revealing|short|tight|low|low[- ]cut|skimpy))(?: enough)?[?.! ]*$/i, 'something modest'],
   [/^(?:and |but |ok )*without (?:showing|baring) (?:off )?(?:my |any )?(legs|arms|shoulders|skin|knees|stomach)[?.! ]*$/i, 'cover my $1'],
-  [/^(?:so |ok |well )*what can (?:i|we|you) (?:make|put together|do)(?: with (?:this|that|it|these|what i have|what i own|my clothes))?[?.! ]*$/i, 'what outfits can i make'],
+  [/^(?!.*\bcan you do\b)(?:so |ok |well )*what can (?:i|we|you) (?:make|put together|do)(?: with (?:this|that|it|these|what i have|what i own|my clothes))?[?.! ]*$/i, 'what outfits can i make'],
   [/^(?:and |but |it'?s |that'?s |its |a bit |a little |way )*(?:too tight|less tight|looser|baggier)[?.! ]*$|^(?:and |but |maybe |some )*(?:loose|baggy|looser|baggier) (?:ones?|fit|clothes)[?.! ]*$|^(?:something |more )(?:baggy|baggier|looser|less tight|not tight)[?.! ]*$/i, 'something comfortable'],
   [/^(?:and |but )*(?:it'?s |its |for )(?:like |about |a )?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve) hours?(?: long| flight)?[?.! ]*$/i, 'something comfortable'],
   [/^(?:what |how do i |i want to |help me )?match(?:es|ing)? (?:with )?my ([a-z][a-z ]*?)[?.! ]*$/i, 'what goes with my $1'],
@@ -205,7 +205,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:dupes?|alternatives?|something like|similar) (?:for|to|like)? ?(?:the )?(?:adidas |nike )?(sambas?|gazelles?|air force ones|af1s?|dunks|jordans|new balances?|converse|vans|golden goose)[?.! ]*$/i, 'find me sneakers'],
   [/^(?:it'?s |its |it got |its getting |it'?s getting |but )?colder(?: (?:now|today|outside|than that))?[?.! ]*$/i, 'something warmer'],
   [/^(?:so )?what (?:can|do|else can) (?:you|u|this app|hanger) (?:do|help (?:me )?with)[?.! ]*$/i, 'help'],
-  [/^plan (?:for )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)[?.! ]*$/i, 'what should i wear on $1'],
+  [/^plan (?:for )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)[?.! ]*$/i, '$1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
