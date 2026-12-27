@@ -239,7 +239,7 @@ html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
 .ask-home:has(.today) .first-piece { display: none; }
 
 /* Clothes slip under the bar at the top instead of being cut off by it. */
-.words-bar::after, header.top.on-ask::after, header.top.on-stylist::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 18px; pointer-events: none; background: linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 60%, transparent) 45%, transparent); }
+.words-bar::after, header.top.on-ask::after, header.top.on-stylist::after { content: ''; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none; background: var(--grain), var(--bg); -webkit-mask-image: linear-gradient(transparent calc(100% - 18px), #000 calc(100% - 18px), rgba(0, 0, 0, 0.6) calc(100% - 10px), transparent); mask-image: linear-gradient(transparent calc(100% - 18px), #000 calc(100% - 18px), rgba(0, 0, 0, 0.6) calc(100% - 10px), transparent); }
 .detail-head .actions { align-items: center; }
 .strip-price { font-size: 0.75rem; }
 
