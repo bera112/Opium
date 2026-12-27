@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Item } from '../types';
-import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
+import { dayKey, hasChoice, sortBySlot, todaysOutfit } from '../lib/outfits';
 import { dressFor, temp, todaysWeather, weatherAvailable, type Place, type Weather } from '../lib/weather';
 import { OutfitBoard } from './OutfitBoard';
 import { Icon } from './Icon';
@@ -57,6 +57,7 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen,
   if (!items?.length) return null;
   const title = logged ? 'Wearing today' : usePlan ? 'Planned for today' : 'Today';
 
+  const more = hasChoice(wardrobe) || usePlan;
   const another = (step: 1 | -1) => {
     setPinned(null);
     setOffset(Math.max(0, offset + step));
@@ -64,7 +65,7 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen,
 
   return (
     <section className="today">
-      <OutfitBoard stage cheer={logged} items={items} onPiece={onOpen} onNext={logged ? undefined : another} />
+      <OutfitBoard stage cheer={logged} items={items} onPiece={onOpen} onNext={logged || !more ? undefined : another} />
       <div className="look-foot">
         <span>
           <b>{title}</b>
@@ -78,9 +79,11 @@ export function TodayCard({ wardrobe, wornToday, planned, place, onWear, onOpen,
           )
         ) : (
           <>
-            <button className="icon-btn" aria-label="Show another outfit" title="Another" onClick={() => another(1)}>
-              <Icon name="shuffle" size={19} />
-            </button>
+            {more && (
+              <button className="icon-btn" aria-label="Show another outfit" title="Another" onClick={() => another(1)}>
+                <Icon name="shuffle" size={19} />
+              </button>
+            )}
             <button
               className="btn primary"
               onClick={() => {

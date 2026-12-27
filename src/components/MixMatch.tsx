@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Category, Item, Style } from '../types';
-import { currentSeason, generateOutfits, outfitKey, scoreOutfit, sortBySlot } from '../lib/outfits';
+import { currentSeason, generateOutfits, hasChoice, outfitKey, scoreOutfit, sortBySlot } from '../lib/outfits';
 import { shareOutfit } from '../lib/share';
 import { tap } from '../lib/native';
 import { OutfitBoard } from './OutfitBoard';
@@ -124,6 +124,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
     set(id, list[(list.findIndex((o) => o.id === item.id) + step + list.length) % list.length].id);
     void tap();
   };
+  const more = hasChoice(wardrobe);
   const missing = rows.filter((r) => !chosen(r.id) && !(dress && r.id === 'bottom'));
 
   return (
@@ -156,7 +157,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
           </div>
         ) : (
           <p className="mix-verdict" role="status">
-            {complete ? window.matchMedia('(hover: hover)').matches ? 'Click a piece to change it' : 'Swipe a piece to change it' : 'Pick a top, bottom and shoes'}
+            {complete ? !more ? 'Add one more piece to mix and match' : window.matchMedia('(hover: hover)').matches ? 'Click a piece to change it' : 'Swipe a piece to change it' : 'Pick a top, bottom and shoes'}
           </p>
         )}
 
@@ -164,14 +165,20 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
           <button className={`icon-btn save-look ${saved ? 'on' : ''}`} disabled={!complete || saved} aria-label={saved ? 'Saved' : 'Save'} title={saved ? 'Saved' : 'Save'} onClick={() => onSave(items, score, reasons, 'any')}>
             <Icon name="heart" size={21} filled={saved} />
           </button>
-          <button className="btn primary" onClick={() => shuffle()}>
-            <Icon name="shuffle" size={16} /> Shuffle
-          </button>
+          {more ? (
+            <button className="btn primary" onClick={() => shuffle()}>
+              <Icon name="shuffle" size={16} /> Shuffle
+            </button>
+          ) : (
+            <button className="btn primary" disabled={!complete} onClick={() => onTryOn(items)}>
+              Style it
+            </button>
+          )}
           <More
             label="More for this outfit"
             items={[
               ...missing.map((r) => ({ label: `Add ${r.id === 'outer' ? 'a jacket' : r.id === 'acc' ? 'an accessory' : r.label.toLowerCase()}`, icon: 'plus' as const, run: () => setSlot(r.id) })),
-              { label: 'Style it', icon: 'person', run: () => onTryOn(items), disabled: !complete },
+              ...(more ? [{ label: 'Style it', icon: 'person' as const, run: () => onTryOn(items), disabled: !complete }] : []),
               { label: 'Save as image', icon: 'share', run: () => shareOutfit(items), disabled: !complete },
               ...(onIdeas ? [{ label: 'Ready-made ideas', icon: 'sparkle' as const, run: onIdeas }] : []),
             ]}

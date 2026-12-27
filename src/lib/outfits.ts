@@ -412,6 +412,12 @@ export function sameKind(item: Item, wardrobe: Item[]): Item[] {
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 /** What a closet still needs for its first outfit, in words: "a bottom and a pair of shoes". Empty when it has enough. */
+/** Whether there is more than one outfit to choose from: with a tee, jeans and one pair of shoes there is nothing to shuffle. */
+export function hasChoice(items: Item[]): boolean {
+  const n = (c: Item['category']) => items.filter((i) => i.category === c && !i.away).length;
+  return (n('top') * n('bottom') + n('dress')) * Math.max(1, n('shoes')) * (1 + n('outerwear')) * (1 + n('accessory')) > 1;
+}
+
 export function stillNeeds(items: Item[]): string {
   const has = (c: Item['category']) => items.some((i) => i.category === c);
   const need = [!has('top') && !has('dress') && 'a top', !has('bottom') && !has('dress') && 'a bottom', !has('shoes') && 'a pair of shoes'].filter(Boolean);

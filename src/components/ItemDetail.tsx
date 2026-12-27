@@ -1,10 +1,11 @@
 import { price } from '../lib/money';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Item } from '../types';
-import { currentSeason, generateOutfits, matchStats, plural, similarOwned } from '../lib/outfits';
+import { currentSeason, generateOutfits, matchStats, plural, similarOwned, stillNeeds } from '../lib/outfits';
 import { sits } from '../lib/board';
 import { StoredArt } from './Rails';
 import { OutfitCard } from './OutfitCard';
+import { FilePick } from './FilePick';
 import { Icon } from './Icon';
 import { More } from './More';
 import { commissionOn, shopClicked, shopLink } from '../lib/buy';
@@ -25,6 +26,8 @@ interface Props {
   onTryOn: (items: Item[]) => void;
   onWore: (item: Item) => void;
   onAway: (item: Item, away: boolean) => void;
+  /** Photos of more clothes, offered when there is nothing to wear this with yet. */
+  onPhotos: (files: File[]) => void;
   /** Hide a store find for good. */
   onDismiss?: (item: Item) => void;
 }
@@ -52,7 +55,10 @@ export function ItemDetail(p: Props) {
   const stats = useMemo(() => matchStats(item, wardrobe), [item, wardrobe]);
   const similar = useMemo(() => (isOwned ? [] : similarOwned(item, wardrobe)), [item, wardrobe, isOwned]);
   // One plain sentence instead of scores, boxes and verdicts.
-  const line = isOwned
+  const need = stillNeeds([...wardrobe, item]);
+  const line = isOwned && need
+    ? `Add ${need}, and it starts making outfits.`
+    : isOwned
     ? [item.worn ? `Worn ${plural(item.worn, 'time')}` : 'Not worn yet', stats.partners ? `goes with ${plural(stats.partners, 'piece')} you own` : 'nothing to pair it with yet'].join(', ') + '.'
     : similar.length
       ? `You already own something like it: ${similar[0].name.toLowerCase()}.`
@@ -81,15 +87,21 @@ export function ItemDetail(p: Props) {
           <div className="actions">
             {isOwned ? (
               <>
-                <button className="btn primary" onClick={styleIt}>
-                  Style it
-                </button>
+                {need ? (
+                  <FilePick className="btn primary" accept="image/*" multiple onFiles={p.onPhotos}>
+                    <Icon name="camera" size={16} /> Add photos
+                  </FilePick>
+                ) : (
+                  <button className="btn primary" onClick={styleIt}>
+                    Style it
+                  </button>
+                )}
                 <More
                   label="More options"
                   items={[
                     { label: 'Wore it today', icon: 'check', run: () => p.onWore(item) },
                     { label: item.away ? 'It’s clean again' : 'In the laundry', icon: 'undo', run: () => p.onAway(item, !item.away) },
-                    { label: 'Outfits around it', icon: 'layers', run: () => p.onBuildAround(item) },
+                    ...(need ? [] : [{ label: 'Outfits around it', icon: 'layers' as const, run: () => p.onBuildAround(item) }]),
                     { label: 'Edit details', icon: 'edit', run: () => p.onEdit(item) },
                     { label: 'Remove from closet', icon: 'trash', run: () => setConfirmRemove(true) },
                   ]}
@@ -129,19 +141,19 @@ export function ItemDetail(p: Props) {
         </div>
       </div>
 
-      <div className="section-head">
+      {!need && <div className="section-head">
         <h3>Wear it with</h3>
-        {!!outfits?.length && (
+        {(outfits?.length ?? 0) > 1 && (
           <button className="icon-btn" onClick={() => setSeed((s) => s + 1)} aria-label="Show other outfits" title="Shuffle">
             <Icon name="shuffle" size={16} />
           </button>
         )}
-      </div>
-      {!outfits ? (
+      </div>}
+      {need ? null : !outfits ? (
         <div className="look-row waiting" />
       ) : outfits.length === 0 ? (
         <p className="empty">
-          Not enough pieces yet to complete an outfit with this. Add {item.category === 'bottom' ? 'some tops' : item.category === 'top' ? 'some bottoms' : 'tops and bottoms'} to your wardrobe.
+          Nothing good with this yet. A few more pieces will change that.
         </p>
       ) : (
         <div className="look-row" data-noswipe>

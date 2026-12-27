@@ -53,7 +53,13 @@ export function colorIn(name: string): string | undefined {
   // "Light denim" and "sky blue" win over the plain word inside them.
   const first = hits.sort((a, b) => a.at - b.at || b.c.length - a.c.length)[0];
   if (!first) return undefined;
-  const palette = COLORS.includes(first.c) ? first.c : first.c === 'blue' ? 'cobalt' : first.c === 'green' ? 'forest' : familyOf(first.c)?.[0].toLowerCase();
+  // A plain "blue" is a different blue on jeans than on a shirt.
+  if (first.c === 'blue') {
+    const kind = shapeIn(text);
+    const usual = kind === 'jeans' || /\bdenim\b/.test(text) ? 'Denim' : kind === 'shirt' || kind === 'blouse' ? 'Sky blue' : kind === 'tee' || kind === 'dress' ? 'Cobalt' : 'Navy';
+    return PALETTE.find((p) => p.name === usual)!.hex;
+  }
+  const palette = COLORS.includes(first.c) ? first.c : first.c === 'green' ? 'forest' : familyOf(first.c)?.[0].toLowerCase();
   return PALETTE.find((p) => p.name.toLowerCase() === palette)?.hex;
 }
 

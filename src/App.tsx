@@ -775,6 +775,7 @@ export default function App() {
             savedKeys={savedKeys}
             onWish={toggleWish}
             onUnwish={(id) => dispatch({ type: 'unwish', id })}
+            onPhotos={(files) => setModal({ kind: 'bulk', files })}
             onBuy={(item) => {
               dispatch({ type: 'buy', item });
               flash(`${item.name} added to your closet`);

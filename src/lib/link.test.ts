@@ -12,7 +12,7 @@ it('knows what a piece is from its name', () => {
 });
 
 it('knows the color from the name', () => {
-  for (const [name, color] of [['Navy wool coat', 'Navy'], ['light denim jeans', 'Light denim'], ['gray hoodie', 'Grey'], ['sky blue shirt', 'Sky blue']]) expect(colorName(colorIn(name)!)).toBe(color);
+  for (const [name, color] of [['Navy wool coat', 'Navy'], ['light denim jeans', 'Light denim'], ['gray hoodie', 'Grey'], ['blue jeans', 'Denim'], ['blue shirt', 'Sky blue'], ['sky blue shirt', 'Sky blue']]) expect(colorName(colorIn(name)!)).toBe(color);
   expect(colorIn('wool coat')).toBeUndefined();
 });
 
