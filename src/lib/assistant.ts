@@ -378,7 +378,11 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
   };
   if (wrong) drop((i) => wrong.has(i.shape));
   if (scene.indoors) drop((i) => i.shape === 'coat' || i.shape === 'jacket' || (i.category === 'accessory' && !['tie', 'watch', 'jewelry'].includes(i.shape)));
-  if (scene.rain) drop((i) => i.shape === 'sandals' || i.shape === 'flats' || i.shape === 'heels' || /suede|canvas|satin|silk/i.test(i.name));
+  if (scene.rain) {
+    drop((i) => i.shape === 'sandals');
+    drop((i) => i.shape === 'heels');
+    drop((i) => i.shape === 'flats' || /suede|canvas|satin|silk/i.test(i.name));
+  }
   if (scene.wind) drop((i) => i.shape === 'skirt' || i.shape === 'cap');
   if (scene.cool) drop((i) => i.shape === 'shorts' || i.shape === 'sandals');
   if (scene.snow) drop((i) => i.category === 'shoes' && i.shape !== 'boots');
@@ -567,14 +571,15 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   }
   const cold = /\bwarmer\b|\bcozier\b|\bcosier\b|(not|isn't) (that )?warm|too cold|\bfreezing\b|(it's|its|be|really|so) cold\b|\bsomething warm\b/.test(rest);
   const hot = /\bcooler\b|\blighter\b|too (warm|hot|heavy)|(it's|its|be|really|so) hot\b/.test(rest);
-  const up = /\bdressier\b|\bsmarter\b|\bfancier\b|\bnicer\b|more (formal|elegant|dressy|dressed)|too casual/.test(rest);
-  const down = /\bcasual\b(?<!too casual)|more (relaxed|comfortable|comfy|chill)|too (formal|dressy|fancy|smart|much)|\bcomfier\b|less (formal|dressy|fancy)/.test(rest);
+  const up = /\bdressier\b|\bsmarter\b|\bfancier\b|\bnicer\b|\bsexier\b|more (formal|elegant|dressy|dressed)|too casual/.test(rest);
+  const down = /\bcasual(?:ly)?\b(?<!too casual)|more (relaxed|comfortable|comfy|chill)|too (formal|dressy|fancy|smart|much)|\bcomfier\b|less (formal|dressy|fancy)/.test(rest);
   const change = rest.match(/\b(?:different|other|another|new|change|swap|switch)(?: out)?(?: the| my)?\s+([a-z -]+)/);
   const slot = change && WORDS.find(([re]) => re.test(change[1]));
   const swap = slot ? closet.find(slot[2])?.category : undefined;
   const other = !swap && /\b(something|anything|someone|what) else\b|\banother\b|\bdifferent\b|\bother (options?|ideas?|looks?|outfits?)\b|\bmore (options|ideas|looks|outfits)\b|^(and |just )?one more( please)?$|\bnot (this|that|these|those|it)\b|don't like|\bnone of (them|those|these)\b|hate (it|them|those|these|that|this)|try again|^(?:so |ok |and )?(?:what|now what)(?: then| now)?[\s!.?]*$|^(again|next|more|nah|nope|no)[\s!.]*$/.test(rest);
   const withIt = rest.match(/\b(?:with|wear|style|around|using|use|pair) (?:my|the|some|a )\s*([a-z' -]+)/) ?? rest.match(/\b(?:what|how) about (?:my |the |some |a )?(?!shoes\b|tops?\b|bottoms?\b)([a-z' -]+)/) ?? rest.match(/\b(?:want to|wanna|like to|gonna|going to) wear ([a-z' -]+)/);
-  const bareWith = withIt ? undefined : rest.match(/^\s*(?:and |ok |but |now )?(?:with|add) (?:an? |some |my |the )?([a-z' -]+)$/);
+  const bareWith = withIt ? undefined : rest.match(/^\s*(?:and |ok |but |now )?(?:with|add|and|plus) (?:an? |some |my |the )([a-z' -]+?)[.!? ]*$/) ?? rest.match(/^\s*(?:and |ok |but |now )?(?:with|add) ([a-z' -]+)$/);
+  if (/\b(?:flat|flatter|comfortable|comfier|comfy|sensible|walking) shoes\b|\bmy feet hurt\b/.test(rest) && closet.some((i) => i.category === 'shoes' && i.shape !== 'heels')) without.push(meant('heels', [])!);
   if (/\bfewer (pieces|things|items)\b|\bsimpler\b|\bless stuff\b|\bminimal\b|\btoo many (pieces|things)\b/.test(rest)) without.push(meant('accessories', [])!);
   const many = /\b([2-6]|two|three|four|five|six) (?:different |new |more |good )?(?:outfits|looks|ideas|options|fits)\b/.exec(rest)?.[1];
   const named = [...closet].sort((a, b) => b.name.length - a.name.length).find((i) => rest.includes(i.name.toLowerCase()) && !without.some((x) => x.hit(i)));
@@ -607,6 +612,9 @@ const occasionIn = (q: string) => {
 };
 
 const SMALL_TALK = /^(ok(ay)?|cool|nice|great|love it|perfect|yes|yeah|thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/;
+
+/** "Boots are", but "a dress is". */
+const many = (name: string) => /s$/.test(name) && !/(?:dress|sundress|ss)$/i.test(name);
 
 const NOD = /^(?:Good to know|That one’s beyond me|Good\. What’s next|Nice)/;
 
@@ -842,7 +850,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   const kind = slot && last?.length ? WORDS.find(([re]) => re.test(slot)) : undefined;
   if (kind && last) {
     const it = last.find(kind[2]);
-    if (it) return { ...base, content: `The ${it.name.toLowerCase()}. ${/s$/.test(it.name) ? 'They go' : 'It goes'} best with the rest.`, followUps: [`Different ${kind[1]}`, 'Something else'] };
+    if (it) return { ...base, content: `The ${it.name.toLowerCase()}. ${many(it.name) ? 'They go' : 'It goes'} best with the rest.`, followUps: [`Different ${kind[1]}`, 'Something else'] };
   }
   if (/\b(delete|remove|get rid of|throw (out|away))\b/.test(q) && meant(q, ctx.wardrobe))
     return { ...base, content: 'Open it in your closet, tap the three dots and choose Remove. You can undo it right after.', actions: [{ type: 'go', label: 'Open my closet', to: 'closet' }] };
@@ -854,7 +862,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const most = [...ctx.wardrobe].filter((i) => i.worn).sort((a, b) => (b.worn ?? 0) - (a.worn ?? 0)).slice(0, 3);
     if (/\bbest\b/.test(q) || !most.length) {
       const top = ctx.wardrobe.filter((i) => !i.away && i.category !== 'accessory').map((i) => ({ i, n: matchStats(i, ctx.wardrobe.filter((x) => x.id !== i.id)).outfits })).sort((a, b) => b.n - a.n)[0];
-      if (top?.n) return { ...base, content: `${/\bbest\b/.test(q) ? '' : 'You haven’t logged enough to say yet, but your hardest worker is ready. '}Your ${top.i.name.toLowerCase()} ${/s$/.test(top.i.name) ? 'make' : 'makes'} ${countOutfits(top.n, 'good outfit')}, more than anything else you own.`, followUps: [`What goes with my ${top.i.name.toLowerCase()}?`] };
+      if (top?.n) return { ...base, content: `${/\bbest\b/.test(q) ? '' : 'You haven’t logged enough to say yet, but your hardest worker is ready. '}Your ${top.i.name.toLowerCase()} ${many(top.i.name) ? 'make' : 'makes'} ${countOutfits(top.n, 'good outfit')}, more than anything else you own.`, followUps: [`What goes with my ${top.i.name.toLowerCase()}?`] };
     } else return { ...base, content: `Your ${list(most.map((i) => `${i.name.toLowerCase()} (${i.worn === 1 ? 'once' : `${i.worn} times`})`))}.`, followUps: ['What am I not wearing?', `What goes with my ${most[0].name.toLowerCase()}?`] };
   }
   if (/\b(how many|number of) (different )?(outfits|looks|combinations)\b/.test(q)) {
@@ -1059,7 +1067,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
         const rank = (x: (typeof looks)[number]) => x.look.score + (suits(x.i) ? 0.5 : 0) + (occasion === 'smart' || occasion === 'formal' ? 0.2 * rankOf(x.i) : 0);
         const [win, lose] = rank(looks[0]) >= rank(looks[1]) ? looks : [looks[1], looks[0]];
         const why = suits(win.i) && !suits(lose.i) ? 'They suit it better.' : rankOf(win.i) > rankOf(lose.i) && occasion ? 'They’re the smarter of the two.' : 'Both work, though.';
-        const plural = /s$/.test(win.i.name);
+        const plural = many(win.i.name);
         return {
           ...base,
           content: `${the(win.i).replace(/^t/, 'T')}. ${plural ? why : why.replace('They suit', 'It suits').replace('They’re', 'It’s')} ${describe(win.look, true)}`,
@@ -1150,7 +1158,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
     if (looks.length)
       return {
         ...base,
-        content: yes ? `Yes, ${the(it)} ${/s$/.test(it.name) ? 'work' : 'works'} for that. ${describe(looks[0], true)}` : `${the(it).replace(/^t/, 'T')} ${/s$/.test(it.name) ? 'are' : 'is'} a bit too relaxed for that. ${describe(looks[0], true)}`,
+        content: yes ? `Yes, ${the(it)} ${many(it.name) ? 'work' : 'works'} for that. ${describe(looks[0], true)}` : `${the(it).replace(/^t/, 'T')} ${many(it.name) ? 'are' : 'is'} a bit too relaxed for that. ${describe(looks[0], true)}`,
         outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: ids(o) })),
         actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids(looks[0]) }],
       };
@@ -1446,7 +1454,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // Just "which shoes?", with no outfit on screen.
   const bare = /^(?:ok(?:ay)?,? |so,? |and |then |but )*(?:which|what|what about(?: the)?|and) ([a-z]+)(?: then| with (?:it|that|this|them)| though)?[?.! ]*$/.exec(q)?.[1];
   const bareKind = bare && !/^(?:outfit|else|now|next|color|colour|day|time|size|weather)s?$/.test(bare) ? WORDS.find(([re]) => re.test(bare)) : undefined;
-  const asked = bareKind ? bare : (/\b(?:which|what|pick|choose|find|suggest)(?: (?:a|an|me|some|out|my|the|pair of|good))* ([a-z]+)(?: (?:should|do|can|could|would) i (?:wear|take|bring|use|put on|pick)\b| for me\b| (?:for|to wear|today|tonight)\b)/.exec(q)?.[1] ?? /\bhelp me (?:pick|choose|find)(?: out)? (?:a|an|some|my|the)(?: pair of)? ([a-z]+)[?.! ]*$/.exec(q)?.[1]);
+  const asked = bareKind ? bare : (/\b(?:which|what|pick|choose|find|suggest)(?: (?:a|an|me|some|out|my|the|pair of|good))* ([a-z]+)(?: (?:should|do|can|could|would) i (?:wear|take|bring|use|put on|pick)\b| for me\b| (?:for|to wear|today|tonight)\b)/.exec(q)?.[1] ?? /\bhelp me (?:pick|choose|find)(?: out)? (?:a|an|some|my|the)(?: pair of)? ([a-z]+)[?.! ]*$/.exec(q)?.[1] ?? /^(?:an? |some |good |nice |the |best )*(shoes|sneakers|boots|heels|jacket|coat|blazer|top|shirt|pants|trousers|skirt|bag|purse|hat|belt|tie|jewelry) for \w/.exec(q)?.[1]);
   const sort = asked && !/^(outfit|look|clothes|thing|color|colour)s?$/.test(asked) ? WORDS.find(([re]) => re.test(asked)) : undefined;
   if (sort && !first.keep.length) {
     const near = (i: Item) => sort[2](i) || (/jacket|coat/.test(sort[1]) && i.category === 'outerwear');
@@ -1480,7 +1488,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     return { ...base, content: `${next.say}${looks.length ? ` Like this, with your ${mine[0].name.toLowerCase()}.` : ''}`, outfits: looks.slice(0, 2).map((o, n) => ({ title: n ? 'Or this' : 'My pick', itemIds: o.items.map((i) => i.id) })), followUps: ['What should I wear today?'] };
   }
   // "What goes with a pink shirt?" when there is none: show it with one from Shop.
-  const wanted = !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\b(?:what|which)\b.*\bmatch(?:es)? (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
+  const wanted = !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /^(?:a |an |some |the best |best |which |what )?(?:shoes|jacket|coat|top|shirt|bag|belt|pants|trousers|sweater|boots|heels|jewelry|necklace|tie) for (?:a |an |my |the )([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\b(?:what|which)\b.*\bmatch(?:es)? (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
   const kindOf = wanted ? meant(wanted, ctx.wardrobe) : undefined;
   if (kindOf) keep = pool.filter(kindOf.hit).slice(0, 1);
   // "Something with jeans and boots" means both.
@@ -1508,7 +1516,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
   if (keep.length) {
     // "What jacket goes over my dress?" needs a jacket in every answer.
-    const kind = /\b(?:what|which) (?:kind of |sort of )?([a-z]+) (?:go(?:es)?|works?|looks? good|should i|do i|can i|to wear)\b/.exec(first.rest)?.[1];
+    const kind = /\b(?:what|which) (?:kind of |sort of )?([a-z]+) (?:go(?:es)?|works?|looks? good|should i|do i|can i|to wear)\b/.exec(first.rest)?.[1] ?? /^(?:a |an |some |the best |best )?([a-z]+) for (?:a |an |my |the )/.exec(first.rest)?.[1];
     const near = kind && !/^(colou?r|outfit|look|thing)s?$/.test(kind) ? WORDS.find(([re]) => re.test(kind)) : undefined;
     const partners = near ? pool.filter((i) => (near[2](i) || (/jacket|coat/.test(near[1]) && i.category === 'outerwear')) && !keep.some((k) => k.category === i.category)) : [];
     const each = partners.flatMap((p) => looksFor(pool, occasionIn(first.rest), seed, first, [...keep, p], [], scene).looks.slice(0, 1)).sort((x, y) => y.score - x.score).slice(0, 3);
