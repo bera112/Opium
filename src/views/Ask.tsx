@@ -380,9 +380,11 @@ export function Ask(p: Props) {
                 const items = resolve(o.itemIds);
                 const s = scoreOutfit(items);
                 const plan = planFor(t, o.itemIds);
+                // A whole week is a list; a plan for one day is still the outfit to look at.
+                const week = (t.actions ?? []).filter((x) => x.type === 'plan').length > 1;
                 return (
                   <div key={k} className="chat-outfit">
-                    {k === 0 && !plan ? (
+                    {k === 0 && !week ? (
                       <OutfitBoard items={items} onPiece={p.onOpen} />
                     ) : (
                       <div className="chat-pieces">
@@ -404,8 +406,8 @@ export function Ask(p: Props) {
                             <Icon name="check" size={16} /> Planned
                           </span>
                         ) : plan ? (
-                          <button className={(t.actions ?? []).filter((x) => x.type === 'plan').length > 1 ? 'inline-link strong' : 'btn primary small'} aria-label={`Plan: ${o.title}`} onClick={() => act(plan, n)}>
-                            Plan
+                          <button className={week ? 'inline-link strong' : 'btn primary small'} aria-label={`Plan: ${o.title}`} onClick={() => act(plan, n)}>
+                            {week || plan.type !== 'plan' ? 'Plan' : `Plan ${new Date(`${plan.day}T12:00`).toLocaleDateString('en-US', { weekday: 'short' })}`}
                           </button>
                         ) : (
                           <button className="icon-btn save-look" aria-label={`Save: ${o.title}`} title="Save" onClick={() => p.onSaveOutfit(items, s.score, [o.title, ...s.reasons])}>

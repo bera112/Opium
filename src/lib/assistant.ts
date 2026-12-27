@@ -93,6 +93,7 @@ How to answer:
 - Be plain and brief: one or two short sentences, like a good tailor. No greetings, compliments, filler or emojis. Name their actual pieces.
 - When they ask what to wear, give complete outfits using only closet ids: a top and bottom (or a dress or jumpsuit), shoes, and optionally outerwear and one accessory. Never two pieces of one category. Skip pieces marked away (in the wash). Prefer pieces they haven't worn in a while and that suit the season.
 - If buyLess is true, they want to buy less: never suggest buying; answer with what they own.
+- Your earlier outfits are in the conversation with their ids. "Warmer", "different shoes" or "not that" is about the last one: change what they asked and keep the rest. What they ruled out ("no boots") stays out for the whole conversation.
 - When buying is relevant, recommend from the "shop" list by id, using its "why" when it fits. Never invent shop ids. At most 3.
 - If they send a photo: say what the piece is, how it would work with their closet, and suggest outfits with it. If it is something they want to buy, add a "search" action to find it in stores. If it looks like their own piece, add an "addToCloset" action.
 - Offer useful next steps as actions (buttons the person taps): "tryOn" (itemIds), "wear" (log as worn today, itemIds), "plan" (day YYYY-MM-DD, itemIds), "search" (query, words to search stores for${''}), "addToCloset", "go" (to: closet, outfits, shop, planner, pack, style or finds). Give each a short label like "Style it" or "Plan for Friday". 0-3 actions.
@@ -102,12 +103,17 @@ Format: first write your reply as plain text (no markdown, no JSON). Then, on a 
 Use empty arrays when there is nothing to show.`;
 
 
+/** Where the words end and the cards begin, even when the marker is missing. */
+const endOfWords = (t: string) => /<<|\n\s*```|\n\s*\{\s*(?:"|$)/.exec(t)?.index ?? -1;
+/** Chat shows plain words: no asterisks, hashes or bullets left over from markdown. */
+const plainWords = (t: string) => t.replace(/\*\*|__|`/g, '').replace(/^#+\s+/gm, '').replace(/^\s*[-*•]\s+/gm, '').replace(/(^|\s)\*(\S[^*\n]*)\*/g, '$1$2').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/ {2,}/g, ' ').trim();
+
 /** The readable part of an answer that is still being written. */
 export function replySoFar(text: string): string {
   const t = text.trimStart();
-  if (t.startsWith('{')) return '';
-  const cut = t.indexOf('<<');
-  return (cut >= 0 ? t.slice(0, cut) : t).trim();
+  if (/^(?:\{|```)/.test(t)) return '';
+  const cut = endOfWords(t);
+  return plainWords(cut >= 0 ? t.slice(0, cut) : t);
 }
 
 /** Turns a finished answer (reply, marker, JSON) into the shape clean() reads. */
@@ -126,8 +132,17 @@ export function parseAnswer(text: string): Record<string, unknown> {
     }
   };
   if (at >= 0) return { ...json(t.slice(at + MARK.length)), reply: t.slice(0, at).trim() };
-  if (t.startsWith('{')) return json(t);
-  return { reply: t };
+  if (/^(?:\{|```)/.test(t)) return json(t);
+  const cut = endOfWords(t);
+  return cut >= 0 ? { ...json(t.slice(cut)), reply: t.slice(0, cut).trim() } : { reply: t };
+}
+
+/** An earlier answer the way the AI wrote it, cards included, so "warmer" is about the outfit on screen. */
+export function recall(t: AssistantTurn, streamed: boolean): string {
+  const words = t.content || (t.image ? '(sent a photo)' : '');
+  if (t.role !== 'assistant' || !(t.outfits?.length || t.picks?.length)) return words;
+  const cards = { outfits: (t.outfits ?? []).map((o) => ({ title: o.title, itemIds: o.itemIds })), picks: (t.picks ?? []).map((p) => ({ itemId: p.itemId, reason: p.reason })) };
+  return streamed ? `${words}\n${MARK}${JSON.stringify(cards)}` : JSON.stringify({ reply: words, ...cards });
 }
 
 const daysAgo = (t?: number) => (t ? Math.round((Date.now() - t) / 86400000) : undefined);
@@ -196,7 +211,7 @@ interface SampleFn {
 export async function askAssistant(ctx: AssistantContext, history: AssistantTurn[], photo?: string, onText?: (reply: string) => void, signal?: AbortSignal): Promise<AssistantTurn> {
   await requireAiConsent();
   const data = contextFor(ctx);
-  const messages = history.slice(-12).map((t) => ({ role: t.role, content: t.content || (t.image ? '(sent a photo)' : '') }));
+  const messages = history.slice(-12).map((t) => ({ role: t.role, content: recall(t, IS_ARTIFACT) }));
   while (messages.length && messages[0].role !== 'user') messages.shift();
   let raw: Record<string, unknown>;
   if (IS_ARTIFACT) {
@@ -227,6 +242,8 @@ export async function askAssistant(ctx: AssistantContext, history: AssistantTurn
   } else {
     raw = await post('/api/chat', { context: data, messages, photo });
   }
+  // Cut off or garbled: the caller falls back to the on-device stylist.
+  if (!String(raw.reply ?? '').trim() && !(raw.outfits as unknown[] | undefined)?.length) throw new Error('I couldn’t answer that one. Try again.');
   return clean(raw, ctx);
 }
 
@@ -234,8 +251,18 @@ export async function askAssistant(ctx: AssistantContext, history: AssistantTurn
 export function clean(raw: Record<string, unknown>, ctx: AssistantContext): AssistantTurn {
   const own = new Set(ctx.wardrobe.map((i) => i.id));
   const shop = new Set(ctx.shop.map((i) => i.id));
-  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]).filter((x) => x != null) : []);
   const ids = (v: unknown) => arr<string>(v).map(String).filter((id) => own.has(id) || shop.has(id));
+  const mine = new Map(ctx.wardrobe.map((i) => [i.id, i]));
+  /** One piece of each kind, two extras at most, nothing that's in the wash or made up. */
+  const wearable = (v: unknown) => {
+    const said = arr<string>(v).map(String);
+    const seen: Partial<Record<Item['category'], number>> = {};
+    const kept = said.map((id) => mine.get(id)).filter((i): i is Item => !!i && !i.away && (seen[i.category] = (seen[i.category] ?? 0) + 1) <= (i.category === 'accessory' ? 2 : 1));
+    // Losing the trousers to a made-up id leaves half an outfit: skip that one.
+    const whole = kept.some((i) => i.category === 'dress') || (kept.some((i) => i.category === 'top') && kept.some((i) => i.category === 'bottom'));
+    return kept.length === said.length || whole ? kept.map((i) => i.id) : [];
+  };
   const actions: AssistantAction[] = [];
   for (const a of arr<Record<string, unknown>>(raw.actions)) {
     const label = String(a.label ?? '').slice(0, 40);
@@ -255,9 +282,9 @@ export function clean(raw: Record<string, unknown>, ctx: AssistantContext): Assi
   }
   return {
     role: 'assistant',
-    content: String(raw.reply ?? '').trim() || 'Here’s what I’d do.',
+    content: plainWords(String(raw.reply ?? '')) || 'Here’s what I’d do.',
     outfits: arr<{ title?: unknown; itemIds?: unknown }>(raw.outfits)
-      .map((o) => ({ title: String(o.title ?? ''), itemIds: arr<string>(o.itemIds).filter((id) => own.has(id)) }))
+      .map((o) => ({ title: String(o.title ?? ''), itemIds: wearable(o.itemIds) }))
       .filter((o) => o.itemIds.length >= 2)
       .slice(0, 3),
     picks: arr<{ itemId?: unknown; reason?: unknown }>(raw.picks)
