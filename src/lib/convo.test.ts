@@ -253,3 +253,10 @@ it('remarks in the middle of a plan get a real answer', () => {
   expect(talk('going camping', 'anything else to bring')[1].content).toMatch(/Spare socks/);
   for (const q of ['too stiff', 'what would you change', 'i dont have that', 'then what do i do', 'standing the whole time']) expect(talk('dinner tonight', q)[1].content, q).not.toMatch(/beyond me|Good to know/);
 });
+
+it('owning just one of something is not a new piece, and a lost remark keeps the subject', () => {
+  expect(talk('i only have this suit')[0].actions ?? []).toEqual([]);
+  expect(talk('i only have one coat')[0].content).toMatch(/One is enough/);
+  expect(talk('work trip 3 days', 'one suit only', 'add a dinner')[2].content).toMatch(/for 3 days/);
+  expect(talk('work trip 3 days', 'purple monkey', 'add a dinner')[2].content).toMatch(/for 3 days/);
+});

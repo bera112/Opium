@@ -224,7 +224,22 @@ function pairing(q: string): string | undefined {
 }
 
 /** Asked with "wear" in it, but about something no closet here holds: underwear, jewelry, hair. */
+/** Read before anything else, because these sound like adding a piece or choosing between two. */
+const EARLY: [RegExp, string][] = [
+  // Owning one of something, and small questions that sound like something else.
+  [/^(?:but )?i only (?:have|own|got) (?:this|one|the one|a single|1) suit\b/, 'One good suit is plenty. Change the shirt, the tie and the shoes, and people see a different outfit. If the invitation says black tie, wear it with a white shirt, a black tie and your darkest shoes.'],
+  [/^(?:but )?i only (?:have|own|got) (?:this|one|the one|a single|1) (?:pair of )?(?:coat|jacket|blazer|dress|bag|jeans|boots|shoes|sneakers|belt|sweater)\b/, 'One is enough if you like it. Change what goes around it and it won’t look like the same outfit twice. Look after it, and buy the second only when you miss it.'],
+  [/\b(?:navy|blue|grey|gray|charcoal|black) (?:suit )?or (?:a )?(?:navy|blue|grey|gray|charcoal|black) suit\b/, 'Navy, if it’s your only one: it works for weddings, interviews and dinners, with black or brown shoes. Mid grey is the lighter choice for daytime and summer. Black is for funerals and black tie.'],
+];
+export const early = (question: string) => {
+  const q = question.toLowerCase().replace(/’/g, "'").trim();
+  return EARLY.find(([re]) => re.test(q))?.[1];
+};
+
 const BESIDE: [RegExp, string][] = [
+  [/^(?:are |is |would )?(?:my )?brown shoes (?:be )?(?:ok|okay|fine|alright|work)\b/, 'With navy, grey, olive, tan or denim, yes, and they look warmer than black. With an all-black outfit, at a funeral or at black tie, wear black.'],
+  [/^(?:i (?:want|need) |do i (?:have|own) )?(?:something|anything|a dress|dresses|a skirt|clothes|an outfit) (?:with|that has|that have) (?:real |actual |big )?pockets\b/, 'Trousers, jeans, shorts and most jackets have real ones. With a dress or a skirt, a jacket over it or a small crossbody bag does the same job.'],
+  [/^(?:so |ok )?what should i (?:change|fix|work on|improve) first\b/, 'Fit, then shoes, then color. When the shoulders sit right and the trousers end where they should, everything else already looks better. Most of that is one visit to a tailor.'],
   [/^(?:should|can|do|could) i (?:need to )?wear (?:a |my )?(?:wrist)?watch\b/, 'Yes, if you have one. A slim one on leather for dressy days, matched to your belt and shoes. A sport or smart watch suits everything casual. The one place to skip it is black tie.'],
   [/^(?:wish me (?:good )?luck|fingers crossed)[!. ]*$/, 'Good luck. You’ve got this, and you’ll look good doing it.'],
   [/\b(?:how long|what length|how low|where) (?:should|does|do|is|must) .*\bties?\b(?!.*\b(?:buy|from|go with)\b)|\btie length\b/, 'The tip should just touch your belt buckle. Too short? Start again with the wide end hanging lower.'],

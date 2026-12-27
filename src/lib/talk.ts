@@ -136,6 +136,9 @@ const SLIPS: [RegExp, string][] = [
   [/^any ((?:[a-z]+ )?(?:jeans|sweaters?|boots|shirts?|dress(?:es)?|skirts?|jackets?|coats?|sneakers|heels|hoodies?|blazers?|trousers|pants|chinos|shorts|bags?|hats?|belts?|scar(?:f|ves)|tees|t-?shirts|loafers|sandals))(?: in (?:my|the) closet| i (?:own|have))?[?.! ]*$/i, 'do i own $1'],
   [/^(?:it'?s |that'?s |looks |feels |a (?:bit|little) |way )*too (?:stiff|uptight|serious|buttoned[- ]up|corporate)(?: for me)?[?.! ]*$/i, 'more relaxed'],
   [/^(?:i'?ll be |i'?m )?standing (?:up )?(?:the whole (?:time|night|day)|all (?:day|night)|for hours)[?.! ]*$/i, 'something comfortable for walking all day'],
+  [/^(i(?:'?m| am) [a-z' ]+?) and (?:i )?(?:need|want) (?:something|an outfit|clothes|a look)(?: to wear)? (?:for|to) (.+?)[?.! ]*$/i, 'what should i wear to $2, $1'],
+  [/^(?:and |but |ok |just )*not (?:too |so )?(?:boring|plain|basic|bland|dull)[?.! ]*$/i, 'more colorful'],
+  [/^(?:the |my |our )?team(?:'?s)? (?:colou?rs? )?(?:is|are|wears) ([a-z]+)(?: and [a-z]+)?[?.! ]*$/i, 'something $1'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
@@ -238,6 +241,7 @@ export function carry(question: string, before: string, had: Had): string | unde
   // Packing goes on: "no heels", "with one nice dinner", "what should I pack".
   if (had.trip && /^(?:and |but |oh |yes )*(?:it'?s |its |we'?re |this is )?(?:all |mostly |just )?(?:for )?(?:a )?(?:work|business|fun|family|school|a conference|conference|meetings?)(?: trip)?$/.test(q)) return `${prev}, ${/work|business|conference|meeting/.test(q) ? 'for work' : 'casual'}`;
   if (had.trip && /^(?:and |but |ok |i (?:want|can|need) (?:to )?(?:only )?(?:bring|take|pack)? ?|only |just |with )*(?:one|1|a single) pair of shoes$/.test(q)) return `${prev}, one pair of shoes`;
+  if (had.trip && /^(?:and |but |ok |only |just |i only (?:have|own) )*(?:one|1|a single) (?:suit|jacket|coat|bag|carry[- ]?on)(?: only)?$/.test(q)) return prev;
   if (had.trip && /^(?:and |ok |so )*what (?:should|do|else should) i (?:pack|bring|take)$/.test(q)) return prev;
   if (had.trip && /^(?:and |but |ok )*(?:no|without|not) (?:[a-z]+ ?){1,3}$/.test(q)) return `${prev}, ${q.replace(/^(?:and |but |ok )+/, '')}`;
   if (had.trip && /^(?:and |but |also |plus |with |there'?s |we have |i have |we(?:'re| are) going to |add |include |make room for |i need (?:something|an outfit|one) for |i also need (?:something|an outfit) for |something for |one |a |the |nice |fancy )*(?:dinner|wedding|party|beach|gym|meeting|hike|hiking|conference)s?$/.test(q)) return `${prev}${/\b(?:trip|pack|travel)/.test(prev) ? '' : ' trip'} with a ${/(\w+?)s?$/.exec(q)![1]}`;
@@ -319,7 +323,7 @@ export function lastAsked(history: Said[], lookup: (id: string) => Item | undefi
   let aside = false;
   for (const [n, t] of history.entries()) {
     // The price, or a remark that only got a nod, leaves the subject as it was.
-    if (t.role === 'user' && asked && (PRICE.test(t.content) || (had.picks && PICKING.test(t.content)) || (had.picks && /^(?:ok )?(?:show me |any )?(?:more|others?|something else|anything else)[?.! ]*$/i.test(t.content)) || /^Good to know/.test(history[n + 1]?.content ?? ''))) {
+    if (t.role === 'user' && asked && (PRICE.test(t.content) || (had.picks && PICKING.test(t.content)) || (had.picks && /^(?:ok )?(?:show me |any )?(?:more|others?|something else|anything else)[?.! ]*$/i.test(t.content)) || /^(?:Good to know|That one’s beyond me|Tell me what to leave out)/.test(history[n + 1]?.content ?? ''))) {
       aside = true;
       continue;
     }
