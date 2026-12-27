@@ -6,6 +6,7 @@ import { colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
 import { saidToOwn } from './owned';
+import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
@@ -30,7 +31,10 @@ import { learnTaste, recommend, wants, type RecPick } from './recommend';
 
 export type AssistantAction =
   | { type: 'tryOn'; label: string; itemIds: string[] }
-  | { type: 'wear'; label: string; itemIds: string[] }
+  | { type: 'wear'; label: string; itemIds: string[]; /** A day in the past; today when missing. */ day?: string }
+  | { type: 'save'; label: string; itemIds: string[] }
+  | { type: 'away'; label: string; itemIds: string[]; away: boolean }
+  | { type: 'remove'; label: string; itemIds: string[] }
   | { type: 'plan'; label: string; day: string; itemIds: string[] }
   | { type: 'search'; label: string; query: string }
   | { type: 'addToCloset'; label: string }
@@ -837,7 +841,7 @@ const money0 = (n: number) => money(n, displayCurrency());
 function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: AssistantTurn): AssistantTurn | undefined {
   const last = [...history].reverse().find((t) => t.outfits?.length)?.outfits?.[0].itemIds.map(ctx.lookup).filter((i): i is Item => !!i);
   if (/^(what|how) (can|do|else can) you (do|help|work)|^(can you |please )*help( me)?[\s!?.]*$|^what are you|^who are you/.test(q))
-    return { ...base, content: 'I dress you from your own closet: for today, a date, a job interview or the snow. Ask what goes with a piece, whether something suits the occasion, what to buy next, or how to get a stain out.', followUps: ['What should I wear today?', 'Plan my week'] };
+    return { ...base, content: 'I dress you from your own closet: for today, a date, a job interview or the snow. Ask what goes with a piece, what to buy next or how to get a stain out. You can also just tell me things: “I bought a navy blazer”, “my jeans are in the wash”, “save it”, “plan it for Friday”.', followUps: ['What should I wear today?', 'Plan my week'] };
   if (last?.length && /^(but )?why\b|\bwhy (this|that|these|those|did you)/.test(q)) {
     const { reasons } = scoreOutfit(last, currentSeason());
     const good = reasons.filter((r) => !BAD.test(r)).slice(0, 3).map((r) => plainly(r));
@@ -953,18 +957,22 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/^(you'?re|youre|you are|u r|ur) (so |really )?(dumb|stupid|bad|useless|wrong|trash|ass)|^(that|this)('s| is|s)? (is )?(bad|ugly|trash|awful|terrible)/.test(q))
     return { ...base, content: 'Fair. Tell me what’s off, like “no boots” or “more relaxed”, and I’ll do better.', followUps: last?.length ? ['Something else'] : ['What should I wear today?'] };
   const shownNow = [...history].reverse().find((t) => t.outfits?.length)?.outfits;
-  const choice = last?.length ? /^(?:actually |ok |okay |just |please |yes |yeah |and |can you |let'?s )*(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|ok|yes|yeah|okay) (?:it|this|that|(?:the )?(first|1st|top|second|2nd|third|3rd|last|middle))(?: ?(?:one|outfit|look|option))?(?: (?:for )?(today|tomorrow))?[\s!.]*$/.exec(q) : null;
-  const nth = choice?.[2] ? { f: 0, '1': 0, t: 0, s: 1, '2': 1, m: 1, '3': 2, l: 99 }[/^third/.test(choice[2]) ? '3' : choice[2][0]] ?? 0 : 0;
+  const choice = last?.length ? /^(?:actually |ok |okay |just |please |yes |yeah |and |can you |let'?s )*(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) (?:it|this|that)|(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) )?(?:number |option )?(?:the )?(first|1st|top|second|2nd|third|3rd|last|middle|one|two|three|[123])(?= ?(?:one\b|outfit|look|option|for\b|on\b|[\s!.]*$)))(?: ?(?:one|outfit|look|option))?(?: (?:for |on )?(?:next )?(today|tomorrow|tonight|(?:sun|mon|tues|wednes|thurs|fri|satur)day))?[\s!.]*$/.exec(q) : null;
+  const verb = choice?.[1] ?? choice?.[2];
+  const nth = choice?.[3] ? ({ first: 0, '1st': 0, top: 0, one: 0, '1': 0, second: 1, '2nd': 1, middle: 1, two: 1, '2': 1, third: 2, '3rd': 2, three: 2, '3': 2 }[choice[3]] ?? 99) : 0;
   const chosen = choice && shownNow ? shownNow[Math.min(nth, shownNow.length - 1)].itemIds : undefined;
-  if (choice && chosen && (choice[1] === 'plan' || choice[3] === 'tomorrow')) {
-    // The day they were talking about, or tomorrow.
-    const day = [...history].reverse().filter((t) => t.role === 'user').map((t) => weekdayIn(t.content.toLowerCase())).find(Boolean) ?? weekdayIn('tomorrow')!;
-    const name = new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' });
+  const onDay = choice?.[4] && !/^to(?:day|night)$/.test(choice[4]) ? choice[4] : undefined;
+  if (choice && chosen && (/^(?:plan|schedule|put|set)$/.test(verb ?? '') || onDay)) {
+    // The day they said, the one they were talking about, or tomorrow.
+    const day = (onDay && weekdayIn(onDay)) || (choice[4] && !onDay ? dayKey() : undefined) || ([...history].reverse().filter((t) => t.role === 'user').map((t) => weekdayIn(t.content.toLowerCase())).find(Boolean) ?? weekdayIn('tomorrow')!);
+    const name = day === dayKey() ? 'today' : new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' });
     return { ...base, content: `Tap below and it’s set for ${name}.`, outfits: [{ title: `For ${name}`, itemIds: chosen }], actions: [{ type: 'plan', label: `Plan it for ${name}`, day, itemIds: chosen }] };
   }
   if (chosen) {
-    const ids = chosen;
-    return { ...base, content: 'Good choice. Tap its heart to keep it in Saved.', outfits: [{ title: 'Your pick', itemIds: ids }], actions: [{ type: 'wear', label: 'Wearing it today', itemIds: ids }] };
+    const kept = ctx.saved.some((o) => [...o.itemIds].sort().join() === [...chosen].sort().join());
+    const save = { type: 'save' as const, label: 'Save it', itemIds: chosen };
+    const wear = { type: 'wear' as const, label: 'Wearing it today', itemIds: chosen };
+    return { ...base, content: kept ? 'Good choice. It’s already in Saved.' : 'Good choice.', outfits: [{ title: 'Your pick', itemIds: chosen }], actions: kept ? [wear] : /^(?:keep|save)$/.test(verb ?? '') ? [save, wear] : [wear, save] };
   }
   if (/\b(what'?s|how'?s|what is|how is) the (weather|temperature)|will it (rain|snow)/.test(q))
     return { ...base, content: 'I can’t see the forecast in here. Tell me how it is, like “50 degrees and rainy”, and I’ll dress you for it.' };
@@ -1196,6 +1204,8 @@ function aboutPicks(q: string, asked: string, ctx: AssistantContext, history: As
 
 /** "I own a white tee and blue jeans": offer to hang them. Also used when the AI is on, since only the app can do it. */
 export function hanging(question: string, ctx: AssistantContext, history: AssistantTurn[] = []): AssistantTurn | undefined {
+  const change = told(question, ctx, history);
+  if (change) return change;
   // "Add a belt" under an outfit is about the outfit.
   if (/^\W*(?:please |can you |could you )?(?:add|put|hang)\b/i.test(question) && !/\b(?:closet|wardrobe)\b/i.test(question) && history[history.length - 1]?.outfits?.length) return undefined;
   const vague = /^\W*(?:i |we )?(?:just |have |also )*(?:got|bought|ordered) (?:some |a few |a pair of |a )?(?:new )?(shoes|clothes|stuff|things|pants|outfits?|accessories)[\s.!]*$/i.exec(question)?.[1]?.toLowerCase();
@@ -1223,7 +1233,15 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   question = tidy(question);
   const hang = photo ? undefined : hanging(question, ctx, history);
-  if (hang) return hang;
+  if (hang) {
+    // "The jeans are in the wash" under an outfit: a new outfit without them, too.
+    const out = hang.actions?.find((a) => a.type === 'away' && a.away);
+    if (out?.type !== 'away' || !history[history.length - 1]?.outfits?.length) return hang;
+    const gone = new Set(out.itemIds);
+    const asked = [...history].reverse().find((t) => t.role === 'user')?.content ?? 'what should i wear';
+    const next = localAnswer(asked, { ...ctx, wardrobe: ctx.wardrobe.filter((i) => !gone.has(i.id)) });
+    return next.outfits?.length ? { ...next, content: hang.content, actions: [out], followUps: next.followUps } : hang;
+  }
   // Only the recent talk matters, and a long one would be slow to go over.
   history = writtenOut(history.slice(-24), ctx.lookup);
   // "And a hat?" about the outfit just shown: put one in.

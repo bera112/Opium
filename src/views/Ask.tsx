@@ -230,7 +230,8 @@ export function Ask(p: Props) {
     try {
       const results = await p.onAction(a, lastPhoto.current);
       if (results?.length) p.setTurns(turns.map((t, n) => (n === turnIndex ? { ...t, results } : t)));
-      // Hung once is enough.
+      // Done once is enough.
+      if (a.type === 'save' || a.type === 'away' || a.type === 'remove' || (a.type === 'wear' && a.day)) p.setTurns(turns.map((t, n) => (n === turnIndex ? { ...t, actions: a.type === 'save' ? t.actions?.filter((x) => x !== a) : undefined } : t)));
       if (a.type === 'own') p.setTurns([...turns.map((t, n) => (n === turnIndex ? { ...t, actions: t.actions?.filter((x) => x !== a) } : t)), { role: 'assistant', content: a.names.length > 1 ? 'They’re in your closet.' : 'It’s in your closet.', source: 'device', at: Date.now(), followUps: ['What should I wear today?', `What goes with my ${a.names[0]}?`] }]);
     } catch (e) {
       setError((e as Error).message);

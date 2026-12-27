@@ -42,7 +42,7 @@ import { LiveFinds } from './components/LiveFinds';
 import { StoreSearch } from './components/StoreSearch';
 import { keepStorePhoto } from './lib/image';
 import { notify } from './lib/notify';
-import { plural, dayKey, generateOutfits, matchStats } from './lib/outfits';
+import { plural, dayKey, generateOutfits, matchStats, currentSeason, scoreOutfit } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
 import { backupMentioned, backupWorthMentioning, deleteBackup } from './lib/remote';
 import { ConsentDialog, Settings, Welcome } from './components/AppScreens';
@@ -287,6 +287,15 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownPieces, modal, toast]);
   /** Log a whole outfit for today, with Undo. */
+  /** Makes a change and offers to take it back. */
+  const undoable = (change: () => void, msg: string) => {
+    const before = state;
+    change();
+    flash(msg, () => {
+      dispatch({ type: 'replace', state: before });
+      setToast(null);
+    });
+  };
   const wearToday = (ids: string[]) => {
     const before = state;
     dispatch({ type: 'wearItems', ids, day: dayKey(), outfit: true });
@@ -387,7 +396,17 @@ export default function App() {
       case 'tryOn':
         return setModal({ kind: 'tryon', items: items(a.itemIds) });
       case 'wear':
-        return wearToday(a.itemIds);
+        if (!a.day) return wearToday(a.itemIds);
+        return undoable(() => dispatch({ type: 'wearItems', ids: a.itemIds, day: a.day!, outfit: true }), 'Added to your diary');
+      case 'save': {
+        const pieces = items(a.itemIds);
+        const { score, reasons } = scoreOutfit(pieces, currentSeason());
+        return saveOutfit(pieces, score, reasons);
+      }
+      case 'away':
+        return undoable(() => dispatch({ type: 'setAway', ids: a.itemIds, away: a.away }), a.away ? 'Left out for now' : 'Back in your closet');
+      case 'remove':
+        return undoable(() => a.itemIds.forEach((id) => dispatch({ type: 'removeItem', id })), a.itemIds.length > 1 ? 'Removed' : `${lookup.get(a.itemIds[0])?.name ?? 'Piece'} removed`);
       case 'plan':
         dispatch({ type: 'plan', day: a.day, itemIds: a.itemIds });
         return flash(`Planned for ${new Date(`${a.day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`, undefined, {

@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { hanging, localAnswer, type AssistantContext } from './assistant';
+import { CATALOG } from './data';
+import { STARTER } from './store';
+import { pastDay, told } from './told';
+
+const all = [...STARTER.wardrobe, ...CATALOG];
+const ctx = { wardrobe: STARTER.wardrobe, shop: CATALOG, wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => all.find((i) => i.id === id), canSearch: false } as unknown as AssistantContext;
+const does = (q: string) => told(q, ctx)?.actions?.[0];
+
+describe('telling Hanger about your clothes', () => {
+  it('leaves out what is in the wash and brings it back', () => {
+    expect(does('My jeans are in the wash')).toMatchObject({ type: 'away', away: true, itemIds: ['own-jeans'] });
+    const washed = { ...ctx, wardrobe: ctx.wardrobe.map((i) => (i.id === 'own-jeans' ? { ...i, away: true } : i)) };
+    expect(told('my jeans are clean again', washed)?.actions?.[0]).toMatchObject({ type: 'away', away: false, itemIds: ['own-jeans'] });
+  });
+  it('offers to take out what is gone, and never does it by itself', () => {
+    expect(does('i sold my denim jacket')).toMatchObject({ type: 'remove', itemIds: ['own-denim-jacket'] });
+    expect(does('Remove my black tee')).toMatchObject({ type: 'remove', itemIds: ['own-black-tee'] });
+  });
+  it('asks which one when more than one could be meant', () => {
+    const a = told('my trousers are in the wash', ctx)!;
+    expect(a.actions).toBeUndefined();
+    expect(told(a.followUps![0], ctx)?.actions?.[0].type).toBe('away');
+  });
+  it('leaves questions and outfit talk alone', () => {
+    for (const q of ['how do i wash my jeans', 'should i sell my hoodie', 'are my jeans clean', 'is my coat too big', 'what is in the wash', 'i lost weight', 'i wore nothing special']) expect(told(q, ctx), q).toBeUndefined();
+    const first = localAnswer('what should i wear', ctx);
+    expect(hanging('remove the coat', ctx, [{ role: 'user', content: 'what should i wear' }, first])).toBeUndefined();
+  });
+  it('dresses you again without the piece that is in the wash', () => {
+    const first = localAnswer('what should i wear', ctx);
+    const shoe = first.outfits![0].itemIds.map(ctx.lookup).find((i) => i!.category === 'shoes')!;
+    const next = localAnswer(`my ${shoe.name.toLowerCase()} are in the wash`, ctx, undefined, [{ role: 'user', content: 'what should i wear' }, first]);
+    expect(next.outfits!.length).toBeGreaterThan(0);
+    expect(next.outfits!.flatMap((o) => o.itemIds)).not.toContain(shoe.id);
+    expect(next.actions?.[0].type).toBe('away');
+  });
+  it('knows which day was meant', () => {
+    const sunday = new Date('2026-12-27T12:00');
+    expect(pastDay('the jeans yesterday', sunday)).toBe('2026-12-26');
+    expect(pastDay('the jeans on friday', sunday)).toBe('2026-12-25');
+    expect(pastDay('the jeans', sunday)).toBeUndefined();
+  });
+});
