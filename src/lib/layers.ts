@@ -54,7 +54,7 @@ function defringe(c: HTMLCanvasElement): HTMLCanvasElement {
 }
 
 async function illustration(item: Item): Promise<HTMLCanvasElement> {
-  const svg = renderToStaticMarkup(createElement(GarmentSvg, { shape: item.shape, color: item.color, size: 400 })).replace(
+  const svg = renderToStaticMarkup(createElement(GarmentSvg, { shape: item.shape, color: item.color, size: 400, name: item.name })).replace(
     '<svg',
     '<svg xmlns="http://www.w3.org/2000/svg"',
   );

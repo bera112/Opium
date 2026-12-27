@@ -1,5 +1,6 @@
 import type { Item, Season } from '../types';
 import { colorName, hexToHsl } from './colors';
+import { loudPrint } from './prints';
 
 /**
  * The small rules a stylist follows without thinking: which shoes go with what, denim on denim,
@@ -15,6 +16,8 @@ interface Facts {
   leather?: 'black' | 'brown';
   light: number;
   color: string;
+  /** Stripes, checks, flowers: what people see first. */
+  print?: string;
 }
 
 const kept = new WeakMap<Item, Facts>();
@@ -32,6 +35,7 @@ function facts(i: Item): Facts {
     leather: !goods ? undefined : l < 0.2 ? 'black' : h >= 10 && h <= 45 && s > 0.2 && l < 0.65 ? 'brown' : undefined,
     light: l,
     color: colorName(i.color),
+    print: loudPrint(i.name),
   };
   kept.set(i, f);
   return f;
@@ -39,7 +43,7 @@ function facts(i: Item): Facts {
 
 const ON_TOP: Partial<Record<Item['category'], string>> = { top: 'top', outerwear: 'jacket', dress: 'dress', accessory: 'bag' };
 
-export function craft(items: Item[], season?: Season | 'any'): { delta: number; good?: string } {
+export function craft(items: Item[], season?: Season | 'any'): { delta: number; good?: string; clash?: boolean } {
   let delta = 0;
   let good: string | undefined;
   const find = (c: Item['category']) => items.find((i) => i.category === c);
@@ -81,6 +85,11 @@ export function craft(items: Item[], season?: Season | 'any'): { delta: number; 
     }
   }
 
+  // One print is the star. Two different ones fight; the same one twice is a costume.
+  const prints = items.filter((i) => facts(i).print);
+  if (prints.length > 1) delta -= 0.09 * (prints.length - 1);
+  else if (prints.length === 1 && prints[0].category !== 'shoes') good = `One print: ${facts(prints[0]).print}`;
+
   // One soft layer under a jacket, not a sweater over a sweater's worth.
   if (outer && top && outer.shape === 'blazer' && top.shape === 'hoodie') delta -= 0.03;
   if (extra?.shape === 'belt' && (dress || top?.shape === 'hoodie')) delta -= 0.05;
@@ -92,5 +101,5 @@ export function craft(items: Item[], season?: Season | 'any'): { delta: number; 
   if (season === 'winter' && dress?.shape === 'jumpsuit' && !outer) delta -= 0.06;
   // Bare arms and legs under a thin jacket aren't winter clothes.
   if (cold && dress && dress.shape === 'dress' && !(outer && facts(outer).warm)) delta -= season === 'winter' ? 0.09 : 0.03;
-  return { delta, good };
+  return { delta, good, clash: prints.length > 1 };
 }

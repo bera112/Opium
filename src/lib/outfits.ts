@@ -213,7 +213,12 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
 
   // 6. The small rules: shoes, denim, matching leather.
   const small = craft(items, season);
-  if (small.good) reasons.splice(Math.min(1, reasons.length), 0, small.good);
+  if (small.clash) {
+    bad.push('Prints compete a bit');
+    const calm = reasons.findIndex((r) => r.startsWith('Neutral'));
+    if (calm >= 0) reasons.splice(calm, 1);
+  }
+  if (small.good && !(small.good.startsWith('One print') && reasons.some((r) => /statement/.test(r)))) reasons.splice(Math.min(1, reasons.length), 0, small.good);
 
   if (worst < 0.45 || chroma.length >= 3) bad.push('Colors compete a bit');
 

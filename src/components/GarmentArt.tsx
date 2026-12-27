@@ -3,13 +3,18 @@ import type { Item, Shape } from '../types';
 import { relayed } from '../lib/ai';
 import { hexToHsl, shade } from '../lib/colors';
 import { DRAWINGS } from './drawings';
+import { PrintPattern } from './prints';
+import { type Print, printOf } from '../lib/prints';
 import { inCatalog, useStoreCut } from '../lib/storeCut';
 
 const SHOES = new Set<Shape>(['sneakers', 'boots', 'dressShoes', 'heels', 'flats', 'sandals']);
 const STANDS = (shape: Shape) => shape === 'cap' || shape === 'beanie' || shape === 'belt' || SHOES.has(shape);
 
+/** Only a jean jacket has chest pockets and buttons; every other one closes with a zip. */
+const zipped = { ...DRAWINGS.jacket, parts: DRAWINGS.jacket.parts.filter((_, n) => n !== 5), seams: ['M50.7 20 L50.7 84.6', 'M49.3 20 L49.3 84.6', 'M36 58 L41 67', 'M64 58 L59 67'], buttons: [] as [number, number][] };
+
 /** A piece without a photo: drawn in its own color, with light from the front. */
-export function GarmentSvg({ shape, color, size = '100%', tight }: { shape: Shape; color: string; size?: string | number; tight?: boolean }) {
+export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { shape: Shape; color: string; size?: string | number; tight?: boolean; name?: string }) {
   const svg = useRef<SVGSVGElement>(null);
   const id = useId().replace(/:/g, '');
   // Hanging and standing pieces end at their own edge, not at the drawing's empty margin.
@@ -17,7 +22,8 @@ export function GarmentSvg({ shape, color, size = '100%', tight }: { shape: Shap
     const b = tight && svg.current?.getBBox();
     if (b && b.width) svg.current!.setAttribute('viewBox', `${b.x - 0.5} ${b.y - 0.5} ${b.width + 1} ${b.height + 1}`);
   }, [shape, tight]);
-  const { parts, seams = [], folds = [], faded = [], buttons = [] } = DRAWINGS[shape];
+  const { parts, seams = [], folds = [], faded = [], buttons = [] } = shape === 'jacket' && !/denim|jean|trucker/i.test(name) ? zipped : DRAWINGS[shape];
+  const print: Print | undefined = printOf(name);
   const { l } = hexToHsl(color);
   // Shadows barely show on black, so there the light does the work; on white it's the other way round.
   const dark = l < 0.3;
@@ -36,11 +42,13 @@ export function GarmentSvg({ shape, color, size = '100%', tight }: { shape: Shap
         <stop offset="0.35" stopColor="#000" stopOpacity="0" />
         <stop offset="1" stopColor="#000" stopOpacity="0.1" />
       </linearGradient>
+      {print && <PrintPattern id={`${id}p`} print={print} color={color} diamonds={shape === 'bag'} />}
       {parts.map((p, n) => {
         const fill = p.fill ?? (p.tone ? shade(color, dark && p.tone > 0 ? p.tone * 1.4 : p.tone) : color);
         const one = (
           <>
             <path d={p.d} fill={fill} fillRule="evenodd" stroke={ink} strokeOpacity={edge} strokeWidth={0.55} strokeLinejoin="round" />
+            {print && !p.fill && !p.flat && <path d={p.d} fill={`url(#${id}p)`} fillRule="evenodd" />}
             {!p.flat && <path d={p.d} fill={`url(#${id}s)`} fillRule="evenodd" />}
             {!p.flat && <path d={p.d} fill={`url(#${id}f)`} fillRule="evenodd" />}
           </>
@@ -94,7 +102,7 @@ export function ItemArt({ item, className = '', stored }: { item: Item; classNam
     cut === null ? null : src ? (
       <img key={src} src={src} alt={item.name} className={waited.current ? 'arrives' : undefined} loading={cut ? undefined : 'lazy'} draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
     ) : (
-      <GarmentSvg shape={item.shape} color={item.color} tight={!!stored} />
+      <GarmentSvg shape={item.shape} color={item.color} tight={!!stored} name={item.name} />
     );
   return (
     <div ref={box} className={`art ${stored === 'rail' ? 'hung' : stored ? 'stands' : ''} ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
