@@ -35,7 +35,7 @@ const TASTES: [RegExp, Taste][] = [
   taste(/\bdark academia\b|\bacademia\b|\bscholar(?:ly)?\b/, 'dark academia', 'Dark academia is a library in fall: knits, long coats, brown leather. ', /coat|knit|sweater|cardigan|oxford|loafer|boot|trouser|corduroy|blazer|tweed|plaid|scarf|pleated/, /hoodie|sneaker|cap\b|shorts|sandal/, ['Brown', 'Burgundy', 'Forest', 'Charcoal', 'Navy', 'Camel', 'Black', 'Grey']),
   taste(/\bcoastal\b|\bnancy meyers\b|\bbeachy\b|\bnautical\b/, 'coastal', 'Coastal is easy and sun-washed: linen, soft knits, blue and white. ', /linen|knit|sweater|cardigan|stripe|chino|white|oxford|sandal|canvas|light-wash/, /leather jacket|hoodie|heel|satin|puffer/, SOFT.concat('Light denim', 'Denim')),
   taste(/\bparis(?:ian)?(?: (?:girl|style|chic|look))?$|\bparisian\b|\bfrench girl\b|\beffortless(?:ly)?\b/, 'Parisian', 'The Paris trick is one good coat, a simple top and something slightly undone. ', /trench|coat|blazer|stripe|breton|jean|flats|loafer|cardigan|silk|scarf|white/, /hoodie|graphic|track|running|cap\b/, ['Black', 'White', 'Cream', 'Navy', 'Beige', 'Camel']),
-  taste(/\bstreet ?(?:wear|style)\b|\bskater\b|\bhype ?beast\b/, 'streetwear', 'Streetwear starts with relaxed shapes and good sneakers. ', /hoodie|sneaker|beanie|cap\b|cargo|denim|boxy|tee|bomber|puffer|jean|graphic/, /loafer|blazer|heel|dress|oxford|coat|satin/, DARK),
+  taste(/\bstreet ?(?:wear|style)\b|\bskater\b|\bhype ?beast\b/, 'streetwear', 'Streetwear starts with relaxed shapes and good sneakers. ', /hoodie|sneaker|beanie|cap\b|cargo|denim|jacket|boxy|tee|bomber|puffer|jean|graphic/, /loafer|blazer|heel|dress|oxford|coat|satin/, DARK),
   taste(/\bpreppy\b|\bivy(?: league)?\b|\bcountry club\b|\btennis core\b/, 'preppy', 'Preppy is neat and a little sporty: a collar, a knit and good shoes. ', /oxford|polo|chino|loafer|cable|cardigan|blazer|pleated|stripe|knit/, /hoodie|ripped|leather jacket|beanie|graphic/, ['Navy', 'White', 'Sky blue', 'Forest', 'Burgundy', 'Beige', 'Cream']),
   taste(/\bgrunge\b|\bedgy\b|\brock(?:er| chic| star|star)?\b(?! climb)|\bpunk\b/, 'edgy', 'Edgy is dark, a bit rough, and boots if you have them. ', /leather|boot|denim|jean|black|plaid|flannel|beanie|slip|band|graphic/, /chino|cardigan|floral|loafer|linen|camel/, DARK),
   taste(/\bgoth(?:ic)?\b|\bwitchy\b|\bvampire\b/, 'goth', 'All dark, with texture doing the work instead of color. ', /leather|boot|satin|velvet|lace|slip|black|long|maxi/, /white|chino|camel|denim|floral|sneaker/, DARK),
@@ -49,5 +49,5 @@ const TASTES: [RegExp, Taste][] = [
 ];
 
 export const tasteIn = (q: string): Taste | undefined => TASTES.find(([re]) => re.test(q))?.[1];
-/** How well a whole outfit matches the look, from about -1 to 1.5. */
-export const tasteOf = (t: Taste, items: Item[]) => items.reduce((n, i) => n + t.fit(i), 0) / Math.max(1, items.length);
+/** How well a whole outfit matches the look. Every piece that belongs counts, so a jacket that fits it is a plus. */
+export const tasteOf = (t: Taste, items: Item[]) => items.reduce((n, i) => n + t.fit(i), 0) / 4;
