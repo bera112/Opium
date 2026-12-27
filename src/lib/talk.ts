@@ -235,7 +235,7 @@ const SLIPS: [RegExp, string][] = [
   [/^whats? (?:is |are )?in (?:style )?(?:for|this) (spring|summer|fall|autumn|winter)[?.! ]*$/i, 'what is in style for $1'],
   [/^(?:i (?:love|like) it|love it|perfect)[ ,]+(save|keep|wear|plan) it[!. ]*$/i, '$1 it'],
   [/^(?:do you think )(i have|i own|i wear) too (much|many)\b/i, 'do $1 too $2'],
-  [/^(?:i want |i need |looking for )?(?:a |an |some )?([a-z ]+?),? (?:for|under|around) \$(\d+)(?: or (?:less|under))?[?.! ]*$/i, 'find me $1 under $$$2'],
+  [/^(?:i want |i need |looking for )?(?!(?:i|we|just) (?:just |also |recently )?(?:got|bought|ordered|found|paid|have|own))(?:a |an |some )?([a-z ]+?),? (?:for|under|around) \$(\d+)(?: or (?:less|under))?[?.! ]*$/i, 'find me $1 under $$$2'],
   [/^(?:show me |i want |give me |how about |maybe )?something (?:more |a bit |a little |really )?(?:elegant|classy|fancy|chic|dressy|smart|sophisticated)[?.! ]*$/i, 'smart outfit, dressier'],
   [/^(?:show me |i want |give me |how about |maybe )?something (?:weird|funky|quirky|different and fun)[?.! ]*$/i, 'i am bored of my clothes'],
   [/^how to (style|wear|match|pair) ((?:a |an |my |the )?)(?=[a-z]+)(?!colou?rs?\b|socks?\b|patterns?\b|prints?\b)/i, 'how do i $1 $2'],

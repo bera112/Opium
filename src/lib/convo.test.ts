@@ -306,3 +306,10 @@ it('keeps shopping, one wish at a time', () => {
   // Lavender counts as purple.
   expect(talk('find me a purple sweater')[0].content).toMatch(/lavender/);
 });
+
+it('hangs what they bought, without the story around it', () => {
+  const name = (q: string) => talk(q)[0].actions?.flatMap((a) => (a.type === 'own' ? a.names : []));
+  expect(name('i bought a green sweater yesterday')).toEqual(['green sweater']);
+  expect(name('i got a new blue scarf from zara for $40')).toEqual(['blue scarf']);
+  expect(name('add a navy suit')).toEqual(['navy suit jacket', 'navy suit trousers']);
+});
