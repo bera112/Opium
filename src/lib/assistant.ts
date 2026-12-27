@@ -644,7 +644,7 @@ const occasionIn = (q: string) => {
   return OCCASIONS.find(([re]) => re.test(plain))?.[1];
 };
 
-const SMALL_TALK = /^(ok(ay)?|cool|nice|great|love it|perfect|yes|yeah|thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/;
+const SMALL_TALK = /^((thanks?|thank you|ok|okay),? )?(bye+|goodbye|good ?night|see (you|ya)( later| soon)?|later)[\s!.]*$|^(ok(ay)?|cool|nice|great|love it|perfect|yes|yeah|thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/;
 
 /** "Boots are", but "a dress is". */
 const many = (name: string) => /s$/.test(name) && !/(?:dress|sundress|ss)$/i.test(name);
@@ -951,6 +951,9 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     }
     if (on.length) return { ...base, content: `Tap below and I’ll remember you wore your ${list(on.map((i) => i.name.toLowerCase()))} today.`, actions: [{ type: 'wear', label: 'Log it for today', itemIds: on.map((i) => i.id) }], followUps: [`What goes with my ${on[0].name.toLowerCase()}?`] };
   }
+  if (/^(?:(?:thanks?|thank you|ok|okay),? )?(?:bye+|goodbye|good ?night|see (?:you|ya)(?: later| soon)?)[\s!.]*$/.test(q)) return { ...base, content: 'See you. Your outfit will be on the rail when you’re back.' };
+  if (/^(?:please |can you )*(?:clear|delete|remove|cancel|reset|empty|undo) (?:my |the |all my |all )?(?:week|plans?|calendar|planner|planned outfits?)[\s.!]*$/.test(q))
+    return { ...base, content: Object.keys(ctx.plans).length ? 'You can do that in Week: open a day, tap the three dots, then “Remove the plan”.' : 'Your week is already empty.', actions: [{ type: 'go', label: 'Open my week', to: 'planner' }] };
   const shown = history[history.length - 1]?.outfits ?? [];
   // "Do I need a jacket?" is about the day, not about buying one.
   if (/^(?:so |and |but )*(?:do i|does (?:this|it|that)|should i|will i|would i|is it) (?:even |really )?(?:need|wear|bring|take|cold enough for) (?:a |my )?(?:jacket|coat|layer)(?: (?:with (?:this|it|that)|today|tonight|tomorrow|for (?:this|it)|on top|outside|over (?:this|it)))*[\s?.!]*$/.test(q)) {
@@ -1694,7 +1697,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (both.length > 1 && named.length === both.length) keep = named;
   if (kindOf && !keep.length) {
     const stand = ctx.shop.find(kindOf.hit);
-    const { looks } = stand ? looksFor([...pool, stand], occasionIn(first.rest), seed, first, [stand], [], scene) : { looks: [] };
+    // "A midi skirt with boots": no boots here, but the skirt still has to be in it.
+    const subject = /^(.+?) (?:with|and) /.exec(first.rest)?.[1];
+    const kept = subject && stand ? pool.find((i) => i.category !== stand.category && !!meant(subject, pool)?.hit(i)) : undefined;
+    const { looks } = stand ? looksFor([...pool, stand], occasionIn(first.rest), seed, first, kept ? [stand, kept] : [stand], [], scene) : { looks: [] };
     if (stand && looks.length)
       return {
         ...base,
