@@ -313,7 +313,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
   [/\bmasquerade\b|\bmother of the (?:bride|groom)\b|\blaw firm\b(?! party)|\bcelebration of life\b/, 'formal'],
   [/\bbroadway\b|\bpoetry\b|\bbook (?:signing|launch)\b|\bjuneteenth\b|\bfriendsgiving\b|\bproposal\b|\bpropos(?:e|ing)\b|\bspeed dating\b|\bhappy hour\b|\bmixer\b|\bfundraiser\b|\bauction\b|\bspeech\b|\bawards?\b/, 'smart'],
-  [/\bspin class\b|\bspinning class\b|\bpilates\b|\bmarathon\b|\b(?:half|5k|10k)\b(?= ?(?:marathon|run|race|$))|\brock climbing\b|\bbouldering\b|\bclimbing gym\b|\bpickleball\b|\bkayak|\bcanoe|\bpaddle ?board|\bcrossfit\b|\bzumba\b|\bdance class\b|\bboxing\b|\bkickboxing\b|\bmartial arts\b|\bkarate\b|\bjiu ?jitsu\b|\bsoccer practice\b/, 'sporty'],
+  [/\b(?:leg|arm|chest|back|push|pull|cardio) day\b|\bspin class\b|\bspinning class\b|\bpilates\b|\bmarathon\b|\b(?:half|5k|10k)\b(?= ?(?:marathon|run|race|$))|\brock climbing\b|\bbouldering\b|\bclimbing gym\b|\bpickleball\b|\bkayak|\bcanoe|\bpaddle ?board|\bcrossfit\b|\bzumba\b|\bdance class\b|\bboxing\b|\bkickboxing\b|\bmartial arts\b|\bkarate\b|\bjiu ?jitsu\b|\bsoccer practice\b/, 'sporty'],
   [/\bluau\b|\bbon ?fire\b|\bcampfire\b|\blake (?:day|house)\b|\bbible study\b|\bmlk day\b|\bblack history month\b|\b(?:car|bus) (?:ride|tour|trip)\b|\bwalking tour\b|\bco-?working\b|\b(?:cafe|café) work|\bwork(?:ing)? (?:in|at|from) (?:a |the )?(?:cafe|café)\b|\bteaching (?:kinder|pre|school|kids)|\bsubstitute teach|\bwaitress|\bbartend|\bhouse cleaning\b|\b(?:yard|garage|rummage) sale\b|\blaundry day\b|\bsick day\b|\blazy (?:day|sunday|saturday|morning)\b|\bsail(?:ing)?\b|\bhaunted house\b|\bretreat\b|\bcorn maze\b|\bcarnival\b|\bfairs?\b(?! ?(?:enough|skin|hair|isle))|\bcircus\b|\bparade\b|\bplanetarium\b|\bbotanical\b|\blaser tag\b|\bmini ?golf\b|\bgo.?kart/, 'casual'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\boff-?site\b|\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
@@ -464,6 +464,8 @@ function mannered(all: Item[], scene: Scene, occasion: Style | undefined, lock: 
     pool = pool.filter((i) => left.includes(i) || !(['outerwear', 'accessory'].includes(i.category) || (i.category === 'shoes' ? has('shoes') : i.category === 'dress' ? pair : pair || has('dress'))));
   };
   if (scene.active) {
+    // A cold run or hike wants sleeves.
+    if (scene.frozen || scene.season === 'winter') drop((i) => i.category === 'top' && warmth([i]) < 1.5);
     for (const shoe of ['heels', 'sandals', 'dressShoes', 'flats']) drop((i) => i.shape === shoe);
     drop((i) => i.shape === 'blazer' || ['tie', 'jewelry', 'bag'].includes(i.shape) && !/backpack/i.test(i.name));
     drop((i) => i.category === 'dress' || i.shape === 'skirt' || FRAGILE.test(i.name));
@@ -514,7 +516,7 @@ function setting(scene: Scene, look: ScoredOutfit | undefined, warmer = false): 
   if (scene.snow) return look.items.some((i) => i.shape === 'boots') ? 'Warm layers, and boots for the snow. ' : 'Warm layers for the snow. You’ll want boots if you can get some. ';
   if (scene.rain) return look.items.some((i) => i.category === 'outerwear') ? 'A layer on top for the rain. ' : 'Take an umbrella with this one. ';
   if (scene.wind) return look.items.some((i) => i.category === 'outerwear') ? 'A layer to keep the wind out, and nothing that blows around. ' : 'Nothing here blows around. ';
-  if (scene.frozen && !look.items.some((i) => i.category === 'outerwear')) return 'You’ll want a real coat over this. ';
+  if (scene.frozen && !look.items.some((i) => i.category === 'outerwear')) return scene.active ? 'Dress in thin layers you can open up: you’ll be warm in ten minutes. ' : 'You’ll want a real coat over this. ';
   if (scene.season === 'summer' && !warmer) return warm <= 2.5 ? 'Light enough for the heat. ' : 'The lightest that still fits the occasion. ';
   if (scene.season === 'winter') return warm >= 6 ? 'Warm enough for the cold. ' : '';
   return '';
@@ -2091,7 +2093,8 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
       };
     }
     const toasty = /\bwarm|\bcozy/.test(q);
-    let picks = shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, value || toasty ? ctx.shop.length : 3);
+    const plain = !value && !toasty && !sceneIn(q).season;
+    let picks = shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, value || toasty || plain ? ctx.shop.length : 3);
     if (toasty) picks = picks.filter((p) => warmth([p.item]) >= 2).slice(0, 3);
     const when = sceneIn(q).season;
     const against = when === 'winter' || when === 'fall' ? 'summer' : when === 'summer' ? 'winter' : undefined;
@@ -2099,9 +2102,12 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     if (budget != null) picks = picks.filter((p) => priceValue(p.item) != null && priceValue(p.item)! <= budget);
     // A hat goes with everything, but it isn't what $100 is for: clothes and shoes count for more than extras.
     const worth = (p: RecPick) => ((priceValue(p.item) ?? 999) ** 0.6) / Math.max(1, p.outfits * (p.item.category === 'accessory' ? 0.25 : 1));
-    const lacks = value ? gapsIn(ctx.wardrobe, when) : [];
+    const lacks = value || plain ? gapsIn(ctx.wardrobe, when) : [];
     const need = (p: RecPick) => (lacks.findIndex((g) => g.hit(p.item)) + 1 || 99);
     if (value) picks = picks.filter((p) => p.outfits).sort((a, b) => Number(guess(a.item)) - Number(guess(b.item)) || need(a) - need(b) || worth(a) - worth(b)).filter((p, n, l) => l.findIndex((x) => x.item.shape === p.item.shape) === n).slice(0, 3);
+    // What's missing comes before one more of the same, and a hat before neither.
+    if (plain) picks = [...picks].sort((a, b) => Math.min(need(a), 98) - Math.min(need(b), 98) || Number(a.item.category === 'accessory') - Number(b.item.category === 'accessory')).filter((p, n, l) => need(p) === 99 || l.findIndex((x) => need(x) === need(p)) === n).slice(0, 3);
+    const missing = plain && picks[0] ? lacks.find((g) => g.hit(picks[0].item)) : undefined;
     const top = picks[0];
     return {
       ...base,
@@ -2113,7 +2119,9 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
           ? `Best value${budget != null ? ` under ${money0(budget)}` : ''}: the ${top.item.name.toLowerCase()} ${many(top.item.name) ? 'add' : 'adds'} ${countOutfits(top.outfits)} for ${money0(priceValue(top.item)!)}${lacks.some((g) => g.hit(top.item)) ? `, and you don’t own ${lacks.find((g) => g.hit(top.item))!.say} yet` : ''}.`
           : asksGaps && budget == null
             ? `Nothing big is missing${when ? ` for ${when}` : ''}. These would add the most outfits.`
-            : 'These add the most outfits to what you own.',
+            : missing
+              ? `Start with the ${picks[0].item.name.toLowerCase()}: you don’t own ${missing.say} yet.`
+              : 'These add the most outfits to what you own.',
       picks: picks.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
       actions: ctx.canSearch
         ? [{ type: 'search', label: 'Search stores for more', query: top ? `${colorName(top.item.color)} ${SHAPES[top.item.shape].label}` : 'wardrobe basics' }]
@@ -2281,6 +2289,11 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   // A remark about the plan ("it's outside"), not a question: keep the outfits and ask what to change.
   if (!wearish && history[history.length - 1]?.outfits?.length && !/\?|^(what|why|how|who|when|where|is|are|can|do|does|should|could|would)\b/.test(q) && q.trim().split(/\s+/).length > 1)
     return { ...base, content: 'Good to know. What should change? Say “warmer”, “dressier” or “no boots”, or keep it as it is.', followUps: ['Something warmer', 'Something dressier', 'Something else'] };
+  // "Again", "next" or "in blue" with nothing before it: today's outfit is what they're after.
+  if (!wearish && !history.some((t) => t.outfits?.length || t.picks?.length)) {
+    const opener = /^(?:(?:show me |give me |one )?(?:more|again|next|another(?: one)?|keep going|go on|something else|a different one)|(?:something )?in ([a-z]+(?: [a-z]+)?))[\s!.?]*$/.exec(q);
+    if (opener && (!opener[1] || colorsIn(opener[1]).length)) return answerTo(`what should i wear today${opener[1] ? `, something ${opener[1]}` : ''}`, ctx);
+  }
   if (!wearish)
     return {
       ...base,
@@ -2305,7 +2318,9 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   if (/hurry|\blate\b|minutes/.test(q) && !/minutes (?:in|outside|to|walk)|rain|snow/.test(q)) looks.sort((a, b) => a.items.length - b.items.length);
   const day = weekdayIn(q);
   const pick = looks[0]?.items.map((i) => i.id) ?? [];
-  const note = /\bblack tie\b|\b(?:beach|garden|backyard|vineyard|barn|farm|outdoor|ranch) (?:wedding|party|ceremony)\b/.test(q) ? '' : shortOf(occasion, relaxed);
+  const note = /\bblack tie\b|\b(?:beach|garden|backyard|vineyard|barn|farm|outdoor|ranch) (?:wedding|party|ceremony)\b/.test(q)
+    // Leggings and running shoes are made for it, whatever the hoodie says.
+    || (occasion === 'sporty' && looks[0] && looks[0].items.filter((i) => ['bottom', 'shoes'].includes(i.category)).every((i) => i.styles.includes('sporty') || purposeOf(i) === 'gym' || /legging|jogger|track|sweat|running|sneaker/i.test(i.name))) ? '' : shortOf(occasion, relaxed);
   // "Wear my hoodie to dinner" when there is no hoodie: say so before suggesting something else.
   const my = /\bmy ([a-z' -]+?)(?= (?:to|with|for|at|on|in|and|today|tonight|tomorrow)\b|[?.!]|$)/.exec(first.rest)?.[1];
   const gone = my && !first.keep.length ? meant(my, ctx.wardrobe) : undefined;

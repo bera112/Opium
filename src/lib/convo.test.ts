@@ -225,3 +225,10 @@ it('answers everyday clothes questions a person would look up', () => {
   for (const [q, re] of [['gum on pants', /freezer/], ['makeup on collar', /dish soap/], ['how to waterproof boots', /wax/], ['is it bad to repeat outfits', /^Repeat away/], ['what length should a tie be', /buckle/]] as const)
     expect(talk(q)[0].content, q).toMatch(re);
 });
+
+it('starts the talk with one word, and buys the coat before the cap', () => {
+  expect(talk('more')[0].outfits?.length).toBeGreaterThan(0);
+  expect(talk('another one')[0].outfits?.length).toBeGreaterThan(0);
+  expect(talk('i need something for eid')[0].outfits?.length).toBeGreaterThan(0);
+  expect(talk('in love')[0].outfits?.length ?? 0).toBe(0);
+});

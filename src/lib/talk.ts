@@ -121,6 +121,11 @@ const SLIPS: [RegExp, string][] = [
   [/\b(?:taking|riding|catching|on) (?:the )?(?:train|bus|subway|metro) to (?:see|visit) (?:my|a|some|the)\b/gi, 'visiting my'],
   [/\bice cream social\b/gi, 'coffee with friends'],
   [/\b(?:dog|cat|pet|golden retriever|husky) (?:hairs?|fur) (?:on|all over|off)\b/gi, 'pet hair on'],
+  [/^(?:hi |hey |ok |so )*i (?:just )?(?:need|want) (?:something|smth|an? (?:look|fit)) (?:nice |cute |good |new )?(?:for|to wear (?:for|to)) (?=(?:my |the |a |an |our )?(?:eid|iftar|christmas|thanksgiving|dinner|brunch|lunch|church|mosque|jummah|work|school|a date|date|wedding|party|birthday|funeral|interview|graduation|meeting|tonight|tomorrow|today)\b)/i, 'outfit for '],
+  [/\bi (?:need|want|have|gotta|got) to look (?:nice|good|decent|sharp|put together|presentable)(?: (?:asap|fast|quick(?:ly)?|now|right now|today))?\b/gi, 'nice dinner outfit'],
+  [/\b(?:henna|mehndi|mehendi|sangeet) (?:night|party)?\b/gi, 'eid party '],
+  [/^(?:only |just )?(?:long|full) ?sleeves?(?: only| please)*[?.! ]*$|^(?:only )?tops? with (?:long )?sleeves[?.! ]*$/i, 'cover my arms'],
+  [/^(?:nothing|no|not) (?:too )?(?:see[- ]through|sheer)(?: please)?[?.! ]*$/i, 'cover my arms'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
