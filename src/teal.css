@@ -244,4 +244,22 @@ html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
 html.kb .ask-composer { bottom: calc(var(--covered, 0px) + 10px); }
 html.kb .backdrop, html.kb .search-layer { padding-bottom: var(--covered, 0px); }
 html.kb .search-sheet { max-height: calc(82dvh - var(--covered, 0px) * 0.7); }
-.search-sheet input::placeholder { color: var(--muted); opacity: 1; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; }
+
+/* Deleting everything never looks like the friendly green button. */
+.btn.danger-solid, .btn.danger-solid:hover { background: #c8372b; color: #fff; }
+.restore-ask p { margin: 0 0 10px; }
+.restore-ask { margin-bottom: 16px; }
+
+/* Clothes and words sink into the wood behind the tab bar instead of being cut off by the edge of the screen. */
+.app::after { content: ''; position: fixed; inset: 0; z-index: 9; pointer-events: none; background: var(--grain), var(--bg); -webkit-mask: linear-gradient(transparent, #000 72%) bottom / 100% calc(var(--dock) + 6px) no-repeat; mask: linear-gradient(transparent, #000 72%) bottom / 100% calc(var(--dock) + 6px) no-repeat; }
+.app:has(.ask)::after { -webkit-mask-size: 100% calc(var(--dock) + 44px); mask-size: 100% calc(var(--dock) + 44px); }
+html.kb .app::after { display: none; }
+.item-grid.shop > .shelf ~ .item-card:has(.stands) { margin-top: -18px; }
+.item-grid.shop > .shelf::after { translate: 0 -18px; }
+
+/* A closet with only a few pieces: the next spot on the rail is an empty hanger. Tap it to add clothes. */
+.spare-hanger { position: relative; align-self: start; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
+.spare-hanger svg { position: absolute; left: 0; top: -9px; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--hook); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 3px 4px rgba(6, 26, 24, 0.35)); transform-origin: 50% 3px; transition: transform 0.4s cubic-bezier(0.34, 1.5, 0.64, 1); }
+.spare-hanger .plus { stroke: var(--brand); stroke-width: 3; }
+.spare-hanger:active svg { transform: rotate(5deg); }

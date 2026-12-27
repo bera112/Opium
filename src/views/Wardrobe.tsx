@@ -6,7 +6,8 @@ import { PALETTE, colorName } from '../lib/colors';
 import { plural } from '../lib/outfits';
 import { FirstPieces } from '../components/FirstPieces';
 import { SEASONS, type Season } from '../types';
-import { onRails, StoredArt } from '../components/Rails';
+import { FilePick } from '../components/FilePick';
+import { EmptyHanger, onRails, StoredArt } from '../components/Rails';
 import { Icon } from '../components/Icon';
 import { Words, usePages, type Word } from '../components/Words';
 import type { CloudStatus } from '../lib/cloud';
@@ -204,6 +205,10 @@ export function Wardrobe({ wardrobe, onManual, onOpen, onLoadStarter, onClear, s
             <StoredArt item={i} />
             {i.away && <span className="flag away">In the laundry</span>}
           </button>
+        ), wardrobe.length < 9 && filter === 'all' && !filtering && (
+          <FilePick key="spare" className="spare-hanger" accept="image/*" multiple label="Add photos of your clothes" onFiles={onBulk}>
+            <EmptyHanger />
+          </FilePick>
         ))}
       </div>
       {!sampleNoticeHidden && wardrobe.length > 0 && wardrobe.every((i) => SAMPLE_IDS.has(i.id)) && (

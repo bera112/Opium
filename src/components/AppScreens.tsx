@@ -99,6 +99,8 @@ interface SettingsProps {
   provider: 'anthropic' | 'google';
   onShowWelcome: () => void;
   onRestore: (file: File) => void;
+  /** Whether this copy of the app has an AI connected; without one there is nothing to allow. */
+  hasAi: boolean;
   restorePending?: { count: number; confirm: () => void; cancel: () => void };
   /** Where the wardrobe is actually saved right now. */
   cloud?: string;
@@ -111,7 +113,7 @@ export function storageText(cloud?: string): string {
   return IS_NATIVE ? 'Saved only on this phone.' : 'Saved only in this browser.';
 }
 
-export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges, cloud, onRestore, restorePending, provider }: SettingsProps) {
+export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDeleteAll, onShowWelcome, onCurrency, onShopNudges, cloud, onRestore, restorePending, provider, hasAi }: SettingsProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const theme = state.theme ?? 'dark';
   return (
@@ -151,7 +153,7 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
 
       {weatherAvailable && <WeatherSetting place={state.weatherPlace} onPlace={onPlace} />}
 
-      {!IS_ARTIFACT && (
+      {!IS_ARTIFACT && (hasAi || state.aiConsent === 'granted') && (
         <section>
           <h3>AI features</h3>
           <label className="switch">
@@ -170,15 +172,17 @@ export function Settings({ state, onTheme, onPlace, onConsent, onBackup, onDelet
         </p>
         {REMOTE_ON && <OnlineBackup />}
         {restorePending && (
-          <p className="restore-ask">
-            Replace your wardrobe with the backup ({restorePending.count} pieces)?{' '}
-            <button className="link" onClick={restorePending.confirm}>
-              Yes, restore it
-            </button>{' '}
-            <button className="link muted-link" onClick={restorePending.cancel}>
-              Cancel
-            </button>
-          </p>
+          <div className="restore-ask" role="alert">
+            <p>Replace your closet with this copy? It has {restorePending.count} {restorePending.count === 1 ? 'piece' : 'pieces'}.</p>
+            <div className="actions">
+              <button className="btn primary small" onClick={restorePending.confirm}>
+                Yes, restore it
+              </button>
+              <button className="btn ghost small" onClick={restorePending.cancel}>
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
         <div className="actions">
           <button className="btn ghost small" onClick={onBackup}>

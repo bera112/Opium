@@ -936,7 +936,11 @@ export default function App() {
             onConsent={(aiConsent) => dispatch({ type: 'prefs', prefs: { aiConsent, aiConsentFor: provider } })}
             provider={provider}
             onBackup={async () => {
-              if ((await exportBackup(state)) === 'saved') flash('Backup saved');
+              try {
+                if ((await exportBackup(state)) === 'saved') flash('Backup saved');
+              } catch (e) {
+                flash((e as Error).message);
+              }
             }}
             onDeleteAll={async () => {
               try {
@@ -953,6 +957,7 @@ export default function App() {
             onShowWelcome={() => (close(), setWelcome(true))}
             onRestore={onRestore}
             restorePending={restorePending}
+            hasAi={caps.stylist || caps.finds || caps.tryon || !!caps.describe}
           />
         </Modal>
       )}
