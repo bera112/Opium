@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Category, Item, Style } from '../types';
-import { currentSeason, generateOutfits, hasChoice, outfitKey, scoreOutfit, sortBySlot } from '../lib/outfits';
+import { currentSeason, generateOutfits, hasChoice, outfitKey, scoreOutfit, sortBySlot, nextLook } from '../lib/outfits';
 import { shareOutfit } from '../lib/share';
 import { tap } from '../lib/native';
 import { OutfitBoard } from './OutfitBoard';
@@ -84,14 +84,14 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
       .filter((id) => locked.has(id))
       .map(chosen)
       .filter((x): x is Item => !!x);
-    const opts = { lock, seed: seed + 1, limit: 12, diverse: false, tries: 2000 };
+    const opts = { lock, seed: seed + 1, limit: 80, diverse: false, tries: 2000 };
     let pool = generateOutfits(wardrobe, { ...opts, season: currentSeason() });
     if (!pool.length) pool = generateOutfits(wardrobe, opts);
     // The best look not shown lately; once they've all been seen, start over.
     const key = (o: { items: Item[] }) => o.items.map((i) => i.id).sort().join();
     const unseen = pool.filter((o) => !shown.current.includes(key(o)));
     if (!unseen.length) shown.current = shown.current.slice(-1);
-    const best = unseen[0] ?? pool.find((o) => !shown.current.includes(key(o))) ?? pool[0];
+    const best = nextLook(unseen, shown.current.map((k) => k.split(','))) ?? pool.find((o) => !shown.current.includes(key(o))) ?? pool[0];
     if (best) shown.current.push(key(best));
     setSeed((s) => s + 1);
     if (!best) return;

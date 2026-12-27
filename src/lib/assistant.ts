@@ -1,6 +1,6 @@
 import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
-import { colorName } from './colors';
+import { colorName, isNeutral } from './colors';
 import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
 import { colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
@@ -252,7 +252,7 @@ export function clean(raw: Record<string, unknown>, ctx: AssistantContext): Assi
 
 const OCCASIONS: [RegExp, Style][] = [
   [/wedding|formal|interview|gala|funeral|black tie|ceremony|graduation|\bprom\b/, 'formal'],
-  [/\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
+  [/\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
   [/gym|\brun\b|running|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
   [/street|concert|\bgrunge|\bedgy\b|festival|skate/, 'street'],
   [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bzoo\b|\bmuseum\b|\bcoffee\b(?! ?stain)|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
@@ -445,6 +445,9 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       if (w.dress) r += 0.2 * w.dress * dressiness(o);
       if (fancy) r += 0.25 * dressiness(o) + (o.items.some((i) => i.shape === 'shirt' || i.shape === 'blouse' || i.category === 'dress') ? 0.12 : 0);
       else if (occasion && step === 'any') r -= 0.2 * Math.abs(dressiness(o) - DRESSY[occasion]);
+      // Weddings and the like: a dress is the easy answer, and a colorful one when it’s warm.
+      if (scene.festive && !w.swap) r -= 0.07 * o.items.filter((i) => ['knit', 'hoodie', 'cardigan', 'jeans'].includes(i.shape) || (i.shape === 'bag' && /canvas/i.test(i.name))).length;
+      if (scene.festive && !w.swap && o.items.some((i) => i.category === 'dress')) r += 0.1 + ((season === 'summer' || season === 'spring') && o.items.some((i) => i.category === 'dress' && !isNeutral(i.color)) ? 0.14 : 0);
       if (w.other) r -= 0.12 * o.items.filter((i) => seen.has(i.id) && i.category !== 'shoes').length;
       return { o, r };
     });
@@ -518,6 +521,16 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
       const it = closet.filter((i) => !i.away).find(meant(bit, closet)?.hit ?? (() => false));
       if (it && !kept.some((x) => x.category === it.category)) kept.push(it);
     }
+  // "A dress outfit", "I want to wear a skirt": one of those has to be in it.
+  const wants = !kept.length && !swap ? (/\b(?:a|an|my|some) ([a-z]+(?: [a-z]+)?) (?:outfit|look|fit)s?\b/.exec(rest) ?? /\b(?:want|like|love|going|feel like|in the mood) (?:to wear |wearing |for )(?:a |an |my |some )?([a-z]+(?: [a-z]+)?)\s*[?!.]*(?:$| (?:today|tomorrow|tonight|to|for))/.exec(rest))?.[1] : undefined;
+  if (wants && WORDS.some(([re]) => re.test(wants))) {
+    const hit = meant(wants, closet);
+    const now = currentSeason();
+    const ones = closet.filter((i) => !i.away && hit?.hit(i));
+    const fit = ones.filter((i) => !i.seasons.length || i.seasons.includes(now));
+    const from = fit.length ? fit : ones;
+    if (from.length) kept.push(from[Math.floor(Math.random() * from.length)]);
+  }
   const w: Wish = { ...(many ? { count: /\d/.test(many) ? Number(many) : NUMBER.indexOf(many) } : {}), without, warm: cold ? 1 : hot ? -1 : 0, dress: up ? 1 : down ? -1 : 0, other, swap, keep: kept };
   return { ...w, rest, any: !!(without.length || w.warm || w.dress || other || swap || kept.length) };
 }

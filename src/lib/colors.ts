@@ -7,14 +7,19 @@ export const PALETTE: { name: string; hex: string }[] = [
   { name: 'Brown', hex: '#6b4426' },
   { name: 'Rust', hex: '#b4532a' },
   { name: 'Terracotta', hex: '#c0643f' },
+  { name: 'Orange', hex: '#e07b28' },
   { name: 'Red', hex: '#b3282d' },
   { name: 'Burgundy', hex: '#6d2232' },
   { name: 'Pink', hex: '#e8b4c0' },
   { name: 'Lavender', hex: '#b9a7d6' },
+  { name: 'Purple', hex: '#6a3a8c' },
+  { name: 'Yellow', hex: '#f2d450' },
   { name: 'Mustard', hex: '#d4a12a' },
   { name: 'Olive', hex: '#556b2f' },
   { name: 'Sage', hex: '#a7b89a' },
   { name: 'Forest', hex: '#2f5d3a' },
+  { name: 'Green', hex: '#2e8b4f' },
+  { name: 'Teal', hex: '#1f7a7a' },
   { name: 'Sky blue', hex: '#a9c4e0' },
   { name: 'Light denim', hex: '#8fa9c9' },
   { name: 'Denim', hex: '#5878a0' },
@@ -128,7 +133,7 @@ export function lab(r: number, g: number, b: number): [number, number, number] {
 }
 
 /** Real cloth is often duller or darker than the swatch that shares its name. */
-const ALSO: [string, string][] = [['Black', '#303030'], ['Brown', '#4a3830'], ['Olive', '#6e6a4e'], ['Olive', '#7d785c'], ['Forest', '#1b322d'], ['Forest', '#373b30'], ['Navy', '#1d2436'], ['Burgundy', '#46101a']];
+const ALSO: [string, string][] = [['Black', '#303030'], ['Brown', '#4a3830'], ['Olive', '#6e6a4e'], ['Olive', '#7d785c'], ['Forest', '#1b322d'], ['Forest', '#373b30'], ['Navy', '#1d2436'], ['Burgundy', '#46101a'], ['Pink', '#c86b7a'], ['Pink', '#f06cae'], ['Pink', '#c2307e'], ['Red', '#dc2a24'], ['Orange', '#fa8055'], ['Teal', '#46b8b8'], ['Purple', '#5b2a4a'], ['Sage', '#98d8b8'], ['Green', '#0b7a4b'], ['Green', '#a8d048']];
 const SHADES = [...PALETTE.map((p) => [p.name, p.hex]), ...ALSO].map(([name, hex]) => ({ name, lab: lab(...hexToRgb(hex)) }));
 const GREYS = ['White', 'Grey', 'Charcoal', 'Black'];
 const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);

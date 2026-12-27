@@ -64,8 +64,8 @@ export function meant(phrase: string, closet: Item[]): Meant | undefined {
 /** The palette names behind a plain color word. */
 const FAMILY: Record<string, string[]> = {
   black: ['Black', 'Charcoal'], white: ['White', 'Cream'], cream: ['Cream', 'White', 'Beige'], beige: ['Beige', 'Cream', 'Camel', 'Tan'], tan: ['Tan', 'Camel', 'Beige'], camel: ['Camel', 'Tan', 'Beige'],
-  brown: ['Brown', 'Tan', 'Camel', 'Rust'], grey: ['Grey', 'Charcoal'], blue: ['Sky blue', 'Light denim', 'Denim', 'Cobalt', 'Indigo', 'Navy'], navy: ['Navy', 'Indigo'], denim: ['Denim', 'Light denim', 'Indigo'],
-  green: ['Olive', 'Sage', 'Forest'], red: ['Red', 'Burgundy'], burgundy: ['Burgundy', 'Red'], pink: ['Pink'], purple: ['Lavender'], lavender: ['Lavender'], yellow: ['Mustard'], orange: ['Rust', 'Terracotta'],
+  brown: ['Brown', 'Tan', 'Camel', 'Rust'], grey: ['Grey', 'Charcoal'], blue: ['Sky blue', 'Light denim', 'Denim', 'Cobalt', 'Indigo', 'Navy', 'Teal'], navy: ['Navy', 'Indigo'], denim: ['Denim', 'Light denim', 'Indigo'],
+  green: ['Green', 'Olive', 'Sage', 'Forest', 'Teal'], teal: ['Teal'], red: ['Red', 'Burgundy'], burgundy: ['Burgundy', 'Red'], pink: ['Pink'], purple: ['Purple', 'Lavender'], lavender: ['Lavender', 'Purple'], yellow: ['Yellow', 'Mustard'], orange: ['Orange', 'Rust', 'Terracotta'],
 };
 const COLOR = Object.keys(FAMILY).join('|');
 
@@ -78,6 +78,8 @@ export interface Scene {
   cool?: boolean;
   /** At home or on camera: no coat needed. */
   indoors?: boolean;
+  /** Weddings, parties, a night out: dress up and have fun with it. */
+  festive?: boolean;
   /** Pieces in the asked color; `word` is how to say it, `all` when it should be head to toe. */
   color?: { word: string; all: boolean; hit: (i: Item) => boolean };
 }
@@ -109,6 +111,7 @@ export function sceneIn(question: string): Scene {
   } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1];
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
+  if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday/.test(q)) scene.festive = true;
   if (/\bzoom\b|\bvideo call|\bat home\b|\bfrom home\b|\bwfh\b|\bloung/.test(q)) scene.indoors = true;
   const c =
     q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??

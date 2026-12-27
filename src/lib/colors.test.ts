@@ -21,3 +21,8 @@ describe('color names', () => {
     expect(pieceName('#cdb894', 'Trousers')).toBe('Beige trousers');
   });
 });
+
+it('calls bright clothes what people call them', () => {
+  const said = { '#6a2c91': 'Purple', '#008080': 'Teal', '#ff8c1a': 'Orange', '#ffe14d': 'Yellow', '#1f9d4d': 'Green', '#ff69b4': 'Pink', '#c86b7a': 'Pink', '#e0201b': 'Red', '#556b2f': 'Olive', '#d4a12a': 'Mustard' };
+  for (const [hex, name] of Object.entries(said)) expect(colorName(hex)).toBe(name);
+});

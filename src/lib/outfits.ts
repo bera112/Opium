@@ -72,6 +72,27 @@ const NEXT_TO: Record<Season, Season[]> = { winter: ['fall', 'spring'], spring: 
 
 const isOnly = (i: Item, s: Style, others: Style[]) => i.styles.includes(s) && !others.some((o) => i.styles.includes(o));
 
+/** Jeans and trousers get worn all year, whatever the label says. Shorts and linen don't. */
+const allYear = (i: Item) => (i.shape === 'jeans' || i.shape === 'trousers') && !/linen/i.test(i.name);
+/** Suits the occasion. A smart dress is right for a wedding even when nobody called it formal. */
+export const suitsStyle = (i: Item, s: Style) => i.styles.includes(s) || (s === 'formal' && i.category === 'dress' && i.styles.includes('smart'));
+
+/** The next look for Shuffle: one of the best, and as different as possible from the last few. Best first in `pool`. */
+export function nextLook<T extends { items: Item[]; score: number }>(pool: T[], recent: string[][]): T | undefined {
+  const floor = (pool[0]?.score ?? 0) - 0.16;
+  const last = recent.slice(-4).reverse();
+  const cost = (o: T, n: number) =>
+    (0.5 * n) / pool.length +
+    last.reduce((sum, ids, ago) => sum + o.items.filter((i) => ids.includes(i.id)).reduce((s, i) => s + (i.category === 'shoes' || i.category === 'accessory' ? 0.12 : i.category === 'outerwear' ? 0.2 : 0.4), 0) / (ago + 1), 0);
+  let best: { o: T; c: number } | undefined;
+  pool.forEach((o, n) => {
+    if (o.score < floor) return;
+    const c = cost(o, n);
+    if (!best || c < best.c) best = { o, c };
+  });
+  return best?.o;
+}
+
 export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: Style | 'any'): { score: number; reasons: string[] } {
   const reasons: string[] = [];
   /** Things that pull the score down; shown first so the score explains itself. */
@@ -155,7 +176,7 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   if (!items.some((i) => i.category === 'shoes')) penalty += 0.1;
   // Pieces made for another season (shorts in December, a wool coat in July).
   if (season && season !== 'any') {
-    const off = items.filter((i) => i.seasons.length && i.seasons.length < 4 && !i.seasons.includes(season));
+    const off = items.filter((i) => i.seasons.length && i.seasons.length < 4 && !i.seasons.includes(season) && !allYear(i));
     if (off.length) {
       penalty += 0.1 * off.length;
       bad.push(`${off[0].name} is more for ${off[0].seasons.join('/')}`);
@@ -193,8 +214,8 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   const lockIds = new Set(lock.map((i) => i.id));
   const fits = (i: Item) =>
     lockIds.has(i.id) ||
-    ((season === 'any' || i.seasons.length === 0 || i.seasons.includes(season) || (nearSeason && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
-      (occasion === 'any' || i.styles.includes(occasion)));
+    ((season === 'any' || i.seasons.length === 0 || allYear(i) || i.seasons.includes(season) || (nearSeason && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
+      (occasion === 'any' || suitsStyle(i, occasion)));
 
   const seen = new Set<string>();
   const all: Item[] = [];
