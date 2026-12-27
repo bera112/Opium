@@ -376,11 +376,6 @@ header.top { padding: 12px 0; margin-bottom: 0; backdrop-filter: none; -webkit-b
 .pack-sum { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .pack-sum b { font-family: var(--serif); font-size: 1.7333rem; }
 .pack-sum span { color: var(--muted); font-size: 0.9333rem; }
-.pack-cat h4 { margin: 14px 0 6px; font-size: 0.8667rem; font-weight: 650; color: var(--muted); }
-.pack-item { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 0.9333rem; cursor: pointer; }
-.pack-item input { width: 18px; height: 18px; accent-color: var(--accent); }
-.pack-item .art.mini { width: 40px; }
-.pack-item.done span { text-decoration: line-through; color: var(--muted); }
 .pack-list > .btn { margin-top: 14px; }
 .pack-days { display: flex; flex-direction: column; gap: 4px; }
 .pack-day { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }

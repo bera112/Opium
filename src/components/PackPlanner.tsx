@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { Category, Item, Season, Style } from '../types';
-import { CATEGORY_LABEL, SEASONS, STYLES } from '../types';
+import { SEASONS, STYLES } from '../types';
 import { dayKey, plural } from '../lib/outfits';
 import { planTrip } from '../lib/pack';
 import { DEFAULT_PACK, type PackState } from '../lib/store';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
+import { onRails, StoredArt } from './Rails';
 import { OrbStage } from './OrbStage';
 import { More } from './More';
 
@@ -48,6 +49,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
   const SHORT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const plan = useMemo(() => planTrip(wardrobe, { days, occasions, season, light }), [wardrobe, days, occasions, season, light]);
 
+  const inBag = plan?.pieces.filter((i) => packed.has(i.id)).length ?? 0;
   const clashes = plan ? plan.days.map((_, n) => addDays(start, n)).filter((k) => plans[k]?.length) : [];
   const toggle = (s: Style) => onChange({ occasions: occasions.includes(s) ? occasions.filter((x) => x !== s) : [...occasions, s] });
   const byCat = (c: Category) => plan?.pieces.filter((i) => i.category === c) ?? [];
@@ -127,39 +129,29 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
           <section className="pack-list">
             <div className="pack-sum">
               <b>{plural(plan.pieces.length, 'piece')}</b>
-              <span className="packed-count">{copied ? 'List copied' : `${[...packed].filter((id) => plan.pieces.some((p) => p.id === id)).length} of ${plan.pieces.length} packed`}</span>
+              <span className="packed-count">{copied ? 'List copied' : !inBag ? 'Tap what you’ve packed' : inBag === plan.pieces.length ? 'All packed' : `${inBag} packed`}</span>
               <More
                 label="More for this trip"
                 items={[
                   { label: 'Put it in my planner', icon: 'calendar', run: () => setPlanning(true) },
                   { label: 'Copy the list', icon: 'share', run: () => void copyList() },
-                  { label: 'Untick everything', icon: 'undo', run: () => onChange({ packed: [] }), disabled: !packed.size },
+                  { label: 'Unpack everything', icon: 'undo', run: () => onChange({ packed: [] }), disabled: !packed.size },
                 ]}
               />
             </div>
-            {ORDER.map((c) =>
-              byCat(c).length ? (
-                <div key={c} className="pack-cat">
-                  <h4>{CATEGORY_LABEL[c]}</h4>
-                  {byCat(c).map((i) => (
-                    <label key={i.id} className={`pack-item ${packed.has(i.id) ? 'done' : ''}`}>
-                      <input
-                        type="checkbox"
-                        checked={packed.has(i.id)}
-                        onChange={() => {
-                          const n = new Set(packed);
-                          if (n.has(i.id)) n.delete(i.id);
-                          else n.add(i.id);
-                          onChange({ packed: [...n] });
-                        }}
-                      />
-                      <ItemArt item={i} className="mini" />
-                      <span>{i.name}</span>
-                    </label>
-                  ))}
-                </div>
-              ) : null,
-            )}
+            <div className="item-grid stage pack-rail">
+              {onRails(ORDER.flatMap(byCat), 3, (i) => {
+                const done = packed.has(i.id);
+                return (
+                  <button key={i.id} className={`item-card bare ${done ? 'packed' : ''}`} role="checkbox" aria-checked={done} aria-label={i.name} title={i.name} onClick={() => onChange({ packed: done ? [...packed].filter((x) => x !== i.id) : [...packed, i.id] })}>
+                    <StoredArt item={i} />
+                    <span className="in-bag" aria-hidden="true">
+                      <Icon name="check" size={18} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           <section className="pack-days">
@@ -195,7 +187,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
               <div key={n} className="pack-day">
                 <span className="day-n">
                   Day {n + 1}
-                  <small>{planning ? LONG.format(new Date(addDays(start, n) + 'T12:00')) : d.occasion !== 'any' ? d.occasion : ''}</small>
+                  <small>{planning ? LONG.format(new Date(addDays(start, n) + 'T12:00')) : d.occasion !== 'any' && occasions.length > 1 ? d.occasion : ''}</small>
                 </span>
                 <div className="day-pieces">
                   {d.items.map((i) => (

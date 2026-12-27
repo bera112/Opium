@@ -105,7 +105,7 @@
 .day-none { color: var(--muted); text-align: center; padding: 90px 20px; }
 
 /* ---------- Trip ---------- */
-.pack-item, .pack-day, .pack-cat { border: 0; background: none; }
+.pack-day { border: 0; background: none; }
 .pack-list, .pack-days { background: none; border: 0; padding: 0; }
 
 /* ---------- One piece, full screen ---------- */
