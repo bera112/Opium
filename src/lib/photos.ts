@@ -13,6 +13,8 @@ export interface StockPhoto {
   store: string;
   /** The product page the photo comes from. */
   page: string;
+  /** The store's picture cuts the piece off, so new closets get the drawing. Saved pieces keep the photo. */
+  cropped?: boolean;
 }
 
 export const PHOTOS: Record<string, StockPhoto> = {
@@ -70,7 +72,7 @@ export const PHOTOS: Record<string, StockPhoto> = {
   "shop-denim-skirt": { url: "https://www.fbrq.com/cdn/shop/files/7db58337-69ac-4c9f-bd8c-f9719ef4cb86.jpg?v=1784526127&width=1000", store: "Fabrique", page: "https://www.fbrq.com/en-eu/products/quilla-a-line-midi-skirt-in-cotton-denim-washed-blue-denim" },
   "shop-black-midi-skirt": { url: "https://rixolondon.com/cdn/shop/files/020.01070.422.00039_Crystal_Skirt_Solid_Black_Flatlay.jpg?v=1759319945&width=800", store: "RIXO", page: "https://rixolondon.com/en-us/products/crystal-black" },
   "shop-black-heels": { url: "https://ninewest.com/cdn/shop/files/9eaaf2e4ab7309d17ff27a897a3b223d986a6a7d.jpg?v=1772749288&width=1000", store: "Nine West", page: "https://ninewest.com/products/fresh-pointy-toe-pumps-in-black-leather" },
-  "shop-nude-heels": { url: "https://larroude.com/cdn/shop/files/L471-BIAN-SAND-2746_4.webp?v=1776363718&width=1000", store: "Larroude", page: "https://larroude.com/products/sand-bianca-low-sandal-patent-leather" },
+  "shop-nude-heels": { url: "https://larroude.com/cdn/shop/files/L471-BIAN-SAND-2746_4.webp?v=1776363718&width=1000", store: "Larroude", page: "https://larroude.com/products/sand-bianca-low-sandal-patent-leather", cropped: true },
   "shop-ballet-flats": { url: "https://assemblylabel.com/cdn/shop/files/Maeve-Leather-Ballet-Flat-Black-1_600x.jpg?v=1787102869", store: "Assembly Label", page: "https://assemblylabel.com/products/maeve-leather-ballet-flat-black" },
   "shop-tan-sandals": { url: "https://images.quince.com/1itfNxe9mHa8NcXOvnqozs/1002da0ab0745dc82dbe047bf0795a45/W--429-COG-110_EDITED.jpg?w=1000&q=60", store: "Quince", page: "https://www.quince.com/women/italian-leather-platform-slide-sandal?color=cognac" },
   "shop-brown-belt": { url: "https://www.billykirk.com/cdn/shop/products/ATP00879-Edit.jpg?v=1739394027&width=1000", store: "Billykirk", page: "https://www.billykirk.com/products/no-222-harness-buckle-belt-tan" },
@@ -83,6 +85,6 @@ export const PHOTOS: Record<string, StockPhoto> = {
  */
 export function photoFields(id: string): { image: string; imageCredit: { name: string; url: string } } | undefined {
   const photo = PHOTOS[id];
-  if (!photo) return undefined;
+  if (!photo || photo.cropped) return undefined;
   return { image: IS_ARTIFACT ? `cutouts/${id}.webp` : photo.url, imageCredit: { name: photo.store, url: photo.page } };
 }
