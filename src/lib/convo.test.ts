@@ -128,3 +128,17 @@ it('takes slang, and never the thing someone can’t wear', () => {
     expect(a.content, q).toMatch(/label/);
   }
 });
+
+it('knows the calendar, and says when a piece isn’t owned', () => {
+  const day = (n: number) => new Date(Date.now() + n * 86400000);
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const name = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long' });
+  const ids = own.filter((i) => ['tee', 'jeans', 'sneakers'].includes(i.shape)).slice(0, 3).map((i) => i.id);
+  const plans = { [key(day(3))]: ids };
+  const say = (q: string) => localAnswer(q, { ...ctx, plans } as AssistantContext);
+  expect(say('whats planned for this week').content).toContain(name(day(3)));
+  const moved = say(`move ${name(day(3)).toLowerCase()}'s outfit to ${name(day(4)).toLowerCase()}`);
+  expect(moved.actions?.[0]).toMatchObject({ type: 'plan', day: key(day(4)), itemIds: ids });
+  for (const q of ['how to wear a trench coat', 'how to wear a turtleneck', 'how to wear leather pants', 'how to wear a beret']) expect(talk(q)[0].content, q).toMatch(/^You don’t own/);
+  expect(talk('how to style white sneakers')[0].content).toMatch(/your white sneakers/);
+});

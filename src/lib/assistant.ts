@@ -36,6 +36,8 @@ import { ONE_FAMILY, learnTaste, recommend, wants, type RecPick } from './recomm
 
 export { shopPicks, weekOf };
 
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
 export type AssistantAction =
   | { type: 'tryOn'; label: string; itemIds: string[] }
   | { type: 'wear'; label: string; itemIds: string[]; /** A day in the past; today when missing. */ day?: string }
@@ -1130,6 +1132,25 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   }
   const help = appHelp(q);
   if (help) return { ...base, content: help.say, actions: help.to && [{ type: 'go', label: help.to === 'shop' ? 'Open Shop' : 'Open my closet', to: help.to }], followUps: ['What should I wear today?'] };
+  // "What's planned this week?": the days that have something, as they hang in Week.
+  if (/\b(?:what(?:'?s| is| do i have| have i got| did i)?|show(?: me)?|see) (?:my |the )?(?:plan(?:s|ned)?|outfits? (?:planned|i planned))\b(?!.*\b(?:mon|tues|wednes|thurs|fri|satur|sun)day|.*\bto(?:day|night|morrow)\b)|\bwhat does my week look like\b/.test(q) && !/^plan\b/.test(q)) {
+    const days = Array.from({ length: 14 }, (_, n) => dayKey(new Date(Date.now() + n * 86400000))).filter((d) => ctx.plans[d]?.length);
+    const named = (d: string) => (d === dayKey() ? 'Today' : new Date(`${d}T12:00`).toLocaleDateString('en-US', { weekday: 'long' }));
+    if (!days.length) return { ...base, content: 'Nothing is planned yet. Say “plan my week” and every day gets its own outfit.', followUps: ['Plan my week', 'What should I wear today?'] };
+    return { ...base, content: days.length === 1 ? `One day so far: ${named(days[0]).replace(/^T/, 't')}.` : `${cap(NUMBER[days.length] ?? String(days.length))} days are set: ${list(days.map((d) => named(d).replace(/^T(?=oday)/, 't')))}.`, outfits: days.slice(0, 5).map((d) => ({ title: named(d), itemIds: ctx.plans[d]! })), actions: [{ type: 'go', label: 'Open my week', to: 'planner' }] };
+  }
+  // "Move Friday's outfit to Saturday."
+  const move = /\b(?:move|copy|switch|change|put|wear) (?:my |the )?(\w+?day|today|tonight|tomorrow)(?:'?s)? (?:outfit|look|plan|clothes)?(?: ?instead)? ?(?:to|on|for) (\w+?day|tomorrow|today)\b/.exec(q);
+  if (move) {
+    const at = (w: string) => (/today|tonight/.test(w) ? dayKey() : weekdayIn(w));
+    const [from, to] = [at(move[1]), at(move[2])];
+    const nice = (w: string) => (/^to/.test(w) ? w : cap(w));
+    if (from && to && from !== to) {
+      const set = ctx.plans[from];
+      if (!set?.length) return { ...base, content: `Nothing is planned for ${nice(move[1])} yet.`, followUps: [`What should I wear ${/^to/.test(move[2]) ? move[2] : `on ${cap(move[2])}`}?`, 'Plan my week'] };
+      return { ...base, content: `Tap below and it’s set for ${nice(move[2])} too. To empty ${nice(move[1])}, open that day in Week and tap the three dots.`, outfits: [{ title: cap(move[2]), itemIds: set }], actions: [{ type: 'plan', label: `Plan it for ${nice(move[2])}`, day: to, itemIds: set }] };
+    }
+  }
   // "What did I plan for Friday?", "What am I wearing tomorrow?": the calendar knows.
   if (/\b(what|which outfit|remind me what)\b.*\b(did i plan|i planned|have i planned|is planned|am i wearing|i'?m wearing|do i have planned)\b|\bmy plans? for\b/.test(q)) {
     const on = weekdayIn(q) ?? (/\b(today|tonight)\b/.test(q) ? dayKey() : undefined);
@@ -1206,6 +1227,8 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/\bcan you (?:see|look at|access) (?:my|what'?s in my) (?:clothes|closet|wardrobe|outfits?)\b/.test(q)) return { ...base, content: ctx.wardrobe.length ? `Yes, all ${ctx.wardrobe.length} pieces in your closet. Not what you have on right now, though, so tell me that.` : 'Only what you add here, and your closet is still empty. Tap + to add your first piece.', followUps: ['What should I wear today?'] };
   if (/^(please |can you )?(log|track|record) (my|this|today'?s|the) (outfit|look|clothes)/.test(q) && !last?.length)
     return { ...base, content: 'Tell me what you have on, like “I wore my black tee and jeans today”. Or tap Wear this under any outfit.', followUps: ['What should I wear today?'] };
+  if (/^(?:ok |so )*(?:i (?:wore|'?m wearing|am wearing|have on) (?:this|that|it)(?: one)?(?: today| tonight| yesterday)?|mark (?:this|that|it) as worn)[\s.!]*$/.test(q) && !last?.length)
+    return { ...base, content: 'Which one? Tell me the pieces, like “I wore my black tee and jeans today”, or tap Wear this under an outfit.', followUps: ['What should I wear today?'] };
   if (/^(please |can you )?(save|keep) (this|that|the) (outfit|look|one)/.test(q) && !last?.length)
     return { ...base, content: 'There’s no outfit here yet. Ask for one, then tap its heart and it hangs in Saved.', followUps: ['What should I wear today?'] };
   if (/^i (don'?t|do not|hate|dislike) ?(really )?(like|love)? ?(it|this|that|these|them|those)( one)?[\s.!]*$/.test(q) && !last?.length)
@@ -2098,7 +2121,12 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   // A leather jacket isn't the denim one: say it's missing before dressing around it.
   const made = /\bmy\b/.test(question.toLowerCase()) ? null : /\b(?:with|over|under|style|wear|rock|pair|match(?:es)?) (?:with )?(?:a |an |some )?((?:(?!with\b|a\b|an\b|some\b)[a-z]+ )?(leather|suede|corduroy|cargo|linen|velvet|flannel|silk|satin|puffer|bomber|denim|tweed|cashmere) (?:jacket|coat|blazer|vest|shirt|tee|top|skirt|dress|pants|trousers|jeans|shorts|sweater|sneakers|boots|loafers|shoes|bag|belt))s?\b/.exec(question.toLowerCase());
   const plainKind = made ? meant(made[1], []) : undefined;
-  const missing = made && plainKind && !ctx.wardrobe.some((i) => plainKind.hit(i) && i.name.toLowerCase().includes(made[2])) && !(made[2] === 'denim' && ctx.wardrobe.some((i) => plainKind.hit(i) && /denim|indigo/i.test(colorName(i.color)))) ? { word: made[1], hit: (i: Item) => plainKind.hit(i) && i.name.toLowerCase().includes(made[2]) } : undefined;
+  // Nor is the camel coat a trench, a crewneck a turtleneck or a beanie a beret.
+  const sort1 = made || /\bmy\b/.test(question.toLowerCase()) ? null : /\b(?:with|over|under|style|wear|rock|pair|match(?:es)?) (?:with )?(?:a |an |some |the )?(turtleneck|trench(?: coat)?|peacoat|parka|beret|polo(?: shirt)?|henley|kimono|corset|windbreaker|cowboy boots|combat boots|chelsea boots|rain boots|ankle boots|knee[- ]high boots|flannel|overalls|fleece|bomber|quarter[- ]zip|mules|espadrilles|ballet flats)s?\b/.exec(question.toLowerCase());
+  const kin = sort1 ? meant(sort1[1], [])  : undefined;
+  const root = sort1?.[1].split(/[ -]/)[0] ?? '';
+  const unowned = sort1 && (kin || shapeIn(sort1[1])) && !ctx.wardrobe.some((i) => i.name.toLowerCase().includes(root)) ? { word: sort1[1], hit: (i: Item) => i.name.toLowerCase().includes(root) && (!kin || kin.hit(i)) } : undefined;
+  const missing = unowned ?? (made && plainKind && !ctx.wardrobe.some((i) => plainKind.hit(i) && i.name.toLowerCase().includes(made[2])) && !(made[2] === 'denim' && ctx.wardrobe.some((i) => plainKind.hit(i) && /denim|indigo/i.test(colorName(i.color)))) ? { word: made[1], hit: (i: Item) => plainKind.hit(i) && i.name.toLowerCase().includes(made[2]) } : undefined);
   if (missing) keep = [];
   const wanted = !missing && !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /^(?:a |an |some |the best |best |which |what )?(?:shoes|jacket|coat|top|shirt|bag|belt|pants|trousers|sweater|boots|heels|jewelry|necklace|tie) for (?:a |an |my |the )([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\b(?:what|which)\b.*\bmatch(?:es)? (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
   const kindOf = missing ?? (wanted ? meant(wanted, ctx.wardrobe) : undefined);

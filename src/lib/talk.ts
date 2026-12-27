@@ -141,7 +141,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:i want |i need |looking for )?(?:a |an |some )?([a-z ]+?),? (?:for|under|around) \$(\d+)(?: or (?:less|under))?[?.! ]*$/i, 'find me $1 under $$$2'],
   [/^(?:show me |i want |give me |how about |maybe )?something (?:more |a bit |a little |really )?(?:elegant|classy|fancy|chic|dressy|smart|sophisticated)[?.! ]*$/i, 'smart outfit, dressier'],
   [/^(?:show me |i want |give me |how about |maybe )?something (?:weird|funky|quirky|different and fun)[?.! ]*$/i, 'i am bored of my clothes'],
-  [/^how to (style|wear|match|pair) (?:a |an |my |the )?(?=[a-z]+)(?!colou?rs?\b|socks?\b|patterns?\b|prints?\b)/i, 'how do i $1 my '],
+  [/^how to (style|wear|match|pair) ((?:a |an |my |the )?)(?=[a-z]+)(?!colou?rs?\b|socks?\b|patterns?\b|prints?\b)/i, 'how do i $1 $2'],
   [/^(?:what|which) colou?rs? match(?:es)? (?=my )/i, 'what colors go with '],
   [/^(?:what|which) colou?r (?!should|do|can)([a-z ]+?) (?:should i|do i|to) (?:get|buy)\b/i, 'find me $1'],
   [/^(?:how (?:do|can) i |can i |i want to )?(?:make|dress) (?:the|my) ((?!outfit|look|first|second|third|last|week|whole)[a-z][a-z -]*?) (?:look |feel |be )?(?:more |less |a (?:bit|little) (?:more )?)?(?:casual|down|everyday|relaxed)[?.! ]*$/i, 'casual outfit with my $1'],

@@ -400,5 +400,5 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .ask-error.calm { color: var(--muted); font-weight: 400; }
 
 /* What went wrong stays readable: it sits on its own board just above the ask bar, wherever the page is scrolled. */
-.ask .ask-error { position: sticky; bottom: calc(var(--dock) + 80px); z-index: 15; margin: 0 0 10px; padding: 11px 16px; border-radius: 18px; background: var(--grain), var(--surface); box-shadow: 0 8px 24px rgba(6, 26, 24, 0.35); }
+.ask .ask-error { text-wrap: balance; position: sticky; bottom: calc(var(--dock) + 80px); z-index: 15; margin: 0 0 10px; padding: 11px 16px; border-radius: 18px; background: var(--grain), var(--surface); box-shadow: 0 8px 24px rgba(6, 26, 24, 0.35); }
 html.kb .ask .ask-error { bottom: calc(var(--covered, 0px) + 78px); }
