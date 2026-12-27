@@ -86,6 +86,8 @@ export interface PackState {
   season: Season | 'any';
   light: boolean;
   packed: string[];
+  /** Pieces they said no to in the chat ("no boots"). */
+  skip?: string[];
 }
 
 /** Adds pieces to a day's entry in the wear log (one entry per day). `replace` swaps the day's outfit. */

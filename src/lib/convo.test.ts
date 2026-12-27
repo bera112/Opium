@@ -62,3 +62,16 @@ it('knows which one is meant', () => {
 it('puts a coat over a bare shirt in winter', () => {
   for (const o of talk('what should i wear to work in january, no grey sweater')[0].outfits!) expect(o.itemIds.some((id) => by.get(id)!.category === 'outerwear')).toBe(true);
 });
+
+it('never brings back what was ruled out', () => {
+  for (const t of talk('i have a date tonight', 'no boots', 'what about at night', 'something else').slice(1))
+    for (const o of t.outfits ?? []) expect(o.itemIds.map((id) => by.get(id)!.shape)).not.toContain('boots');
+  expect(talk('pack for 4 days in paris', 'no boots')[1].pieces!.map((id) => by.get(id)!.shape)).not.toContain('boots');
+});
+
+it('answers short questions about what is on screen', () => {
+  const shop = talk('find me something under 100', 'which one is best', 'something else');
+  expect(shop[1].picks).toHaveLength(1);
+  expect(shop[2].picks!.length).toBeGreaterThan(0);
+  expect(talk('what should i wear today', 'how much')[1].content).toMatch(/already own/);
+});

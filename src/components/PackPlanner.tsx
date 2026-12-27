@@ -47,7 +47,11 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
   const [editing, setEditing] = useState(false);
 
   const SHORT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const plan = useMemo(() => planTrip(wardrobe, { days, occasions, season, light }), [wardrobe, days, occasions, season, light]);
+  const skip = state?.skip;
+  const plan = useMemo(() => {
+    const o = { days, occasions, season, light };
+    return (skip?.length ? planTrip(wardrobe.filter((i) => !skip.includes(i.id)), o) : null) ?? planTrip(wardrobe, o);
+  }, [wardrobe, days, occasions, season, light, skip]);
 
   const inBag = plan?.pieces.filter((i) => packed.has(i.id)).length ?? 0;
   const clashes = plan ? plan.days.map((_, n) => addDays(start, n)).filter((k) => plans[k]?.length) : [];
@@ -136,6 +140,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
                   { label: 'Put it in my planner', icon: 'calendar', run: () => setPlanning(true) },
                   { label: 'Copy the list', icon: 'share', run: () => void copyList() },
                   { label: 'Unpack everything', icon: 'undo', run: () => onChange({ packed: [] }), disabled: !packed.size },
+                  ...(skip?.length ? [{ label: 'Use what I left out', icon: 'plus' as const, run: () => onChange({ skip: [] }) }] : []),
                 ]}
               />
             </div>

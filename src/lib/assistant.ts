@@ -43,7 +43,7 @@ export type AssistantAction =
   | { type: 'own'; label: string; names: string[] }
   /** Follow the weather in this city from now on. */
   | { type: 'city'; label: string; city: string }
-  | { type: 'go'; label: string; to: 'closet' | 'outfits' | 'shop' | 'planner' | 'pack' | 'style' | 'finds'; pack?: { days?: number; occasions?: Style[]; season?: Season; packed?: string[] } };
+  | { type: 'go'; label: string; to: 'closet' | 'outfits' | 'shop' | 'planner' | 'pack' | 'style' | 'finds'; pack?: { days?: number; occasions?: Style[]; season?: Season; packed?: string[]; skip?: string[] } };
 
 export interface AssistantTurn {
   role: 'user' | 'assistant';
@@ -737,6 +737,62 @@ function coatThere(q: string, pool: Item[], base: AssistantTurn): AssistantTurn 
   }
   const warm = [...layers].reverse()[0];
   return { ...base, content: warm ? `Yes, your warmest. Take the ${warm.name.toLowerCase()} and wear it on the way, so it doesn’t fill your bag.` : 'Yes, and you don’t own a warm one yet.', ...(warm ? { pieces: [warm.id] } : {}) };
+}
+
+/** "How much?", "which one is best?" or "what color?" about the last thing shown, whatever that was. */
+function aboutThat(question: string, history: AssistantTurn[], ctx: AssistantContext): AssistantTurn | undefined {
+  const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:and|ok|okay|so|but|yes|yeah|well) )+/, '');
+  if (!q || q.split(' ').length > 7) return undefined;
+  const last = [...history].reverse().find((t) => t.role === 'assistant' && (t.outfits?.length || t.picks?.length || t.pieces?.length));
+  if (!last) return undefined;
+  const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
+  const again = (t: string) => localAnswer(t, ctx, undefined, []);
+  const picks = (last.picks ?? []).map((p) => ctx.lookup(p.itemId)).filter((i): i is Item => !!i);
+  const nth = /^(?:the |i like the |i want the )?(first|second|third|last|1st|2nd|3rd)(?: one)?$/.exec(q)?.[1];
+  const best = /^(?:which|what)(?: one)?(?:'s| is| do you| would you| should i)? ?(?:the )?(?:best|better|like(?: more| most| best)?|recommend|pick|get|buy|your favou?rite)(?: one)?$/.test(q);
+  if (picks.length && (nth || best)) {
+    const at = nth ? { first: 0, '1st': 0, second: 1, '2nd': 1, third: 2, '3rd': 2 }[nth] ?? picks.length - 1 : 0;
+    const it = picks[at];
+    if (!it) return { ...base, content: `There ${picks.length === 1 ? 'is only one' : `are only ${picks.length}`} here. Say “something else” and I’ll look for more.` };
+    return { ...base, content: `The ${it.name.toLowerCase()}${best ? `. ${many(it.name) ? 'They make' : 'It makes'} the most of what you already own` : ', good eye'}. Tap ${many(it.name) ? 'them' : 'it'} to see ${many(it.name) ? 'them' : 'it'} with your clothes.`, picks: [last.picks![at]], followUps: ['What would it go with?', 'Something cheaper'] };
+  }
+  if (picks.length && /^(?:save|keep|like|love|heart) (?:it|this|that|them)$|^i (?:like|love|want) (?:it|this|that|them)$/.test(q))
+    return { ...base, content: `Tap the heart on the ${picks[0].name.toLowerCase()} and it’s kept in your wishlist, in Shop.`, picks: [last.picks![0]] };
+  if (picks.length && /^(?:not|no) (?:that|this|those|these|it)(?: one)?$|^(?:i )?(?:don't|dont) like (?:it|that|them|those|any)$/.test(q)) return localAnswer('something else', ctx, undefined, history);
+  const ids = last.outfits?.[0]?.itemIds ?? last.pieces ?? [];
+  const items = ids.map(ctx.lookup).filter((i): i is Item => !!i);
+  if (!picks.length && /^(?:how much|what does it cost|price)(?: (?:is|are|does|do) (?:it|that|this|they)(?: cost)?)?$/.test(q))
+    return items.every((i) => ctx.wardrobe.some((w) => w.id === i.id)) ? { ...base, content: 'Nothing. You already own all of it.' } : undefined;
+  if (/^(?:in )?(?:what|which) colou?rs?(?: (?:is it|are they|should i (?:wear|get|pick)|goes with (?:it|this|that)))?$/.test(q)) {
+    const names = [...new Set((picks.length ? ctx.wardrobe : items).map((i) => colorName(i.color).toLowerCase()))];
+    if (names.length) return { ...base, content: picks.length ? `One that goes with what you own: you have a lot of ${list(names.slice(0, 3))}. A calm color next to those works with the most outfits.` : `${list(names.slice(0, 4)).replace(/^[a-z]/, (l) => l.toUpperCase())}. Want one more? Keep it small, like a scarf or a hat.`, followUps: picks.length ? undefined : ['More colorful', 'Something neutral'] };
+  }
+  const day = /^(?:plan (?:it|this|that) (?:for|on)|swap|change|what about|for) (monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)$/.exec(q)?.[1];
+  if (day) return again(`what should i wear on ${day}`.replace('on tomorrow', 'tomorrow'));
+  const days = /^for (?:the next )?([2-6]|two|three|four|five|six|a) (?:days|week)$/.exec(q)?.[1];
+  if (days) return again('plan my week');
+  const shade = /^(?:in |the |some |maybe )*([a-z]+)(?: ones?| things?)?$/.exec(q)?.[1];
+  if (shade && last.outfits?.length && colorsIn(shade).length) return localAnswer(`something ${shade}`, ctx, undefined, history);
+  return undefined;
+}
+
+/** What they ruled out since they last asked for something new. */
+function standing(question: string, history: AssistantTurn[], closet: Item[]): Meant[] {
+  const fresh = (t: string) => {
+    const q = t.toLowerCase();
+    return q.split(' ').length > 2 && !/^(?:and|but|ok|what about|how about|what if|its|it's|for|no|not|without|plan it|plan the|plan that|make|swap|change)\b/.test(q) && (NEW_ASK.test(q) || !!occasionIn(q));
+  };
+  const now = wishIn(question, closet);
+  if (fresh(question)) return [];
+  const no: Meant[] = [];
+  for (const t of [...history].filter((x) => x.role === 'user').slice(-8).reverse()) {
+    const w = wishIn(t.content, closet);
+    // "With boots" later on beats "no boots" before it.
+    no.push(...w.without);
+    if (w.keep.length) break;
+    if (fresh(t.content)) break;
+  }
+  return no.filter((x) => !now.keep.some(x.hit));
 }
 
 const LOST = /^That one’s beyond me/;
@@ -1506,6 +1562,19 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       }
     }
   }
+  // A short follow-up that means nothing alone: answer it about what's on screen.
+  if (!photo && (LOST.test(a.content) || /^Good to know/.test(a.content))) a = aboutThat(question, history, ctx) ?? a;
+  // "No boots" holds until they ask about something new or ask for boots again.
+  const no = a.outfits?.length ? standing(question, history, ctx.wardrobe) : [];
+  if (no.length && a.outfits!.some((o) => o.itemIds.some((id) => ctx.wardrobe.some((i) => i.id === id && no.some((x) => x.hit(i)))))) {
+    const left = ctx.wardrobe.filter((i) => !no.some((x) => x.hit(i)));
+    const b = canDress(left.filter((i) => !i.away)) ? answerTo(question, { ...ctx, wardrobe: left }, photo, history) : undefined;
+    if (b?.outfits?.length) a = b;
+  }
+  // The same words again would look like it didn't hear: say there's nothing more.
+  const was = [...history].reverse().find((t) => t.role === 'assistant');
+  if (was && a.content === was.content && /^(?:and |ok |no |nah |show me |any |anything |something )*(?:more|others?|else|another(?: one)?|not (?:that|this|those)(?: one)?|no|different(?: ones?)?|cheaper)[\s.!?]*$/i.test(question) && JSON.stringify(a.picks) === JSON.stringify(was.picks) && !a.outfits?.length && !LOST.test(a.content))
+    a = { ...a, content: a.picks?.length ? 'That’s everything like it in Shop right now. Tell me a color, a price or what it’s for, and I’ll look again.' : 'That’s all I have on this. Tell me where you’re going and I’ll dress you.', picks: undefined, pieces: undefined };
   // "Which tie with the navy blazer?" when there is no tie: say so before showing the blazer.
   const which = a.outfits?.length ? /^(?:which|what) ((?:[a-z]+ )?[a-z]+?) (?:goes |go |should i wear |do i wear |looks? (?:good|best) |to wear )?(?:with|for|under|over) /.exec(question.toLowerCase())?.[1] : undefined;
   const kind = which && shapeIn(which) ? meant(which, ctx.wardrobe) : undefined;
@@ -1848,12 +1917,13 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     const season = sceneIn(question).season ?? currentSeason();
     const asked = { days: Math.min(days ?? 5, 14), occasions: occasions ?? (['casual'] as Style[]), season };
     const plan = planTrip(pool, { ...asked, light: true });
-    const go = { type: 'go' as const, label: 'Open the packing list', to: 'pack' as const, pack: { ...asked, packed: [] } };
+    const go = { type: 'go' as const, label: 'Open the packing list', to: 'pack' as const, pack: { ...asked, packed: [], skip: first.without.length ? ctx.wardrobe.filter((i) => first.without.some((x) => x.hit(i))).map((i) => i.id) : [] } };
+    const without = first.without.length ? `, no ${list([...new Set(first.without.map((x) => x.word))])}` : '';
     const sky = { summer: 'warm weather', winter: 'the cold', spring: 'spring', fall: 'fall weather' }[season];
     if (!plan) return { ...base, content: `Your closet can’t cover a ${what} yet. Add ${stillNeeds(ctx.wardrobe) || 'a few more pieces'} and I’ll pack it for you.`, actions: [go] };
     return {
       ...base,
-      content: `${plan.pieces.length} pieces for ${days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'five days'}${place ? ` in ${place}` : ''}${occasions ? `, ${occasions.join(' and ')}` : ''}, picked for ${sky}. Tick them off as you pack.`,
+      content: `${plan.pieces.length} pieces for ${days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'five days'}${place ? ` in ${place}` : ''}${occasions ? `, ${occasions.join(' and ')}` : ''}, picked for ${sky}${without}. Tick them off as you pack.`,
       pieces: plan.pieces.map((i) => i.id),
       actions: [go],
       followUps: ['What should I wear on the plane?'],

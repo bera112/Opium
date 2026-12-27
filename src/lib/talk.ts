@@ -213,6 +213,8 @@ export function carry(question: string, before: string, had: Had): string | unde
 }
 
 /** The last question asked, with everything it left unsaid filled in. */
+/** Picking one of the pieces shown, or liking it: still the same search. */
+const PICKING = /^(?:and |ok |so )*(?:(?:which|what)(?: one)?(?:'?s| is| do you| would you)? ?(?:the )?(?:best|better|like|recommend|your favou?rite)\b.*|(?:the |i like the )?(?:first|second|third|last)(?: one)?|(?:save|keep|like|love|heart) (?:it|that|them)|i (?:like|love|want) (?:it|that|them)|why|(?:in )?(?:what|which) colou?rs?)[?.! ]*$/i;
 export const PRICE = /^(?:and |ok |so )*(?:how much(?: (?:is|are|does|do) (?:it|that|they|those|this)(?: costs?)?)?|what(?:['’]s| is| are) the prices?|(?:the )?price|what (?:does|do) (?:it|they|that) cost)[?.! ]*$/i;
 
 export function lastAsked(history: Said[], lookup: (id: string) => Item | undefined): { asked?: string; had: Had } {
@@ -221,7 +223,7 @@ export function lastAsked(history: Said[], lookup: (id: string) => Item | undefi
   let aside = false;
   for (const [n, t] of history.entries()) {
     // The price, or a remark that only got a nod, leaves the subject as it was.
-    if (t.role === 'user' && asked && (PRICE.test(t.content) || (had.picks && /^(?:ok )?(?:show me |any )?(?:more|others?|something else|anything else)[?.! ]*$/i.test(t.content)) || /^Good to know/.test(history[n + 1]?.content ?? ''))) {
+    if (t.role === 'user' && asked && (PRICE.test(t.content) || (had.picks && PICKING.test(t.content)) || (had.picks && /^(?:ok )?(?:show me |any )?(?:more|others?|something else|anything else)[?.! ]*$/i.test(t.content)) || /^Good to know/.test(history[n + 1]?.content ?? ''))) {
       aside = true;
       continue;
     }
