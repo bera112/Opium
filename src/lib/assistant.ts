@@ -1059,6 +1059,7 @@ const MOODS: [RegExp, string][] = [
   [/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/, 'On your feet that long, shoes come first: something flat and cushioned. '],
   [/\bnothing to wear\b|\bhate (?:all )?(?:my|these) (?:clothes|closet|wardrobe|outfits)\b/, 'You have more than it feels like. '],
   [/\b(?:nervous|anxious|stressed|scared|worried)\b/, 'Deep breath. It’s simple, and you know every piece in it. '],
+  [/\bhid(?:e|ing) (?:my |the )?(?:belly|stomach|tummy|hips|thighs|arms|bump)\b/, 'Things that skim instead of cling, with one part that shows your shape. '],
   [/\bzoom\b|\bvideo call/, 'Only the top half shows, so that’s where it counts. '],
   [/\bmeet(?:ing)?\b.*\b(?:parents|family|mom|dad|in.?laws)\b/, 'Neat but not stiff, so they remember you and not the clothes. '],
   [/\b(?:on|for) (?:a|the|my) (?:plane|flight)\b|\bflying\b/, 'Soft pieces you can sit in, and a layer for when the cabin gets cold. '],
@@ -1284,6 +1285,12 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     return { ...base, content: 'You’re the one wearing it. If it fits and you feel like yourself in it, keep it. If they had a point, tell me which piece and I’ll swap it.', followUps: ['Something different', 'What should I wear today?'] };
   if (/\b(?:my )?(?:favou?rite|fav) colou?r\b/.test(q) && !colorsIn(q).length)
     return { ...base, content: 'Which one is it? Say it like “something with green” and I’ll build around it.', followUps: ['Something with blue', 'Something with green'] };
+  // Never a grown-up's closet for a child.
+  if (/\bmy (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|little|older|younger|oldest|youngest|teenage)[ -]?(?:years?|yrs?|yo|y\/o|months?|mo)?[ -]?(?:old)?(?: (?:son|daughter|kid|boy|girl|child|baby|niece|nephew|one))?\b(?=.*\bwear\b)|\bmy (?:niece|nephew|grandson|granddaughter|grandkids?|child|children|teenager|teen|students?|class)\b.*\bwear\b|\b(?:wear|outfits?|clothes)\b.*\bfor (?:my |a )(?:\d+[ -]?(?:years?|yrs?|months?)[ -]old|niece|nephew|toddler|newborn|child|teenager)\b/.test(q) && !/\bmy (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) (?!(?:years?|yrs?|months?)\b)/.test(q))
+    return { ...base, content: 'I only know your closet, not theirs. For kids, layers they can take off themselves, shoes they can run in, and one thing they picked on their own. Tell me where you’re all going and I’ll dress you to match.', followUps: ['What should I wear today?'] };
+  if (/^(?:so |hey |hi )*(?:what'?s|what is|do you have) (?:your|a) name\b/.test(q)) return { ...base, content: 'Hanger. I look after your closet.', followUps: ['What should I wear today?'] };
+  if (/^how old are you\b/.test(q)) return { ...base, content: 'Younger than your oldest sweater, probably. What are we wearing?', followUps: ['What should I wear today?'] };
+  if (/^can you (?:see|hear|watch) me\b/.test(q)) return { ...base, content: 'No. I only see the photos you add or send me, nothing else.' };
   if (/\bwhat (?:should|can|do) (?:my |the )(?:son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate|date) wear\b/.test(q))
     return { ...base, content: 'I only know your closet, not theirs. Tell me what you’re wearing it to and I’ll dress you to match.', followUps: ['What should I wear today?'] };
   if (/\b(outfit|clothes|something|wear|dress|style)\b.*\bfor my (son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate)\b(?! ?'?s)(?!.*\b(wedding|party|birthday|graduation|dinner)\b)/.test(q))
@@ -1773,7 +1780,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
 
   if (/^(hi+|hiya|hey+|hello|yo|good (morning|afternoon|evening))( there| hanger)?[\s!.?]*$/.test(q))
     return { ...base, content: 'Hi! What are you getting dressed for?', followUps: ['What should I wear today?', 'Plan my week'] };
-  if (/^(?:you(?:'re| are)? (?:suck|useless|dumb|stupid|bad|terrible|trash|the worst|not helpful)|this (?:sucks|is (?:useless|dumb|stupid|trash))|i hate (?:you|this app)|that'?s (?:wrong|dumb|stupid|not helpful))[\s!.]*$/.test(q)) return { ...base, content: 'Fair enough. Tell me what was off: the color, the fit, too dressy, too plain. Or name one piece you want to wear and I’ll build around it.' };
+  if (/^(?:you(?:'re| are)? (?:suck|useless|dumb|stupid|bad|terrible|trash|the worst|not helpful)|(?:fuck|screw) (?:you|this|off)|shut up|this (?:app )?(?:sucks|is (?:useless|dumb|stupid|trash|garbage|bad))|i hate (?:you|this app)|that'?s (?:wrong|dumb|stupid|not helpful))[\s!.]*$/.test(q)) return { ...base, content: 'Fair enough. Tell me what was off: the color, the fit, too dressy, too plain. Or name one piece you want to wear and I’ll build around it.' };
   if (/^((perfect|great|nice|ok(ay)?|cool|awesome|love it|amazing|good)[\s,!.]*)*(thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/.test(q)) return { ...base, content: 'Anytime.' };
   if (/^(?:(?:ok(?:ay)?|no|nah|hmm+|eh|well|actually|nvm)[\s,!.]*)*(?:maybe (?:later|another time|not|tomorrow)|not (?:now|today|right now|yet)|never ?mind|nvm|forget (?:it|about it)|i'?ll (?:think about it|see|pass)|let me think(?: about it)?|no thanks?(?: you)?)[\s!.]*$/.test(q)) return { ...base, content: 'No rush. I’m here when you’re getting dressed.', followUps: ['What should I wear today?'] };
   if (/^((perfect|great|nice|cool|awesome|amazing|love it|i love it|i like it|good|yes|yeah|ok(ay)?)[\s,!.]*)+$/.test(q)) {
