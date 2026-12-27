@@ -268,3 +268,8 @@ it('shopping leaves out the kind they ruled out, and counts before saying buy mo
   expect(kinds(talk('what should i buy but no shoes')[0])).not.toContain('shoes');
   expect(talk('do i need more shoes')[0].content).toMatch(/^You own/);
 });
+
+it('reads the way people really type', () => {
+  for (const q of ['need fit 4 school pic day', 'something i can dance in', 'fancy but not too fancy', 'my flight is at 6 am']) expect(talk(q)[0].outfits?.length, q).toBeGreaterThan(0);
+  expect(talk('whats good for a first date at like a coffee place')[0].content).not.toMatch(/copy a style/);
+});
