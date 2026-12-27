@@ -95,3 +95,10 @@ describe('questions about the app and the calendar', () => {
     expect(a.type === 'wear' && a.itemIds).toHaveLength(2);
   });
 });
+
+it('takes any place you can name, and knows what an evening asks for', () => {
+  for (const q of ['going to a quilting bee', 'im going to vegas', 'wine tasting', 'going to a rave', 'what do i wear to court', 'im bored of my clothes']) expect(localAnswer(q, ctx).outfits?.length, q).toBeGreaterThan(0);
+  expect(localAnswer('what do i wear under a white shirt', ctx).content).toMatch(/skin color/);
+  expect(localAnswer('whats in my closet', ctx).content).toMatch(/^16 pieces: five tops/);
+  expect(localAnswer('im going to cry', ctx).outfits ?? []).toHaveLength(0);
+});

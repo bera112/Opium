@@ -56,7 +56,7 @@ export function styled(i: Item): Item {
 
 /** How far a piece is from dressed up, for closets without a complete smart outfit: a shirt with jeans beats a hoodie. */
 const TOO_CASUAL: Partial<Record<Shape, number>> = { hoodie: 0.25, shorts: 0.3, tee: 0.14, jeans: 0.09, sneakers: 0.09, sandals: 0.12, cap: 0.2, beanie: 0.12, jacket: 0.05 };
-export const tooCasual = (i: Item) => (i.styles.includes('sporty') && !i.styles.includes('smart') ? 0.25 : 0) + (TOO_CASUAL[i.shape] ?? (i.styles.some((s) => s === 'smart' || s === 'formal') ? 0 : 0.12));
+export const tooCasual = (i: Item) => (/cargo|ripped|distressed|track ?pants|sweatpants|jogger/i.test(i.name) ? 0.2 : 0) + (i.styles.includes('sporty') && !i.styles.includes('smart') ? 0.25 : 0) + (TOO_CASUAL[i.shape] ?? (i.styles.some((s) => s === 'smart' || s === 'formal') ? 0 : 0.12));
 /** The same for exercise: what you could still move in. */
 const tooStiff = (i: Item) => (i.styles.includes('sporty') || ['tee', 'shorts', 'sneakers'].includes(i.shape) ? 0 : i.shape === 'hoodie' ? 0.04 : i.shape === 'jeans' ? 0.1 : 0.2);
 
