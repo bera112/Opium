@@ -294,6 +294,14 @@ export default function App() {
       setToast(null);
     });
   };
+  const planAll = (days: { day: string; itemIds: string[] }[]) => {
+    const before = state.plans ?? {};
+    days.forEach((d) => dispatch({ type: 'plan', ...d }));
+    flash(`Planned ${days.length} ${days.length === 1 ? 'day' : 'days'}`, () => {
+      days.forEach((d) => dispatch({ type: 'plan', day: d.day, itemIds: before[d.day] ?? null }));
+      setToast(null);
+    });
+  };
   const today = useToday();
   const tomorrow = (() => {
     const d = new Date();
@@ -561,14 +569,7 @@ export default function App() {
             onSaveOutfit={(items, score, reasons) => saveOutfit(items, score, reasons)}
             onToggleWish={toggleWish}
             onAction={runAction}
-            onPlanAll={(days) => {
-              const before = state.plans ?? {};
-              days.forEach((d) => dispatch({ type: 'plan', ...d }));
-              flash(`Planned ${days.length} days`, () => {
-                days.forEach((d) => dispatch({ type: 'plan', day: d.day, itemIds: before[d.day] ?? null }));
-                setToast(null);
-              });
-            }}
+            onPlanAll={planAll}
             onPhotos={(files) => setModal({ kind: 'bulk', files })}
             onManual={() => setModal({ kind: 'form', mode: 'wardrobe' })}
             today={
@@ -801,6 +802,7 @@ export default function App() {
                   dispatch({ type: 'plan', day, itemIds });
                   void tap('success');
                 }}
+                onPlanAll={planAll}
                 onWear={wearToday}
                 onLog={(day, ids) => {
                   const before = state;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
+import { weekOf } from '../lib/assistant';
 import { firstDayOfWeek } from '../lib/week';
 import { OutfitCard } from './OutfitCard';
 import { reducedMotion } from '../lib/motion';
@@ -18,6 +19,7 @@ interface Props {
   owned: Set<string>;
   resolve: (id: string) => Item | undefined;
   onPlan: (day: string, itemIds: string[] | null) => void;
+  onPlanAll: (days: { day: string; itemIds: string[] }[]) => void;
   onWear: (ids: string[]) => void;
   /** What was worn on a day that has passed. */
   onLog: (day: string, ids: string[]) => void;
@@ -106,6 +108,13 @@ export function Planner(p: Props) {
   const status = wornItems.length ? 'You wore this' : planItems.length ? (isPast ? 'Did you wear this?' : 'Planned') : 'An idea';
   const isIdea = !wornItems.length && !isPast && !planItems.length;
 
+  /** The next seven days that have nothing planned, mixed so pieces repeat as little as they can. */
+  const open = Array.from({ length: 7 }, (_, i) => dayKey(shift(parse(today), i + 1))).filter((d) => !items(p.plans[d]).length);
+  const fill = () => {
+    const near = [...(worn.get(today) ?? []), ...Object.entries(p.plans).flatMap(([k, ids]) => (k >= today && k <= dayKey(shift(parse(today), 7)) ? ids : []))];
+    p.onPlanAll(weekOf(p.wardrobe, undefined, 0, open.length, undefined, near).map((o, n) => ({ day: open[n], itemIds: o.items.map((i) => i.id) })));
+  };
+
   const start = () => setWore(wornItems);
   // One bottom, one dress and one pair of shoes at a time; tops and extras can be layered.
   const tick = (i: Item) => setWore((w) => (!w ? w : w.some((x) => x.id === i.id) ? w.filter((x) => x.id !== i.id) : [...w.filter((x) => x.category !== i.category || !['bottom', 'dress', 'shoes'].includes(i.category)), i]));
@@ -191,6 +200,7 @@ export function Planner(p: Props) {
                   { label: 'Style it', icon: 'person', run: () => p.onTryOn(look) },
                   ...(selected <= today ? [{ label: wornItems.length ? 'Change what I wore' : 'I wore something else', icon: 'edit' as const, run: start }] : []),
                   ...(isIdea && selected === today ? [{ label: 'Wearing this today', icon: 'check' as const, run: () => p.onWear(look.map((i) => i.id)) }] : []),
+                  ...(isIdea && open.length > 1 ? [{ label: open.length === 7 ? 'Plan the whole week' : `Plan the other ${open.length} days`, icon: 'calendar' as const, run: fill }] : []),
                   ...(!isPast && p.outfits.length ? [{ label: 'Use a saved look', icon: 'heart' as const, run: () => setChoosing(true) }] : []),
                   ...(!isPast && planItems.length && !wornItems.length ? [{ label: 'Remove the plan', icon: 'trash' as const, run: () => p.onPlan(selected, null) }] : []),
                 ]}

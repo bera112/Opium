@@ -373,3 +373,5 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .hook.clips { overflow: visible; }
 .chat-outfit-meta .planned { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 600; color: var(--accent-ink, inherit); }
 .btn.plan-all { width: 100%; margin-top: 6px; }
+.more-menu { width: max-content; max-width: calc(100vw - 2 * var(--pad)); }
+.pack-sum .more-menu { bottom: auto; top: calc(100% + 4px); transform-origin: top right; }

@@ -666,7 +666,7 @@ const tweaks = (w: Wish = NO_WISH, occasion?: Style) => [
 ];
 
 /** Different outfits for the coming days, reusing the same pieces as little as the closet allows. */
-function weekOf(pool: Item[], occasion: Style | undefined, seed: number, days: number, w: Wish = NO_WISH): ScoredOutfit[] {
+export function weekOf(pool: Item[], occasion: Style | undefined, seed: number, days: number, w: Wish = NO_WISH, before: string[] = []): ScoredOutfit[] {
   const season = currentSeason();
   const from = (o: GenerateOptions) => generateOutfits(pool, { limit: 240, seed, diverse: false, ...o });
   let left = from({ occasion: occasion ?? 'any', season });
@@ -679,7 +679,9 @@ function weekOf(pool: Item[], occasion: Style | undefined, seed: number, days: n
   const key = (o: ScoredOutfit) => o.items.map((i) => i.id).sort().join('|');
   const seen = new Set<string>();
   left = left.filter((o) => !seen.has(key(o)) && seen.add(key(o)));
+  /** What the days around these already use counts too. */
   const used = new Map<string, number>();
+  before.forEach((id) => used.set(id, (used.get(id) ?? 0) + 1));
   const week: ScoredOutfit[] = [];
   // Tops and bottoms are what people notice; shoes and coats can come back.
   const weight = (i: Item) => (i.category === 'top' || i.category === 'dress' ? 30 : i.category === 'bottom' ? 20 : 6);
