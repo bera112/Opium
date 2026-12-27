@@ -1015,12 +1015,21 @@ function change(t: NonNullable<ReturnType<typeof thread>>, all: Item[], base: As
   const occasion = w.dress < 0 ? (asked === 'formal' ? 'smart' : 'casual') : asked;
   let lock = w.keep.filter((i) => pool.includes(i));
   let from = pool;
+  let single = '';
   if (w.swap) {
     // Only that one spot changes: no new coat or bag comes along.
     const worn = new Set(before.map((i) => i.category));
+    // There are no trousers to swap on a jumpsuit: a top and bottom take its place.
+    const whole = before.find((i) => i.category === 'dress');
+    if (whole && (w.swap === 'top' || w.swap === 'bottom')) {
+      worn.delete('dress');
+      worn.add('top').add('bottom');
+      lock = lock.filter((i) => i.category !== 'dress');
+      single = `The ${SHAPES[whole.shape].label.toLowerCase()} is one piece, so here’s a top and bottom instead. `;
+    }
     from = pool.filter((i) => (i.category === w.swap ? !t.latest.includes(i.id) : worn.has(i.category)));
     if (!from.some((i) => i.category === w.swap)) return nothing(`That’s the only ${w.swap === 'shoes' ? 'pair of shoes' : w.swap === 'outerwear' ? 'layer' : w.swap} you have for this.`);
-    const same = before.filter((i) => i.category !== w.swap && pool.includes(i));
+    const same = before.filter((i) => i.category !== w.swap && !(single && i.category === 'dress') && pool.includes(i));
     lock = [...same, ...lock.filter((i) => !same.some((x) => x.category === i.category))];
   }
   const than = t.now.warm ? warmth(before.filter((i) => pool.includes(i))) : undefined;
@@ -1035,7 +1044,7 @@ function change(t: NonNullable<ReturnType<typeof thread>>, all: Item[], base: As
   const color = !t.now.any && t.scene.color ? setting({ color: t.scene.color }, looks[0]) || `With ${t.scene.color.word} in it. ` : '';
   const start = short || plain
     ? `${changed({ ...t.now, warm: short ? 0 : t.now.warm, dress: plain ? 0 : t.now.dress })}${short ? 'That’s about as warm as this gets. ' : ''}${plain ? 'That’s the dressiest you have for this. ' : ''}`
-    : lead || color;
+    : single || lead || color;
   return {
     ...base,
     content: `${start}${describe(looks[0], !!start)}`,
@@ -1416,8 +1425,16 @@ function closetAnswer(q: string, ctx: AssistantContext, base: AssistantTurn): As
   // How many you need is advice, not a count.
   if (/\bhow many\b.*\b(?:need|enough|too many|should i (?:have|own))\b/.test(q)) return undefined;
   if (!asks || /\bto wear\b|\bnot wear|\bnever\b|\bgo(es)? with\b|\boutfit/.test(q)) return undefined;
-  const kind = meant(q, ctx.wardrobe);
   const go: AssistantAction[] = [{ type: 'go', label: 'Open my closet', to: 'closet' }];
+  // Olive shorts aren't swim trunks, and leather boots aren't for the rain.
+  const use = purposeOf({ name: q });
+  if (use) {
+    const those = ctx.wardrobe.filter((i) => purposeOf(i) === use);
+    const what = { wet: 'made for rain', sun: 'like that', party: 'like that', swim: 'to swim in', ski: 'made for snow', gym: 'made for the gym', bride: 'like that', xmas: 'like that', bed: 'to sleep in' }[use];
+    if (!those.length) return { ...base, content: `You don’t own anything ${what} yet.`, actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores', query: { wet: 'rain boots', sun: 'straw hat', party: 'sequin top', swim: 'swimwear', ski: 'ski wear', gym: 'gym clothes', bride: 'wedding dress', xmas: 'Christmas sweater', bed: 'pajamas' }[use] }] : go };
+    return { ...base, content: `Yes, your ${list(those.slice(0, 4).map((i) => i.name.toLowerCase()))}.`, picks: those.slice(0, 4).map((i) => ({ itemId: i.id, reason: 'Yours' })), actions: go };
+  }
+  const kind = meant(q, ctx.wardrobe);
   if (!kind) {
     if (/\b(ties?|watch(es)?|necklaces?|jewell?ery|earrings?|rings?|sunglasses|gloves|socks|suits?|swim\w*|bikini|underwear|pajamas)\b/.test(q)) return { ...base, content: 'I don’t see one in your closet.', actions: go };
     if (!/how many (clothes|pieces|items|things|clothing)/.test(q)) return undefined;

@@ -39,6 +39,7 @@ export function inThread(question: string, history: AssistantTurn[], own: Item[]
     if (place && !/^(?:the )?(?:wash|laundry|morning|evening|office|gym|pack|bed|work|bring|wear|my|a)\b/.test(place)) return `pack for ${long ?? '5 days'} in ${place}`;
     const span = /^(?:it'?s |its |it is |we'?re there |i'?m there |we'?re going |i'?m going )?(?:for )?(?:about |like |only |just )?(?:a |the )?(.+)$/.exec(q)?.[1];
     const whole = /^(?:it'?s |its |we'?re there |i'?m there |we'?re going |i'?m going )?(?:for )?(?:about |like |only |just |make it )?((?:\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]*(?:day|night|week)s?|(?:a |the )?(?:long )?weekend)$/.exec(q)?.[1];
+    if (/^(?!.*\bwear\b).*\b(?:pool|swim(?:ming)?|hot tub|jacuzzi|ocean)$/.test(q) && q.split(' ').length <= 9) return 'do i own swim trunks or a swimsuit';
     if (span && whole) return `pack for ${whole}${where ? ` in ${where}` : ''}`;
     const event = /^(?:(?:what|how) about |something |what (?:do|should|will) i wear )(?:for |to )(?:a |the )?(dinners?|breakfast|the beach|beach|hiking|sightseeing|a night out|nights? out|clubbing|the pool|pool)$/.exec(q)?.[1];
     if (event && where) return `what should i wear to ${event.replace(/^dinners$/, 'dinner')} in ${where}`;

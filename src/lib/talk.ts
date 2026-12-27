@@ -202,7 +202,7 @@ export function carry(question: string, before: string, had: Had): string | unde
   if (had.trip && /^(?:and |but |oh |yes )*(?:it'?s |its |we'?re |this is )?(?:all |mostly |just )?(?:for )?(?:a )?(?:work|business|fun|family|school|a conference|conference|meetings?)(?: trip)?$/.test(q)) return `${prev}, ${/work|business|conference|meeting/.test(q) ? 'for work' : 'casual'}`;
   if (had.trip && /^(?:and |ok |so )*what (?:should|do|else should) i (?:pack|bring|take)$/.test(q)) return prev;
   if (had.trip && /^(?:and |but |ok )*(?:no|without|not) (?:[a-z]+ ?){1,3}$/.test(q)) return `${prev}, ${q.replace(/^(?:and |but |ok )+/, '')}`;
-  if (had.trip && /^(?:and |but |also |plus |with |there'?s |we have |one |a |nice |fancy )*(?:dinner|wedding|party|beach|gym|meeting|hike|hiking|conference)s?$/.test(q)) return `${prev}${/\b(?:trip|pack|travel)/.test(prev) ? '' : ' trip'} with a ${/(\w+?)s?$/.exec(q)![1]}`;
+  if (had.trip && /^(?:and |but |also |plus |with |there'?s |we have |i have |we(?:'re| are) going to |add |include |make room for |i need (?:something|an outfit|one) for |i also need (?:something|an outfit) for |something for |one |a |the |nice |fancy )*(?:dinner|wedding|party|beach|gym|meeting|hike|hiking|conference)s?$/.test(q)) return `${prev}${/\b(?:trip|pack|travel)/.test(prev) ? '' : ' trip'} with a ${/(\w+?)s?$/.exec(q)![1]}`;
   // "What do I wear with this skirt", then "the black one".
   const which = had.outfits && /^(?:the |my )([a-z]+) one$/.exec(q)?.[1];
   const base = which && /\bwith (?:my|this|the|that)\b/.test(prev) ? kindOf(prev) : undefined;

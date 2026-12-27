@@ -186,3 +186,9 @@ it('hears the temperature however it is said', () => {
     expect(shapes, q).not.toContain('knit');
   }
 });
+
+it('keeps packing when more plans come up, and swaps a jumpsuit for separates', () => {
+  const t = talk('pack for 4 days in miami', 'add a nice dinner', 'i also need something for the pool');
+  expect(t[1].content).toMatch(/pieces for 4 days, smart/);
+  expect(t[2].content).toMatch(/anything to swim in/);
+});
