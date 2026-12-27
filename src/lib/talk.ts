@@ -98,7 +98,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:i (?:really )?)?(?:love|like|loving|perfect|great|nice|yes|yep|ok|okay|cool|amazing|awesome)\b(?: (?:it|this|that|one))?(?: so much| a lot)?[,.! ]+(?:and |so |let'?s |please |can you |now |i'?ll |i will |i want to |i'?m going to |gonna )*(save|keep|wear|plan) (?:it|this|that)\b(.*)$/i, '$1 it$2'],
   [/^(?:(?:i have|i'?ve got|for) )?(?:a |an |my )?(?:long |short |overnight |red.?eye |early )*(?:flight|plane ride|airport)(?: tomorrow| today| tonight)?[.!?]*$/i, 'what should i wear on the plane, something comfortable'],
   [/^what(?: clothes| stuff| all)? do i (?:have|own)[ ?!.]*$/i, "what's in my closet"],
-  [/^((?:\d+|two|three|four|five|six|seven|ten|a few) (?:days|nights|weeks?)|(?:a |the )?(?:week|weekend)) in ([a-z' -]+)$/i, 'what should i pack for $1 in $2'],
+  [/^(?:for |i'?m going for )?((?:\d+|two|three|four|five|six|seven|ten|a few) (?:days|nights|weeks?)|(?:a |the )?(?:week|weekend)) in ([a-z' -]+)$/i, 'what should i pack for $1 in $2'],
   [/^.*\bwear (?:to|in|for) (?:bed|sleep)\b[ ?!.]*$/i, 'pajamas'],
   [/^.*\b(?:under|beneath) (?:a |the |my )?(?:graduation |grad |cap and )gown\b.*$/i, 'tips under the graduation gown'],
   [/^what (?:have i|did i|do i) never (?:worn|wore|wear)\b.*$|^what .*\bnever (?:worn|wear)\b.*$/, "what haven't i worn"],
@@ -145,9 +145,14 @@ export function carry(question: string, before: string, had: Had): string | unde
   // "Can I wear white to a wedding", then "what about red".
   const tint = /\b(?:can|could|should) i wear\b.*\bwedding\b|\bokay for a wedding\b/.test(prev) ? /^(?:and |or |ok |what about |how about |but )*([a-z]+)$/.exec(q)?.[1] : undefined;
   if (tint && SHADE.test(tint)) return `can i wear ${tint} to a wedding`;
+  // An interview tomorrow, then "brown shoes or black".
+  const place = had.outfits && !/\bor\b/.test(prev) ? /\b((?:job )?interview|wedding|funeral|date|party|office|work|graduation|church|dinner|gala)\b/.exec(prev)?.[1] : undefined;
+  if (place && /^(?:and |so )*(?:should i wear )?(?:the |my )?[a-z' -]+ or (?:the |my )?[a-z' -]+$/.test(q) && q.split(' ').length <= 8 && (kindOf(q) || SHADE.test(q))) return `${q} for ${/date|party|wedding|funeral|interview|gala|dinner/.test(place) ? 'a ' : ''}${place}`.replace('a interview', 'an interview');
   // Dressing for a wedding, then "is the floral dress ok".
   const ok = had.outfits && /^(?:and |so |ok )*(?:is|are|would|does|do|will) (?:the |my |a )?([a-z' -]+?) (?:be |look |looks )?(?:ok(?:ay)?|fine|good|alright|work|too much|appropriate|nice)(?: (?:for|with) (?:that|it|this))?$/.exec(q)?.[1];
   if (ok && kindOf(ok)) return `can i wear my ${ok}, ${prev}`;
+  // "It's snowing, mine are leather", then "how do I protect them".
+  if (/^(?:and |so |ok )*how (?:do|can) i (?:protect|waterproof|save|look after|take care of) (?:them|it)$/.test(q)) return `how do i protect my ${kindOf(prev)?.[0] ?? 'shoes'} from rain`;
   // "I spilled coffee on my shirt", then "it's silk".
   const cloth = /\b(?:stain|spill|wash|clean)/.test(prev) ? /^(?:and |but |oh |wait )*(?:it'?s|its|they'?re|the shirt is|it is) (?:made of |real |pure )?(silk|satin|wool|cashmere|linen|suede|leather|denim)$/.exec(q)?.[1] : undefined;
   if (cloth) return `how do i clean ${cloth}`;
@@ -157,7 +162,7 @@ export function carry(question: string, before: string, had: Had): string | unde
   if (what) return `what ${what[1]} ${what[2]} for a ${event}`;
   // "I don't own a suit", then "should I buy one".
   const thing = /^(?:so |then |ok )*(?:should|do) i (?:buy|get|need|rent) (?:one|some)$/.test(q) ? kindOf(prev)?.[0] ?? /\b(suit|tie|belt|watch|tuxedo)\b/.exec(prev)?.[1] : undefined;
-  if (thing) return `should i buy a ${thing}`;
+  if (thing) return `should i buy a ${SHADE.exec(prev) ? `${SHADE.exec(prev)![1]} ` : ''}${thing}`;
   if (had.picks) {
     // "I need shoes", then "for running".
     const use = /^for (?:the |a |my )?(running|work|winter|summer|spring|fall|hiking|gym|walking|wedding|travel(?:ing)?|snow|rain|school|the office|office)$/.exec(q)?.[1];

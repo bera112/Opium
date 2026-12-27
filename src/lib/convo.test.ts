@@ -58,3 +58,7 @@ it('knows which one is meant', () => {
   expect(talk('can i wear white to a wedding', 'what about red')[1].content).toMatch(/ask first/);
   expect(talk('whats a good gift for my dad', 'hes into golf')[1].picks?.length).toBeGreaterThan(0);
 });
+
+it('puts a coat over a bare shirt in winter', () => {
+  for (const o of talk('what should i wear to work in january, no grey sweater')[0].outfits!) expect(o.itemIds.some((id) => by.get(id)!.category === 'outerwear')).toBe(true);
+});

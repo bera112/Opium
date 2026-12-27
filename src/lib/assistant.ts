@@ -555,6 +555,8 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       if (scene.color?.word === 'dark') r -= 0.2 * o.items.filter((i) => !scene.color!.hit(i) && !['shirt', 'blouse', 'jewelry', 'watch'].includes(i.shape)).length;
       if (scene.season === 'summer' && w.warm <= 0) r -= 0.06 * warmth(o.items);
       if (scene.snow || scene.frozen) r += 0.05 * warmth(o.items);
+      // A bare shirt in January needs something over it.
+      if (season === 'winter' && w.warm >= 0 && !w.swap && !scene.indoors && !scene.gym && !lock.length && !o.items.some((i) => i.category === 'outerwear')) r -= 0.15;
       if (step === 'any' && (occasion === 'smart' || occasion === 'formal')) r -= o.items.reduce((n, i) => n + tooCasual(i), 0);
       r -= 0.04 * o.items.filter((i) => (i.lastWorn ?? 0) > recent && i.category !== 'shoes' && i.category !== 'outerwear').length;
       if (w.warm) r += 0.08 * w.warm * warmth(o.items);
@@ -708,7 +710,7 @@ function oneDay(question: string, history: AssistantTurn[], pool: Item[], base: 
   const occasion = w.dress < 0 ? 'casual' : occasionIn(q);
   if (!w.any && !other && !occasion) return undefined;
   const shown = week.outfits.map((o) => o.itemIds);
-  const { looks } = looksFor(pool.filter((i) => !w.without.some((x) => x.hit(i))), occasion, seed, { ...w, other: true }, w.keep, shown, sceneIn(question));
+  const { looks } = looksFor(pool.filter((i) => !w.without.some((x) => x.hit(i))), occasion, seed, { ...w, than: undefined }, w.keep, shown, { season: currentSeason(), ...sceneIn(question) });
   const name = new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' });
   if (!looks.length) return { ...base, content: `I can’t make that work for ${name} with what you own. Try changing something else.` };
   // It's as cold on Monday as it was a moment ago: a day that had a coat keeps one when it can.
@@ -1088,6 +1090,14 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
       : bring === 'sunscreen' || bring === 'sunglasses' ? say(!!w && !wet && w.label !== 'Cloudy', 'If you’ll be outside for more than half an hour, yes. Even in winter.')
       : say(!!w && w.low <= 5, cold ? `In ${month}, most likely. Below ${temp(4)} you’ll be glad of it.` : `Only below about ${temp(4)}.`);
     return { ...base, content: text, followUps: ['What should I wear today?'] };
+  }
+  // "Do I need boots?" when a pair is already hanging there.
+  const needs = /^(?:so |and |but )*(?:do i|should i|will i) (?:even |really )?(?:need|wear|bring|take) (?:a |my |any )?(boots|gloves|scarf|hat|beanie|umbrella|belt|socks)(?: (?:today|tonight|tomorrow|for (?:this|it|that)|there))?$/.exec(q)?.[1];
+  if (needs) {
+    const wet = [...history].slice(-6).some((t) => t.role === 'user' && /\bsnow|\brain|\bfreezing|\bcold|\bic[ey]/i.test(t.content));
+    const kind = meant(needs, ctx.wardrobe);
+    const mine = kind ? ctx.wardrobe.filter((i) => !i.away && kind.hit(i) && i.shape !== 'heels') : [];
+    if (mine.length && needs !== 'belt') return { ...base, content: `${wet || currentSeason() === 'winter' ? 'Yes, and you have some: ' : 'Not a must, but you have some: '}the ${mine[0].name.toLowerCase()}.`.replace('some: the', many(mine[0].name) ? 'some: the' : 'one: the'), pieces: mine.slice(0, 3).map((i) => i.id), followUps: ['Something warmer', 'What should I wear today?'] };
   }
   // "Do I need a jacket?" is about the day, not about buying one.
   if (/^(?:so |and |but )*(?:do i|does (?:this|it|that)|should i|will i|would i|is it) (?:even |really )?(?:need|wear|bring|take|cold enough for) (?:a |my )?(?:jacket|coat|layer)(?: (?:with (?:this|it|that)|today|tonight|tomorrow|for (?:this|it)|on top|outside|over (?:this|it)))*[\s?.!]*$/.test(q)) {
@@ -1511,13 +1521,19 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   if (town) return { role: 'assistant', at: Date.now(), source: 'device', content: 'Then I can dress you for the real weather there. Only the city name gets looked up.', actions: [{ type: 'city', label: `Use ${town}`, city: town }] };
   question = tidy(question);
   alreadySaid(history.filter((t) => t.role === 'assistant').slice(-5).map((t) => t.content));
+  // "It's clean now" is about whatever went into the wash a moment ago.
+  if (/^(?:ok |oh |and )*(?:it'?s|its|they'?re|it is|they are) (?:all )?(?:clean|dry|back|ready|washed)(?: (?:now|again))?[.! ]*$/i.test(question.replace(/’/g, "'"))) {
+    const wash = [...history].reverse().flatMap((t) => t.actions ?? []).find((a) => a.type === 'away' && a.away);
+    const it = wash?.type === 'away' ? ctx.lookup(wash.itemIds[0]) : undefined;
+    if (it) question = `my ${it.name.toLowerCase()} ${many(it.name) ? 'are' : 'is'} clean`;
+  }
   const hang = photo ? undefined : hanging(question, ctx, history);
   if (hang) {
     // "The jeans are in the wash" under an outfit: a new outfit without them, too.
     const out = hang.actions?.find((a) => a.type === 'away' && a.away);
     if (out?.type !== 'away' || !history[history.length - 1]?.outfits?.length) return hang;
     const gone = new Set(out.itemIds);
-    const asked = [...history].reverse().find((t) => t.role === 'user')?.content ?? 'what should i wear';
+    const asked = thread('something else', history, ctx.wardrobe)?.start ?? [...history].reverse().find((t) => t.role === 'user')?.content ?? 'what should i wear';
     const next = answerTo(asked, { ...ctx, wardrobe: ctx.wardrobe.filter((i) => !gone.has(i.id)) });
     return next.outfits?.length ? { ...next, content: hang.content, actions: [out], followUps: next.followUps } : hang;
   }
