@@ -6,8 +6,10 @@ import { PALETTE, colorName, metalName, pieceName } from '../lib/colors';
 import { sits } from '../lib/board';
 import { readLink } from '../lib/link';
 import { colorIn, notClothes, shapeIn } from '../lib/names';
+import { namesIn, pieceFrom } from '../lib/owned';
 import { PIECE, processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
+import { ItemArt } from './GarmentArt';
 import { StoredArt } from './Rails';
 import { ConsentDeclined, describeGarment, NotConfigured } from '../lib/ai';
 import { sameKind, similarOwned } from '../lib/outfits';
@@ -22,6 +24,8 @@ interface Props {
   onSubmit: (item: Item) => void;
   /** Add this piece and start a fresh form for the next one. */
   onSubmitAnother?: (item: Item) => void;
+  /** "White tee, blue jeans" typed as a name: several pieces at once. */
+  onSubmitAll?: (items: Item[]) => void;
   /** Claude can read the photo and fill the form. */
   autoFill?: boolean;
   /** What you own, to warn about duplicates. */
@@ -32,7 +36,7 @@ function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
-export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, wardrobe = [] }: Props) {
+export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll, autoFill, wardrobe = [] }: Props) {
   const [reading, setReading] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
   const [nameTouched, setNameTouched] = useState(!!initial);
   const [seasonsTouched, setSeasonsTouched] = useState(!!initial);
@@ -69,8 +73,12 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
     addedAt: initial?.addedAt ?? Date.now(),
   };
 
-  const similar = similarOwned(draft, wardrobe);
-  const kin = similar.length ? [] : sameKind(draft, wardrobe);
+  // A list typed into the name: each gets its own hanger.
+  const listed = onSubmitAll && !image && !shapeTouched && /,| and |&|\+/.test(name) ? namesIn(`i own ${name}`) : undefined;
+  const several = listed && listed.length > 1 ? listed.map((n, k) => pieceFrom(n, `${draft.id}-${k}`)).filter((i): i is Item => !!i) : undefined;
+
+  const similar = several ? [] : similarOwned(draft, wardrobe);
+  const kin = similar.length || several ? [] : sameKind(draft, wardrobe);
   const symbol = (() => {
     try {
       return new Intl.NumberFormat(undefined, { style: 'currency', currency: initial?.currency ?? displayCurrency() }).formatToParts(0).find((x) => x.type === 'currency')?.value ?? '';
@@ -160,6 +168,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
         e.preventDefault();
         // Return on the link's own field: nothing says what it is yet, so ask for that first.
         if (blank) return e.currentTarget.querySelector<HTMLInputElement>('[data-name]')?.focus();
+        if (several?.length) return onSubmitAll!(several);
         onSubmit(draft);
       }}
     >
@@ -169,13 +178,23 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
       )}
       <div className="form-grid">
         <div className="form-preview">
-          <div className="art-glow">
-            <i className={sits(draft) ? 'shelf' : 'rod'} aria-hidden="true" />
-            <StoredArt item={draft} className="big" />
-          </div>
+          {several?.length ? (
+            <div className="several">
+              {several.map((i) => (
+                <ItemArt key={i.id} item={i} laid />
+              ))}
+            </div>
+          ) : (
+            <div className="art-glow">
+              <i className={sits(draft) ? 'shelf' : 'rod'} aria-hidden="true" />
+              <StoredArt item={draft} className="big" />
+            </div>
+          )}
+          {!several?.length && (
           <FilePick className="btn ghost small" accept="image/*" onFiles={(f) => onPhoto(f[0])}>
             {busy ? 'Cutting it out…' : image ? 'Change photo' : 'Add a photo'}
           </FilePick>
+          )}
           {image && (
             <button type="button" className="link" onClick={() => setImage(undefined)}>
               Use illustration instead
@@ -211,8 +230,10 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
             Name
             <input data-name value={name} onChange={(e) => onName(e.target.value)} placeholder={draft.name} />
           </label>
+          {onSubmitAll && !name && !image && <p className="muted no-place">Several at once? Put commas between them.</p>}
           {blank && <p className="muted no-place">The link doesn’t say what it is. Type a name, like “black wool coat”.</p>}
           {notClothes(name) && !shapeTouched && <p className="muted no-place">Hanger dresses you in what people see, so there’s no place for {notClothes(name)}.</p>}
+          {!several?.length && (
           <label>
             Type
             <select
@@ -232,7 +253,8 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
               ))}
             </select>
           </label>
-          <details className="more-details">
+          )}
+          <details className="more-details" hidden={!!several?.length}>
             <summary>
               <i style={{ background: color }} />
               <span>
@@ -319,13 +341,13 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
         </p>
       )}
       <div className="form-actions">
-        {!initial && onSubmitAnother && (
+        {!initial && onSubmitAnother && !several?.length && (
           <button type="button" className="btn ghost" disabled={busy} onClick={() => onSubmitAnother(draft)}>
             Add another
           </button>
         )}
         <button type="submit" className="btn primary" disabled={busy}>
-          {initial ? 'Save changes' : mode === 'find' ? 'Add to wishlist' : 'Add to closet'}
+          {initial ? 'Save changes' : mode === 'find' ? 'Add to wishlist' : several?.length ? `Add all ${several.length}` : 'Add to closet'}
         </button>
       </div>
     </form>

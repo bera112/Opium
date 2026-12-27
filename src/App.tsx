@@ -917,6 +917,16 @@ export default function App() {
               else dispatch({ type: 'addItem', item });
               setModal({ kind: 'detail', id: item.id });
             }}
+            onSubmitAll={
+              modal.mode === 'wardrobe' && !modal.item
+                ? (items) => {
+                    dispatch({ type: 'addItems', items });
+                    flash(`Added ${items.length} pieces`);
+                    close();
+                    setTab('wardrobe');
+                  }
+                : undefined
+            }
             onSubmitAnother={
               modal.mode === 'wardrobe' && !modal.item
                 ? (item) => {
