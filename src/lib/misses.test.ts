@@ -141,3 +141,13 @@ it('answers with the piece that was asked about', () => {
   expect(new Set(shoes.outfits!.map((o) => o.itemIds.map((id) => ctx.wardrobe.find((i) => i.id === id)!).find((i) => i.category === 'shoes')?.id)).size).toBe(shoes.outfits!.length);
   for (const q of ['something with my sandals', 'whats the difference between a blazer and a suit jacket', 'im going to be on camera', 'i only have 20 dollars', 'what should i throw away', 'grey sweater with black trousers and boots', 'does my sweater match my trousers', 'how do i tie a scarf', 'how should a blazer fit', 'does this look good']) expect(says(q).content, q).not.toMatch(/beyond me/);
 });
+
+it('answers the everyday questions it used to miss', () => {
+  const says = (q: string) => localAnswer(q, ctx);
+  for (const q of ['its windy', 'going fishing', 'is black and navy ok', 'im cold all the time']) expect(says(q).content, q).not.toMatch(/beyond me/);
+  expect(says('my boss said dress nicer').content).not.toMatch(/don’t own/);
+  const shoe = W.find((i) => /white .*sneaker/i.test(i.name))!;
+  const week = says(`i want to wear my white sneakers all week`);
+  expect(week.outfits!.length).toBeGreaterThan(3);
+  expect(week.outfits!.every((o) => o.itemIds.includes(shoe.id))).toBe(true);
+});

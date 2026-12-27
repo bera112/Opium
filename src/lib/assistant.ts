@@ -269,7 +269,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\b(?:her|his|their|the) (?:parents|family|mom|mum|dad|folks)\b|\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|\bsexy\b|\bhot girl\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
   [/gym|\brun\b|running|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
   [/street|concert|\bgrunge|\bedgy\b|festival|\bskate ?(?:park|board)/, 'street'],
-  [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bzoo\b|\b(?:baseball|football|basketball|hockey|soccer) (?:game|match)\b|\bstadium\b|\bmuseum\b|\bbowling\b|\bkaraoke\b|\btrivia\b|\barcade\b|\b(?:ice|roller)[- ]skat|\bsledding\b|\bski(?:ing|s)?\b|\bsnowboard|\bdentist\b|\bdoctor|\bcoffee\b(?! ?stain)|\b(?:farmers|flea|christmas) market\b|\bpark\b|\blibrary\b|\baquarium\b|\bmall\b|\bpumpkin patch\b|\bapple picking\b|\bboardwalk\b|\bmini ?golf\b|\blaser tag\b|\btheme park\b|\bdisney|\bbabysit|\bstudying\b|\bvet\b|\bhaircut\b|\bbarber\b|\bsleepover\b|\bhangout|\bhang(?:ing)? out\b|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
+  [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bfishing\b|\bhunting\b|\bbik(?:e|ing)\b|\bcycling\b|\bzoo\b|\bescape room\b|\bpaintball\b|\bboat\b|\bcruise\b|\btrain ride\b|\bshopping\b|\bvolunteer|\bsoccer mom\b|\b(?:baseball|football|basketball|hockey|soccer) (?:game|match)\b|\bstadium\b|\bmuseum\b|\bbowling\b|\bkaraoke\b|\btrivia\b|\barcade\b|\b(?:ice|roller)[- ]skat|\bsledding\b|\bski(?:ing|s)?\b|\bsnowboard|\bdentist\b|\bdoctor|\bcoffee\b(?! ?stain)|\b(?:farmers|flea|christmas) market\b|\bpark\b|\blibrary\b|\baquarium\b|\bmall\b|\bpumpkin patch\b|\bapple picking\b|\bboardwalk\b|\bmini ?golf\b|\blaser tag\b|\btheme park\b|\bdisney|\bbabysit|\bstudying\b|\bvet\b|\bhaircut\b|\bbarber\b|\bsleepover\b|\bhangout|\bhang(?:ing)? out\b|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
 ];
 
 /** When the closet has nothing for an occasion, the next closest thing to try. */
@@ -379,6 +379,7 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
   if (wrong) drop((i) => wrong.has(i.shape));
   if (scene.indoors) drop((i) => i.shape === 'coat' || i.shape === 'jacket' || (i.category === 'accessory' && !['tie', 'watch', 'jewelry'].includes(i.shape)));
   if (scene.rain) drop((i) => i.shape === 'sandals' || i.shape === 'flats' || i.shape === 'heels' || /suede|canvas|satin|silk/i.test(i.name));
+  if (scene.wind) drop((i) => i.shape === 'skirt' || i.shape === 'cap');
   if (scene.cool) drop((i) => i.shape === 'shorts' || i.shape === 'sandals');
   if (scene.snow) drop((i) => i.category === 'shoes' && i.shape !== 'boots');
   return pool;
@@ -418,6 +419,7 @@ function setting(scene: Scene, look: ScoredOutfit | undefined, warmer = false): 
   const warm = warmth(look.items);
   if (scene.snow) return look.items.some((i) => i.shape === 'boots') ? 'Warm layers, and boots for the snow. ' : 'Warm layers for the snow. You’ll want boots if you can get some. ';
   if (scene.rain) return look.items.some((i) => i.category === 'outerwear') ? 'A layer on top for the rain. ' : 'Take an umbrella with this one. ';
+  if (scene.wind) return look.items.some((i) => i.category === 'outerwear') ? 'A layer to keep the wind out, and nothing that blows around. ' : 'Nothing here blows around. ';
   if (scene.season === 'summer' && !warmer) return warm <= 2.5 ? 'Light enough for the heat. ' : 'The lightest that still fits the occasion. ';
   if (scene.season === 'winter') return warm >= 6 ? 'Warm enough for the cold. ' : '';
   return '';
@@ -540,7 +542,7 @@ interface Wish {
 }
 const NO_WISH: Wish = { without: [], warm: 0, dress: 0, other: false, keep: [] };
 
-const LEAVE_OUT = /\b(?:without|no|not|minus|lose|drop|skip|except|hate|instead of|take off|remove|ditch|don.?t (?:like|want|have)(?: to wear)?)\s+((?:(?!\bbut\b|\bwith\b|\bsomething\b)[^.,;!?])+)/g;
+const LEAVE_OUT = /\b(?:without|(?:anything|everything) but|no|not|minus|lose|drop|skip|except|hate|instead of|take off|remove|ditch|don.?t (?:like|want|have)(?: to wear)?)\s+((?:(?!\bbut\b|\bwith\b|\bsomething\b)[^.,;!?])+)/g;
 /** These start a new question even when they also carry a wish ("what should I wear to work, no jeans"). */
 const NEW_ASK = /\b(what|which) (should|can|could|do|shall|would|to|am|goes|have)\b|\bwear (to|for)\b|\bplan\b|\bpack(ing)?\b|\btrip\b|\bbuy\b|\bshop|\bcheap|\bways to wear\b|\bstyle my\b|\bbudget\b|\$\d|^(hi|hey|hello|thanks?)\b/;
 
@@ -791,7 +793,7 @@ const MOODS: [RegExp, string][] = [
   [/\bhurry|\b(i'?m|running|am) late\b|\b\d+ minutes\b|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
   [/\blook (so |really |too )?(fat|ugly|bad|awful|terrible)\b/, 'That’s the clothes, not you. This one is easy to feel good in. '],
   [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired|insecure|awful|sick|meh)\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick|hungover)\b|\blazy day\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
-  [/\blike (?:an? )?(?!that|this|these|those|it\b)[a-z]+ [a-z]+$|\b(?:like|dress like) an? (?!that|this)[a-z]+$|\binspired by|\baesthetic\b|\b[a-z]+core\b/, 'I can’t copy a style without the AI connection, so this is the best of your own. '],
+  [/\blike (?:an? )?(?!that|this|these|those|it\b|wearing\b|to\b)[a-z]+ [a-z]+$|\b(?:like|dress like) an? (?!that|this)[a-z]+$|\binspired by|\baesthetic\b|\b[a-z]+core\b/, 'I can’t copy a style without the AI connection, so this is the best of your own. '],
   [/\b(?:too|so|feel(?:ing)?|kinda|a bit) (?:boring|plain|basic)\b/, 'Let’s try something else. '],
   [/\bphoto ?shoot|\b(?:family|graduation) (?:pictures|photos)\b|\bpicture day\b|\bheadshot/, 'Plain colors photograph best, so nothing busy. '],
   [/\bmosque\b|\bmasjid\b|\bjumm?u?'?ah\b/, 'Covered, loose and comfortable is best, with shoes that come off easily. '],
@@ -1054,6 +1056,18 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
         };
       }
     }
+  }
+
+  // "Can I wear shorts in October?"
+  const timed = /\b(?:can|should|could) i (?:still )?wear (?:a |an |my |the )?([a-z' -]+?) (?:in|when it'?s|this) (?:the )?(?:[a-z]+)/.exec(q);
+  const late = timed && scene.season ? WORDS.find(([re]) => re.test(timed[1])) : undefined;
+  if (late && /^(shorts|sandals|coat|boots|scarf|beanie|gloves|sweater|knit)/.test(late[1])) {
+    const bare = /^(shorts|sandals)/.test(late[1]);
+    const s = scene.season!;
+    const when = bare
+      ? { summer: 'Yes, that’s what they’re for.', spring: 'Yes, once it’s over about 65°F (18°C).', fall: 'On a warm day, yes. Over about 65°F (18°C) you’ll be comfortable; below that, go long.', winter: 'Only indoors or somewhere warm. Outside, go long.' }[s]
+      : { summer: 'Too warm for most days. Fine for a cold office or a late evening.', spring: 'On cooler days, yes. Pick the lighter ones.', fall: 'Yes, this is the time for it.', winter: 'Yes, every day if you like.' }[s];
+    return { ...base, content: when, followUps: ['What should I wear today?', 'Something else'] };
   }
 
   // "Is 40 degrees too cold for shorts?"
@@ -1405,14 +1419,19 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     };
   }
 
-  if (isWeek(q)) return weekAnswer(pool, occasionIn(q), seed, base);
+  if (isWeek(q)) {
+    // "My white sneakers all week": those every day, and everything else changes around them.
+    const all = first.keep;
+    const around = all.length ? pool.filter((i) => all.includes(i) || !all.some((k) => k.category === i.category)) : pool;
+    return canDress(around) ? weekAnswer(around, occasionIn(q), seed, base, all.length ? `Your ${list(all.map((i) => i.name.toLowerCase()))} every day. ` : '') : weekAnswer(pool, occasionIn(q), seed, base);
+  }
   if (/\bweekend\b/.test(q) && !occasionIn(q)) {
     const on = weekendDays(/\b(3|three)\b/.test(q) ? 3 : 2);
     if (on.length > 1) return weekAnswer(pool, undefined, seed, base, '', NO_WISH, on);
   }
 
   // "Which jacket?", "pick shoes for me": answer with that piece, inside a whole outfit.
-  const asked = /\b(?:which|what|pick|choose|find|suggest)(?: (?:a|an|me|some|out|my|the|pair of|good))* ([a-z]+)(?: (?:should|do|can|could|would) i (?:wear|take|bring|use|put on|pick)\b| for me\b| (?:for|to wear|today|tonight)\b)/.exec(q)?.[1];
+  const asked = /\b(?:which|what|pick|choose|find|suggest)(?: (?:a|an|me|some|out|my|the|pair of|good))* ([a-z]+)(?: (?:should|do|can|could|would) i (?:wear|take|bring|use|put on|pick)\b| for me\b| (?:for|to wear|today|tonight)\b)/.exec(q)?.[1] ?? /\bhelp me (?:pick|choose|find)(?: out)? (?:a|an|some|my|the)(?: pair of)? ([a-z]+)[?.! ]*$/.exec(q)?.[1];
   const sort = asked && !/^(outfit|look|clothes|thing|color|colour)s?$/.test(asked) ? WORDS.find(([re]) => re.test(asked)) : undefined;
   if (sort && !first.keep.length) {
     const near = (i: Item) => sort[2](i) || (/jacket|coat/.test(sort[1]) && i.category === 'outerwear');
@@ -1495,7 +1514,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // Somewhere it has never heard of ("I'm going to a quilting bee"): still get them dressed, and say what it assumed.
   const strange = !occasion && !scene.season && /^(?:so |hey |ok )*(?:i'?m |we'?re |i am |we are )?(?:going|off|headed|heading|invited)(?: out)? (?:to|for|on) (?:the|a|an|my|our|some) [a-z' -]{3,40}[.!?]*$/.test(q);
   const mood = MOODS.find(([re]) => re.test(q))?.[1] ?? (strange ? 'I don’t know how dressed up that is, so this works most places. ' : undefined);
-  const wearish = occasion || mood || scene.season || scene.rain || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|\bsunny\b|\bnice (?:day|out|outside|weather)\b|tomorrow|style me|fit\b|put together|goe?s? with|pair with|\bsurprise me|\b(you|u) (choose|pick|decide)|(pick|choose|decide) for me|\bwhatever\b|\b(idk|i don.?t know|no idea|not sure)\b|\bdealer.?s choice|^(anything|something|go|start|random)[\s!.]*$/.test(q);
+  const wearish = occasion || mood || scene.season || scene.rain || scene.wind || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|\bsunny\b|\bnice (?:day|out|outside|weather)\b|tomorrow|style me|fit\b|put together|goe?s? with|pair with|\bsurprise me|\b(you|u) (choose|pick|decide)|(pick|choose|decide) for me|\bwhatever\b|\b(idk|i don.?t know|no idea|not sure)\b|\bdealer.?s choice|^(anything|something|go|start|random)[\s!.]*$/.test(q);
   // A remark about the plan ("it's outside"), not a question: keep the outfits and ask what to change.
   if (!wearish && history[history.length - 1]?.outfits?.length && !/\?|^(what|why|how|who|when|where|is|are|can|do|does|should|could|would)\b/.test(q) && q.trim().split(/\s+/).length > 1)
     return { ...base, content: 'Good to know. What should change? Say “warmer”, “dressier” or “no boots”, or keep it as it is.', followUps: ['Something warmer', 'Something dressier', 'Something else'] };

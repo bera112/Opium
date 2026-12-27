@@ -77,7 +77,9 @@ function nicknamed(phrase: string): (typeof WORDS)[number] | undefined {
 }
 
 /** "the black jeans" → the pieces meant. A full name wins, then color plus kind, then either alone. */
-export function meant(phrase: string, closet: Item[]): Meant | undefined {
+export function meant(said: string, closet: Item[]): Meant | undefined {
+  // "Dress nicer" is something to do, not something to own.
+  const phrase = said.replace(/\bdress(?=(?: \w+)? (?:nice|nicer|better|smart|smarter|up|down|well|like|code|warm|warmer|warmly|for)\b)/g, '');
   const full = [...closet].sort((a, b) => b.name.length - a.name.length).find((i) => phrase.includes(i.name.toLowerCase()));
   if (full) return { word: full.name.toLowerCase(), hit: (i) => i.id === full.id };
   const own = byItsName(phrase, closet);
@@ -105,6 +107,7 @@ export interface Scene {
   season?: Season;
   snow?: boolean;
   rain?: boolean;
+  wind?: boolean;
   /** Exercise indoors: shorts are fine in January. */
   gym?: boolean;
   /** Under 68 °F: too cool for bare legs. */
@@ -144,13 +147,14 @@ export function sceneIn(question: string): Scene {
   } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1];
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
+  if (/\bwindy?\b|\bbreezy\b|\bgusty\b/.test(q)) scene.wind = true;
   if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday/.test(q)) scene.festive = true;
   if (/\bgym\b|\bworkout|\byoga|\bpilates|\bspin class|\bbasketball|\bdance/.test(q)) scene.gym = true;
   if (/\bzoom\b|\bvideo call|\bat home\b|\bfrom home\b|\bwfh\b|\bloung/.test(q)) scene.indoors = true;
   const c =
     q.match(new RegExp(`\\b(all|head to toe|head-to-toe|monochrome|monochromatic|tonal|only)[ -](?:in )?(${COLOR})\\b`)) ??
     q.match(new RegExp(`\\b(something|wear|dressed|outfit|look|dress me)(?: all)? in (?:all )?(${COLOR})\\b(?! \\w)`)) ??
-    q.match(new RegExp(`\\b(something|a|an) (${COLOR})(?: (?:outfit|look|fit)|$|[?.!,])`));
+    q.match(new RegExp(`\\b(something|wearing|wear|a|an) (${COLOR})(?: (?:outfit|look|fit)|$|[?.!,])`));
   if (c) {
     const names = FAMILY[c[2]];
     scene.color = { word: c[2], all: /all|head|mono|tonal|only|dressed/.test(c[1]), hit: (i) => names.includes(colorName(i.color)) };
