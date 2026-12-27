@@ -12,6 +12,13 @@ export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMed
 /** iOS-like curves, shared by every GSAP animation in the app. */
 export const EASE = { move: 'power3.out', enter: 'power2.out' };
 
+/** The cards on screen, or one swipe away. Measuring all of a big closet on every tap made it stutter. */
+const nearby = (el: HTMLElement) => {
+  const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-flip-id]'));
+  const seen = cards.map((c) => c.getBoundingClientRect());
+  return cards.filter((_, n) => seen[n].bottom > -innerHeight / 2 && seen[n].top < innerHeight * 1.5);
+};
+
 /**
  * Cards glide to their new place when a filter, search or sort changes a grid,
  * instead of jumping. Positions are captured on the tap or keystroke that
@@ -23,10 +30,11 @@ export function useFlipGrid(ref: RefObject<HTMLElement>, layoutKey: string) {
   const first = useRef(true);
 
   useLayoutEffect(() => {
-    const grab = () => {
+    const grab = (e: Event) => {
       const el = ref.current;
-      if (!el || reducedMotion()) return;
-      state.current = { s: Flip.getState(el.querySelectorAll('[data-flip-id]')), at: Date.now() };
+      // Tapping a card opens it and tapping a tab leaves: neither moves the cards.
+      if (!el || reducedMotion() || (e.type === 'pointerdown' && (e.target as Element | null)?.closest?.('.tabs, [data-flip-id]'))) return;
+      state.current = { s: Flip.getState(nearby(el)), at: Date.now() };
     };
     document.addEventListener('pointerdown', grab, true);
     document.addEventListener('keydown', grab, true);
@@ -39,10 +47,10 @@ export function useFlipGrid(ref: RefObject<HTMLElement>, layoutKey: string) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || reducedMotion()) return;
-    const cards = el.querySelectorAll<HTMLElement>('[data-flip-id]');
+    const cards = nearby(el);
     if (first.current) {
       first.current = false;
-      const tw = gsap.from(Array.from(cards).slice(0, 15), { opacity: 0, scale: 0.3, y: 30, duration: 0.65, ease: 'back.out(1.5)', stagger: 0.035, clearProps: 'opacity,transform' });
+      const tw = gsap.from(cards.slice(0, 15), { opacity: 0, scale: 0.3, y: 30, duration: 0.65, ease: 'back.out(1.5)', stagger: 0.035, clearProps: 'opacity,transform' });
       return () => void tw.progress(1).kill();
     }
     const saved = state.current;
