@@ -81,6 +81,13 @@ for (const [season, day] of [['winter', '2026-12-23T10:00'], ['summer', '2026-07
       expect(c.looks[0].every((i) => i.styles.includes('sporty'))).toBe(true);
     });
 
+    it('shows a different outfit every time you ask for another, and the same ones going back', () => {
+      const going = Array.from({ length: 12 }, (_, n) => todaysOutfit(STARTER_WARDROBE, n, undefined, day)!);
+      expect(new Set(going.map((o) => o.key)).size).toBe(12);
+      for (let n = 1; n < 6; n++) expect(going[n].items.filter((i) => !['shoes', 'accessory'].includes(i.category)).some((i) => !going[n - 1].items.includes(i))).toBe(true);
+      expect(todaysOutfit(STARTER_WARDROBE, 3, undefined, day)!.key).toBe(going[3].key);
+    });
+
     it('rotates today’s outfit instead of leaning on one piece', () => {
       const count = new Map<string, number>();
       for (let n = 1; n <= 14; n++) for (const i of todaysOutfit(STARTER_WARDROBE, 0, undefined, `2026-${day.slice(5, 7)}-${String(n).padStart(2, '0')}`)!.items) count.set(i.id, (count.get(i.id) ?? 0) + 1);

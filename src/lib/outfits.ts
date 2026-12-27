@@ -347,6 +347,24 @@ export function todaysOutfit(
   /** Pieces to steer away from, e.g. what you wore today when planning later this week. */
   avoid?: Set<string>,
 ): ScoredOutfit | undefined {
+  // Each idea is a different outfit from the ones before it, and going back finds the same ones again.
+  const known = ideas.get(wardrobe) ?? new Map<string, ScoredOutfit[]>();
+  ideas.set(wardrobe, known);
+  const key = JSON.stringify([day, weather, avoid && [...avoid].sort()]);
+  const shown = known.get(key) ?? [];
+  known.set(key, shown);
+  offset = Math.max(0, offset);
+  while (shown.length <= offset) {
+    const next = pickIdea(wardrobe, shown.length, weather, day, avoid, shown);
+    if (!next) return undefined;
+    shown.push(next);
+  }
+  return shown[offset];
+}
+
+const ideas = new WeakMap<Item[], Map<string, ScoredOutfit[]>>();
+
+function pickIdea(wardrobe: Item[], offset: number, weather: { season: Season; needsLayer: boolean; wet: boolean } | undefined, day: string, avoid: Set<string> | undefined, shown: ScoredOutfit[]): ScoredOutfit | undefined {
   const seed = Number(day.replace(/-/g, '')) + offset * 7919;
   const season = weather?.season ?? currentSeason();
   let pool = generateOutfits(wardrobe, { season, seed, limit: 30 });
@@ -367,7 +385,14 @@ export function todaysOutfit(
     const turn = o.items.reduce((s, i) => s + mood(i) * (i.category === 'accessory' ? 0.05 : i.category === 'outerwear' ? 0.16 : 0.09), 0) - o.items.length * 0.04;
     return o.score + turn - 0.03 * worn - 0.08 * recent - 0.12 * repeat + w;
   };
-  return pool.sort((a, b) => rank(b) - rank(a))[0];
+  const last = shown[shown.length - 1];
+  const main = (o: ScoredOutfit) => o.items.filter((i) => i.category !== 'shoes' && i.category !== 'accessory').map((i) => i.id);
+  // The next idea should look different at a glance, not swap one beanie for a bag.
+  const same = (o: ScoredOutfit) => (last && main(o).every((id) => last.items.some((i) => i.id === id)) ? 0.25 : 0);
+  const seen = new Set(shown.map((o) => o.key));
+  const fresh = pool.filter((o) => !seen.has(o.key));
+  const left = fresh.length ? fresh : pool.filter((o) => o.key !== last?.key);
+  return (left.length ? left : pool).sort((a, b) => rank(b) - same(b) - rank(a) + same(a))[0];
 }
 
 /** Pieces you own that are basically the same thing: same type, same or very close color. */
