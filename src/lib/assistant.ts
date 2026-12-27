@@ -1058,6 +1058,19 @@ const MOODS: [RegExp, string][] = [
   [/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/, 'On your feet that long, shoes come first: something flat and cushioned. '],
   [/\bnothing to wear\b|\bhate (?:all )?(?:my|these) (?:clothes|closet|wardrobe|outfits)\b/, 'You have more than it feels like. '],
   [/\bzoom\b|\bvideo call/, 'Only the top half shows, so that’s where it counts. '],
+  [/\bmeet(?:ing)?\b.*\b(?:parents|family|mom|dad|in.?laws)\b/, 'Neat but not stiff, so they remember you and not the clothes. '],
+  [/\b(?:on|for) (?:a|the|my) (?:plane|flight)\b|\bflying\b/, 'Soft pieces you can sit in, and a layer for when the cabin gets cold. '],
+  [/\b(?:opera|ballet|symphony|philharmonic)\b/, 'No one checks at the door anymore, but dressing up is half the fun. '],
+  [/\bnew year'?s?\b.*\b(?:party|eve)\b/, 'The one night nobody is overdressed. '],
+  [/\bfirst day\b(?!.*\b(?:school|class|college|uni))/, 'A little smarter than you think you need: it’s easy to dress down tomorrow. '],
+  [/\bbowling\b/, 'You’ll swap your shoes there, so wear good socks. '],
+  [/\bwine (?:tasting|bar|tour)\b|\bwinery\b|\bvineyard\b/, 'Relaxed but put together, and maybe not white near the reds. '],
+  [/\bjury duty\b|\b(?:in|to|at|for) (?:the |traffic |small claims )?court\b(?!side)/, 'Quiet and respectful, with a layer because courtrooms run cold. '],
+  [/\bdentist\b|\bdoctor'?s?\b(?! (?:who|bag|costume))|\bcheck.?up\b/, 'Easy to move in and easy to take off. '],
+  [/\bto (?:go )?vote\b|\bvoting\b/, 'Lines can be long, so comfortable first. '],
+  [/\bkaraoke\b/, 'You’ll be up there with the lights on you, so something you can move in. '],
+  [/\bthanksgiving\b|\bbig dinner\b|\ball you can eat\b/, 'Something with room for seconds. '],
+  [/\bhockey\b|\bice (?:rink|skating)\b/, 'It’s cold by the ice, so keep a layer on. '],
 ];
 
 const money0 = (n: number) => money(n, displayCurrency());

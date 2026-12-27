@@ -92,6 +92,8 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:what'?s |what is |which is |which )?my most (?:versatile|useful|matchable) (?:piece|item|thing|clothes)?[?.! ]*$/i, 'what is the best piece i own'],
   [/^what do i (?:wear|use) (?:the )?least[?.! ]*$/i, 'what do i never wear'],
   [/^(?:qu[eé] me pongo|qu[eé] (?:puedo|debo) (?:ponerme|usar)|was soll ich anziehen|was ziehe ich an|que (?:dois-je|puis-je) (?:porter|mettre)|bug[uü]n ne giy(?:sem|eyim|meliyim)|ne giy(?:sem|eyim|meliyim))\b.*$/i, 'what should i wear today'],
+  [/\b(?:want|need|time for|ready for|give me) a (?:whole |completely |totally )?(?:new|fresh|different) (?:look|style|vibe|me)\b/i, 'i am bored of my clothes'],
+  [/^(?:what|which) (shoes|jacket|coat) (?:when|if|for when) it'?s (?:wet|raining|rainy|slushy)[?.! ]*$/i, 'which $1 for the rain'],
   [/^(?:please )?surprise me[?.! ]*$|^(?:something|show me something|give me something) (?:unexpected|new|fresh|surprising)[?.! ]*$/i, 'i am bored of my clothes'],
   [/\bhow (?:many times|often|long)\b.*\bwear\b.*\b(jeans|sweater|shirt|tee|hoodie|bra|coat|suit)s?\b.*\b(?:before|without|between)\b.*$/i, 'how often should i wash my $1'],
   [/^((?:i )?(?:spilled |got |dropped )?(?:coffee|tea|wine|red wine|oil|grease|blood|ketchup|sauce|makeup|foundation|ink|grass|chocolate)) (?:is )?(?:all )?(?:on|over|down) my ([a-z ]+)$/i, '$1 stain on my $2'],
