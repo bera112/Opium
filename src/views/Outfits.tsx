@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Item, Season, Style } from '../types';
 import { SEASONS, STYLES } from '../types';
 import { currentSeason, generateOutfits, spread, stillNeeds } from '../lib/outfits';
@@ -63,6 +63,10 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
 
   const at: OutfitsView = view === 'ideas' ? 'mix' : view;
   const page = useRef<HTMLDivElement>(null);
+  // The menu that opens the ideas sits low on the screen; the ideas start at the top.
+  useLayoutEffect(() => {
+    if (view === 'ideas') window.scrollTo({ top: 0 });
+  }, [view]);
   const from = usePages<OutfitsView>(page, WORDS.map((w) => w.id), at, setView, onEdge);
 
   return (

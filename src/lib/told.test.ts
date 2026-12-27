@@ -76,3 +76,12 @@ it('reads temperatures the way people type them', async () => {
   expect(s('minus 10 celsius')).toBe('winter');
   expect(sceneIn(tidy('0 degrees')).frozen).toBe(true);
 });
+
+it('keeps red and green apart, and lets only one thing be loud', async () => {
+  const { scoreOutfit } = await import('./outfits');
+  const { pieceFrom } = await import('./owned');
+  const score = (s: string) => scoreOutfit(s.split(', ').map((n, k) => pieceFrom(n, `t${k}`)!), 'winter', 'any').score;
+  const rest = 'navy coat, blue jeans, white sneakers';
+  expect(score(`${rest}, red sweater, green beanie`)).toBeLessThan(score(`${rest}, red sweater, grey beanie`) - 0.1);
+  expect(score(`${rest}, orange sweater, purple scarf`)).toBeLessThan(score(`${rest}, orange sweater, navy scarf`));
+});

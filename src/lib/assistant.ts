@@ -334,7 +334,7 @@ export function budgetIn(q: string): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
-const BAD = /Mixes dressy|Little contrast|compete|Mixed seasons|is more for/;
+const BAD = /Mixes dressy|Little contrast|compete|Mixed seasons|is more for|look like Christmas/;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
 
@@ -1157,7 +1157,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
       const extra = whole?.items.filter((i) => !worn.includes(i)).map(the) ?? [];
       return {
         ...base,
-        content: `${score >= 0.8 && !off ? 'Good outfit' : score >= 0.65 ? 'It works' : 'Not the strongest mix'}${off ? `${score >= 0.65 ? ', though' : ':'} ${/Little contrast/.test(off) ? 'the pieces are close in tone' : /Mixes dressy/.test(off) ? 'it mixes dressy and casual' : /compete/.test(off) ? 'the colors compete a bit' : 'the pieces belong to different seasons'}` : ''}.${extra.length ? ` ${score >= 0.65 ? 'I’d finish it with' : 'If you love it anyway, add'} ${list(extra)}.` : ''}`,
+        content: `${score >= 0.8 && !off ? 'Good outfit' : score >= 0.65 ? 'It works' : 'Not the strongest mix'}${off ? `${score >= 0.65 ? ', though' : ':'} ${/Little contrast/.test(off) ? 'the pieces are close in tone' : /Mixes dressy/.test(off) ? 'it mixes dressy and casual' : /compete/.test(off) ? 'the colors compete a bit' : /Christmas/.test(off) ? 'red with green looks like Christmas' : 'the pieces belong to different seasons'}` : ''}.${extra.length ? ` ${score >= 0.65 ? 'I’d finish it with' : 'If you love it anyway, add'} ${list(extra)}.` : ''}`,
         outfits: whole ? [{ title: 'Finished', itemIds: ids(whole) }] : [],
         actions: whole ? [{ type: 'wear', label: 'Wearing this today', itemIds: ids(whole) }] : [],
       };

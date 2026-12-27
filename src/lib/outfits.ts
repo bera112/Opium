@@ -170,6 +170,14 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   const formalOnly = items.some((i) => isOnly(i, 'formal', ['casual', 'street', 'sporty']));
   const sportyOnly = items.some((i) => isOnly(i, 'sporty', ['smart', 'formal']));
   if (formalOnly && sportyOnly) penalty += 0.25;
+  const hues = new Set(chroma.map((i) => colorName(i.color)));
+  if (hues.has('Red') && (hues.has('Green') || hues.has('Forest'))) {
+    penalty += 0.12;
+    bad.push('Red and green look like Christmas');
+  }
+  // One thing gets to be loud. A bright extra next to a bright sweater only helps when it repeats the color.
+  const rival = chroma.some((x) => x.category === 'accessory' && statement.some((s) => !['monochrome', 'analogous'].includes(harmony(x.color, s.color).kind)));
+  if (rival) penalty += 0.06;
   // Dressiness should roughly agree: a blazer with track pants, or heels with a hoodie, reads off.
   const level = (i: Item) => {
     const v = i.styles.map((s) => FORMALITY[s]);

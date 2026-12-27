@@ -37,6 +37,8 @@ export function More({ items, label = 'More', className = '', icon = 'more' }: {
     };
   }, [open]);
 
+  // Rows without an icon still line up with the ones that have one.
+  const iconed = items.some((i) => i.icon);
   return (
     <div className={`more ${className}`} ref={root}>
       <button className="icon-btn more-btn" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -54,7 +56,7 @@ export function More({ items, label = 'More', className = '', icon = 'more' }: {
                 it.run();
               }}
             >
-              {it.icon && <Icon name={it.icon} size={17} />}
+              {it.icon ? <Icon name={it.icon} size={17} /> : iconed && <span className="no-icon" />}
               {it.label}
             </button>
           ))}

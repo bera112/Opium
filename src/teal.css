@@ -381,3 +381,4 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 .several .art { width: 74px; height: 84px; background: none; }
 .outfit-grid.saved.two .look-name { display: block; }
 .look-name small { display: block; margin-top: 1px; font-size: 0.8rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.more-menu .no-icon { flex: 0 0 17px; }

@@ -48,7 +48,7 @@ export function WardrobeStats({ wardrobe, onOpen }: Props) {
 
   return (
     <div className="stats">
-      <h3>{s.most.length ? `You wore ${s.month} of your ${n} pieces this month` : 'Nothing worn yet'}</h3>
+      <h3>{s.most.length ? `You wore ${s.month} of your ${n} pieces in the last month` : 'Nothing worn yet'}</h3>
       <p className="muted">
         {s.most.length
           ? s.priced.length > 1
