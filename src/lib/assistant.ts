@@ -1945,6 +1945,11 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     const loose = pool.filter((i) => i.shape !== 'jeans' && i.shape !== 'heels' && !/slim|skinny|tight|fitted|bodycon/i.test(i.name));
     if (canDress(loose)) pool = loose;
   }
+  // Shoes come off at the door, and nobody wants heels for that.
+  if (/\bmosque\b|\bmasjid\b|\bjumm?u?'?ah\b/.test(q)) {
+    const flat = pool.filter((i) => i.shape !== 'heels');
+    if (canDress(flat)) pool = flat;
+  }
   if (MESSY.test(q)) {
     // Leave the good things hanging, one kind at a time, as long as an outfit is left.
     const plain = pool.filter((i) => !PRECIOUS(i));

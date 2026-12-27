@@ -181,6 +181,10 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:the |a |my )?(?:top |bottom |last )?buttons? (?:is |are |has )?(?:missing|came off|fell off|popped off|loose|gone)(?: (?:on|from|off) (?:my |the )?[a-z ]+)?[?.! ]*$/i, 'how do i fix a lost button'],
   [/^(?:a )?conference,? (?:for )?(\d|two|three|four|five) days[?.! ]*$/i, '$1 day work trip'],
   [/^(?:a )?(\d|two|three|four|five)[- ]day conference[?.! ]*$/i, '$1 day work trip'],
+  [/^(?:still |nope?,? ?|nah,? ?)+(?:no|not (?:it|that|feeling it|right|quite)|nope|meh)?[?.! ]*$/i, 'something else'],
+  [/^(?:something )?(?:loose|baggy|roomy|flowy)(?: fit(?:ting)?)?(?: please| only)?[?.! ]*$/i, 'something loose and comfortable'],
+  [/^(?:for |i'?m going )?(?:swimming|swim)[?.! ]*$/i, 'a day at the pool'],
+  [/^(?:it'?s |its )?at (?:my |his |her |their |the )?(?:boss|parents|in[- ]laws|client)(?:'?s'?)?(?: (?:house|place|home))?[?.! ]*$/i, 'a bit dressier'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
