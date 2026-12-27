@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
 import { FilePick } from './FilePick';
 import { useLongPress } from '../lib/gestures';
+import { reducedMotion } from '../lib/motion';
 
 export interface NavTab<T extends string> {
   id: T;
@@ -62,6 +63,26 @@ export function NavBar<T extends string>(p: Props<T>) {
     return () => {
       window.removeEventListener('pointerdown', away);
       window.removeEventListener('keydown', key);
+    };
+  }, [open]);
+
+  // Leaving, the menu sinks back into the bar and the dark lifts, instead of both blinking out.
+  useLayoutEffect(() => {
+    const el = menu.current;
+    const home = bar.current;
+    if (!open || !el || !home || reducedMotion()) return;
+    return () => {
+      const ghost = el.cloneNode(true) as HTMLElement;
+      ghost.classList.add('menu-ghost');
+      ghost.inert = true;
+      ghost.setAttribute('aria-hidden', 'true');
+      home.appendChild(ghost);
+      const dark = open.kind === 'create' ? document.createElement('i') : null;
+      if (dark) {
+        dark.className = 'menu-dark';
+        home.parentElement?.prepend(dark);
+      }
+      window.setTimeout(() => (ghost.remove(), dark?.remove()), 200);
     };
   }, [open]);
 

@@ -1375,7 +1375,7 @@ html:has(.ask) .toast { bottom: calc(170px + env(safe-area-inset-bottom)); }
 
 /* The + menu opens above everything on the page, the message box included */
 header.top:has(.grow-menu, .hold-menu) { z-index: 30; }
-header.top:has(.grow-menu)::before { content: ''; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); pointer-events: none; animation: fade 0.2s; }
+header.top:has(.grow-menu:not(.menu-ghost))::before { content: ''; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); pointer-events: none; animation: fade 0.2s; }
 .switch input:checked + span { background: var(--brand); }
 .switch input:checked + span::after { background: var(--brand-ink); }
 .drawer-new { background: var(--brand); color: var(--brand-ink); }

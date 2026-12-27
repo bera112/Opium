@@ -404,3 +404,11 @@ header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after
 /* What went wrong stays readable: it sits on its own board just above the ask bar, wherever the page is scrolled. */
 .ask .ask-error { text-wrap: balance; position: sticky; bottom: calc(var(--dock) + 80px); z-index: 15; margin: 0 0 10px; padding: 11px 16px; border-radius: 18px; background: var(--grain), var(--surface); box-shadow: 0 8px 24px rgba(6, 26, 24, 0.35); }
 html.kb .ask .ask-error { bottom: calc(var(--covered, 0px) + 78px); }
+
+/* The + menu and long-press menus on their way out, and the filters on their way in. */
+.menu-dark { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); pointer-events: none; animation: menu-out 0.2s ease forwards; }
+.menu-ghost { pointer-events: none; animation: menu-sink 0.18s ease-in forwards !important; }
+@keyframes menu-out { to { opacity: 0; } }
+@keyframes menu-sink { to { opacity: 0; scale: 0.94; translate: 0 14px; } }
+.filters { animation: rise-in 0.32s var(--ease) backwards; }
+@media (prefers-reduced-motion: reduce) { .filters { animation: none; } }
