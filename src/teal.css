@@ -297,3 +297,8 @@ html.kb .app::after { display: none; }
 .pack-sum .packed-count { font-weight: 500; font-size: 0.9375rem; color: var(--muted); }
 .pack-days { margin-top: 34px; }
 @media (prefers-reduced-motion: reduce) { .pack-rail .item-card .art, .in-bag { transition: none; } }
+.detail h2, .say, .bubble, .look-name, .item-card .name, .chat p { overflow-wrap: anywhere; }
+.pack-sum { flex-wrap: nowrap; }
+.pack-sum b { white-space: nowrap; }
+.pack-sum .packed-count { text-align: right; line-height: 1.25; }
+.bubble span { max-width: 100%; overflow-wrap: anywhere; }

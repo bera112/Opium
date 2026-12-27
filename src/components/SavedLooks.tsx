@@ -17,9 +17,12 @@ interface Props {
 }
 
 /** Outfits you saved: name them, wear them, try them on. */
-export function SavedLooks({ outfits, owned, resolve, onTryOn, onWear, onRemove, onRename, onGoMix }: Props) {
+export function SavedLooks({ outfits: all, owned, resolve, onTryOn, onWear, onRemove, onRename, onGoMix }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+
+  // A look whose clothes have all left the closet has nothing to show.
+  const outfits = all.filter((o) => o.itemIds.some(resolve));
 
   if (!outfits.length)
     return (

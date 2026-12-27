@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatTitle, EMPTY, reducer, STARTER } from './store';
+import { chatTitle, EMPTY, mend, reducer, STARTER } from './store';
 import { todaysOutfit } from './outfits';
 
 describe('wear tracking', () => {
@@ -138,5 +138,22 @@ describe('chat history', () => {
 
   it('shortens long titles', () => {
     expect(chatTitle([q('x'.repeat(100))])).toHaveLength(58);
+  });
+});
+
+describe('a damaged closet', () => {
+  it('keeps every whole piece and repairs what it can', () => {
+    const [a, b, ...rest] = STARTER.wardrobe;
+    const broken = { ...STARTER, wardrobe: [a, null, { id: 'z' }, { id: b.id, shape: b.shape }, ...rest], outfits: undefined, plans: null, wearLog: 'x', wishlist: {}, finds: undefined } as never;
+    const s = mend(broken);
+    expect(s.wardrobe.map((i) => i.id)).toEqual(STARTER.wardrobe.map((i) => i.id));
+    expect(s.wardrobe[1].category).toBe(b.category);
+    expect([s.outfits, s.wishlist, s.finds, s.wearLog]).toEqual([[], [], [], []]);
+    expect(todaysOutfit(s.wardrobe)).toBeTruthy();
+  });
+  it('leaves a healthy one exactly as it was', () => {
+    const s = mend(STARTER);
+    expect(s.wardrobe.every((i, n) => i === STARTER.wardrobe[n])).toBe(true);
+    expect(mend(JSON.parse(JSON.stringify(STARTER)))).toEqual(mend(STARTER));
   });
 });

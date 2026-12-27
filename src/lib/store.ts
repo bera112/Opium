@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type { BodyProfile, FindsSettings, Item, SavedOutfit, Season, Signal, SignalKind, Style, StyleProfile } from '../types';
+import { SHAPES } from '../types';
 import { photoFields } from './photos';
 import { STARTER_WARDROBE } from './data';
 import type { AssistantTurn } from './assistant';
@@ -313,12 +314,49 @@ export function savedCloset(): string | null {
   }
 }
 
+const listOf = <T,>(v: unknown, ok: (one: any) => boolean): T[] => (Array.isArray(v) ? v.filter((one) => one && typeof one === 'object' && ok(one)) : []);
+const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+
+/** One damaged piece must never cost someone the rest of their closet: keep what's whole, repair what isn't. */
+export function mend(saved: Partial<State>): State {
+  const pieces = (v: unknown) =>
+    listOf<Item>(v, (i) => typeof i.id === 'string' && i.shape in SHAPES).map((i) =>
+      typeof i.name === 'string' && /^#[0-9a-f]{3,8}$/i.test(i.color) && Array.isArray(i.styles) && Array.isArray(i.seasons) && i.category
+        ? i
+        : {
+            ...i,
+            name: typeof i.name === 'string' ? i.name : SHAPES[i.shape].label,
+            color: /^#[0-9a-f]{3,8}$/i.test(i.color) ? i.color : '#808080',
+            styles: Array.isArray(i.styles) ? i.styles : [],
+            seasons: Array.isArray(i.seasons) ? i.seasons : [],
+            category: SHAPES[i.shape].category,
+          },
+    );
+  const plans = saved.plans && typeof saved.plans === 'object' ? Object.fromEntries(Object.entries(saved.plans).filter(([, ids]) => Array.isArray(ids))) : undefined;
+  return {
+    ...EMPTY,
+    ...saved,
+    wardrobe: pieces(saved.wardrobe),
+    wishlist: pieces(saved.wishlist),
+    finds: pieces(saved.finds),
+    picks: saved.picks && pieces(saved.picks),
+    outfits: listOf(saved.outfits, (o) => typeof o.id === 'string' && Array.isArray(o.itemIds)),
+    wearLog: saved.wearLog && listOf(saved.wearLog, (e) => typeof e.day === 'string' && Array.isArray(e.itemIds)),
+    signals: saved.signals && listOf(saved.signals, () => true),
+    chat: saved.chat && listOf(saved.chat, (t) => typeof t.content === 'string'),
+    chats: saved.chats && listOf(saved.chats, (c) => typeof c.id === 'string' && Array.isArray(c.turns)),
+    findsSeen: texts(saved.findsSeen),
+    body: { ...EMPTY.body, ...saved.body },
+    findsSettings: { ...EMPTY.findsSettings, ...saved.findsSettings },
+    plans,
+  };
+}
+
 function load(): State {
   try {
     const raw = savedCloset();
     if (raw) {
-      const parsed = JSON.parse(raw);
-      const saved = { ...EMPTY, ...parsed, findsSettings: { ...EMPTY.findsSettings, ...parsed.findsSettings } } as State;
+      const saved = mend(JSON.parse(raw));
       // Older saves predate the product photos: pick them up for the sample and shop pieces.
       const withPhoto = (i: Item): Item => {
         const photo = photoFields(i.id);
@@ -329,7 +367,12 @@ function load(): State {
       return fill(saved);
     }
   } catch {
-    /* ignore corrupt storage */
+    // Unreadable: set it aside before anything new is saved over it.
+    try {
+      localStorage.setItem(KEY + '.unreadable', savedCloset() ?? '');
+    } catch {
+      /* no room for a second copy */
+    }
   }
   return STARTER;
 }

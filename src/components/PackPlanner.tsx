@@ -129,7 +129,7 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
           <section className="pack-list">
             <div className="pack-sum">
               <b>{plural(plan.pieces.length, 'piece')}</b>
-              <span className="packed-count">{copied ? 'List copied' : !inBag ? 'Tap what you’ve packed' : inBag === plan.pieces.length ? 'All packed' : `${inBag} packed`}</span>
+              <span className="packed-count">{copied ? 'List copied' : !inBag ? 'Tap to pack' : inBag === plan.pieces.length ? 'All packed' : `${inBag} packed`}</span>
               <More
                 label="More for this trip"
                 items={[

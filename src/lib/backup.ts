@@ -1,5 +1,5 @@
 import type { State } from './store';
-import { EMPTY } from './store';
+import { mend } from './store';
 import { capability, IS_ARTIFACT } from './platform';
 import { IS_NATIVE, shareFile } from './native';
 
@@ -63,15 +63,5 @@ export async function readBackup(file: File): Promise<State> {
 export function parseBackup(data: { app?: string; state?: State }): State {
   const s = data?.state;
   if ((data?.app !== 'hanger' && data?.app !== 'opium') || !s || !Array.isArray(s.wardrobe)) throw new Error('That file isn’t a Hanger backup.');
-  const ok = (i: unknown) => !!i && typeof i === 'object' && typeof (i as { id?: unknown }).id === 'string' && typeof (i as { shape?: unknown }).shape === 'string';
-  return {
-    ...EMPTY,
-    ...s,
-    wardrobe: s.wardrobe.filter(ok),
-    wishlist: (s.wishlist ?? []).filter(ok),
-    finds: (s.finds ?? []).filter(ok),
-    outfits: Array.isArray(s.outfits) ? s.outfits : [],
-    findsSettings: { ...EMPTY.findsSettings, ...s.findsSettings },
-    body: { ...EMPTY.body, ...s.body },
-  };
+  return mend(s);
 }
