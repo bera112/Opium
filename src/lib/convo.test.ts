@@ -1,0 +1,45 @@
+import { expect, it } from 'vitest';
+import { localAnswer, type AssistantContext, type AssistantTurn } from './assistant';
+import { CATALOG } from './data';
+import { pieceFrom } from './owned';
+
+/** Whole conversations: every line after the first only makes sense with the ones before it. */
+const own = 'camel wool coat, denim jacket, grey sweater, white tee, black tee, blue shirt, floral dress, blue jeans, black trousers, beige chinos, brown boots, white sneakers, black loafers, black heels'.split(', ').map((n, k) => pieceFrom(n, `c${k}`)!);
+const by = new Map([...CATALOG, ...own].map((i) => [i.id, i]));
+const ctx = { wardrobe: own, shop: CATALOG, wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => by.get(id), canSearch: false } as unknown as AssistantContext;
+function talk(...lines: string[]): AssistantTurn[] {
+  const history: AssistantTurn[] = [];
+  for (const content of lines) history.push({ role: 'user', content }, localAnswer(content, ctx, undefined, history));
+  return history.filter((t) => t.role === 'assistant');
+}
+const shapes = (t: AssistantTurn) => (t.picks ?? []).map((p) => by.get(p.itemId)!.category);
+
+it('keeps shopping for the same thing', () => {
+  const [, price, cheaper] = talk('should i buy a leather jacket', 'how much', 'cheaper');
+  expect(price.content).toMatch(/\$\d+/);
+  expect(new Set(shapes(cheaper))).toEqual(new Set(['outerwear']));
+  const coat = talk('i need a new coat', 'black', 'under 200', 'show me more', 'ok under 300');
+  for (const t of coat) expect(shapes(t).every((c) => c === 'outerwear')).toBe(true);
+  expect(shapes(talk('i need shoes', 'for running', 'white ones')[2])[0]).toBe('shoes');
+});
+
+it('keeps packing for the same trip', () => {
+  const t = talk('im going to miami next week', 'for 5 days', 'what about a nice dinner there', 'do i need a jacket');
+  expect(t[1].content).toMatch(/5 days.*warm weather/);
+  expect(t[2].outfits![0].itemIds.map((id) => by.get(id)!.shape)).not.toContain('coat');
+  expect(t[3].content).toMatch(/light layer/);
+});
+
+it('keeps dressing for the same evening', () => {
+  const steak = talk('i have a date tonight', 'where are we going? its a steakhouse', 'i dont want to wear the coat', 'what about shoes', 'too formal');
+  expect(steak[1].outfits?.length).toBeGreaterThan(0);
+  for (const o of steak[4].outfits!) expect(o.itemIds.map((id) => by.get(id)!.name)).not.toContain('Camel wool coat');
+  const wedding = talk('i have a wedding to go to', 'is the floral dress ok');
+  expect(wedding[1].content).toMatch(/^Yes/);
+  expect(talk('what should i wear', "it's for my sister's graduation")[1].outfits?.length).toBeGreaterThan(0);
+});
+
+it('lets go when asked to', () => {
+  expect(talk('should i buy a leather jacket', 'ok maybe later')[1].content).toMatch(/No rush/);
+  expect(talk('i spilled coffee on my tee', 'its silk')[1].content).toMatch(/silk/i);
+});

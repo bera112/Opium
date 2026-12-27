@@ -9,6 +9,8 @@ import { PALETTE } from './colors';
 export interface Had {
   outfits: boolean;
   picks: boolean;
+  /** They were packing for a trip. */
+  trip?: boolean;
   /** The lowest price among the pieces shown. */
   low?: number;
 }
@@ -18,6 +20,7 @@ export interface Said {
   content: string;
   outfits?: { itemIds: string[] }[];
   picks?: { itemId: string }[];
+  actions?: { type: string; to?: string }[];
 }
 
 const SHADES = [...new Set([...PALETTE.map((p) => p.name.toLowerCase()), 'blue', 'green', 'purple', 'yellow', 'orange', 'gray'])].sort((a, b) => b.length - a.length);
@@ -101,6 +104,9 @@ const SLIPS: [RegExp, string][] = [
   [/^what (?:have i|did i|do i) never (?:worn|wore|wear)\b.*$|^what .*\bnever (?:worn|wear)\b.*$/, "what haven't i worn"],
   [/^(?:what'?s|what is) my (?:fav(?:ou?rite)?) colou?r$/, 'what color do i own most'],
   [/^(?:(?:so |too |that'?s |this is |kinda |a bit |bit )*(?:boring|plain|bland|dull|basic)|(?:something|be|make it|a bit|more) (?:more )?(?:bold(?:er)?|louder|fun|crazy|wild|daring|spicy|exciting))$/, 'more colorful'],
+  [/^(?:and |but |also )*i(?:'?ll| will| have to| need to|'?m going to|'?m gonna)? (?:have to |be )?(?:walk|stand)(?:ing)? (?:around )?(?:a lot|all (?:day|night)|for hours|the whole (?:day|time))[?.! ]*$/i, 'no heels'],
+  [/^(?:and |but |just |something )*not (?:too |so )(?:try[- ]?hard|much|extra|over the top|fancy)[?.! ]*$/i, 'more relaxed'],
+  [/^(?:and |but |ok )*(?:what|how) about (?:at night|in the evening|evenings?|for (?:the |an )?evening)[?.! ]*$/i, 'what about for a night out'],
   [/^.*\b(?:gained|put on)\b.*\b(?:weight|pounds|kilos|lbs?)\b.*$/, 'i gained weight'],
   [/^how (?:do|can|to)\b.*\b(?:cheap|basic|simple)\b.*\blook (?:more )?(?:expensive|rich)\b.*$/, 'how do i look expensive'],
   [/^compare (?:my |the )?(.+?) (?:and|with|to|vs\.?|versus) (?:my |the )?(.+)$/i, '$1 or $2'],
@@ -117,8 +123,31 @@ export function carry(question: string, before: string, had: Had): string | unde
   const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
   const prev = before.toLowerCase().replace(/[?!]+$/g, '').trim();
   if (had.outfits && ABOUT_IT.test(q)) return `${prev}, ${q.replace(/^(?:(?:and|but|also|oh|wait|well|actually|ok|so) )+/, '').replace(/^(cold|hot|warm|chilly|windy|humid)\b/, 'it’s $1')}`;
-  const bare = prev.replace(/\b(under|below|less than|up to|max) [$£€₺¥₹₩]?\d+( dollars| bucks)?/g, '').replace(/\s+/g, ' ').trim();
+  const bare = prev.replace(/^(?:so |ok )?should i (?:buy|get) (?:a |an |some )?/, 'show me ').replace(/\b(under|below|less than|up to|max) [$£€₺¥₹₩]?\d+( dollars| bucks)?/g, '').replace(/\s+/g, ' ').trim();
+  // "Miami next week", then "for 5 days".
+  const days = had.trip && /^(?:(?:for|it'?s|just|only|actually|about|like|maybe|we'?re there) )*((?:\d+|a|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|nights?|weeks?)|(?:a |the )?(?:long )?weekend)$/.exec(q)?.[1];
+  if (days) return `${prev.replace(/\b(?:next|this) week\b|\bfor (?:a|\d+|\w+) (?:days?|nights?|weeks?)\b|\b\d+[ -]days?\b/g, '').replace(/\s+/g, ' ').trim()}${/\b(?:trip|pack|travel)/.test(prev) ? '' : ' trip'} for ${days}`;
+  // Packing goes on: "no heels", "with one nice dinner", "what should I pack".
+  if (had.trip && /^(?:and |ok |so )*what (?:should|do|else should) i (?:pack|bring|take)$/.test(q)) return prev;
+  if (had.trip && /^(?:and |but |ok )*(?:no|without|not) (?:[a-z]+ ?){1,3}$/.test(q)) return `${prev}, ${q.replace(/^(?:and |but |ok )+/, '')}`;
+  if (had.trip && /^(?:and |but |also |plus |with |there'?s |we have |one |a |nice |fancy )*(?:dinner|wedding|party|beach|gym|meeting|hike|hiking|conference)s?$/.test(q)) return `${prev}${/\b(?:trip|pack|travel)/.test(prev) ? '' : ' trip'} with a ${/(\w+?)s?$/.exec(q)![1]}`;
+  // Dressing for a wedding, then "is the floral dress ok".
+  const ok = had.outfits && /^(?:and |so |ok )*(?:is|are|would|does|do|will) (?:the |my |a )?([a-z' -]+?) (?:be |look |looks )?(?:ok(?:ay)?|fine|good|alright|work|too much|appropriate|nice)(?: (?:for|with) (?:that|it|this))?$/.exec(q)?.[1];
+  if (ok && kindOf(ok)) return `can i wear my ${ok}, ${prev}`;
+  // "I spilled coffee on my shirt", then "it's silk".
+  const cloth = /\b(?:stain|spill|wash|clean)/.test(prev) ? /^(?:and |but |oh |wait )*(?:it'?s|its|they'?re|the shirt is|it is) (?:made of |real |pure )?(silk|satin|wool|cashmere|linen|suede|leather|denim)$/.exec(q)?.[1] : undefined;
+  if (cloth) return `how do i clean ${cloth}`;
+  // "My wedding is in June", then "what color suit".
+  const event = /\b(wedding|interview|funeral|gala|prom|graduation)\b/.exec(prev)?.[1];
+  const what = event && /^(?:and |ok |so )*(?:what|which) (colou?r|kind of|type of) (suit|dress|shirt|tie|shoes)$/.exec(q);
+  if (what) return `what ${what[1]} ${what[2]} for a ${event}`;
+  // "I don't own a suit", then "should I buy one".
+  const thing = /^(?:so |then |ok )*(?:should|do) i (?:buy|get|need|rent) (?:one|some)$/.test(q) ? kindOf(prev)?.[0] ?? /\b(suit|tie|belt|watch|tuxedo)\b/.exec(prev)?.[1] : undefined;
+  if (thing) return `should i buy a ${thing}`;
   if (had.picks) {
+    // "I need shoes", then "for running".
+    const use = /^for (?:the |a |my )?(running|work|winter|summer|spring|fall|hiking|gym|walking|wedding|travel(?:ing)?|snow|rain|school|the office|office)$/.exec(q)?.[1];
+    if (use) return `${bare} for ${use}`;
     if (/^(any |show me |got |something |anything )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under ${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
     const cap = /^(?:and |ok |but |something |ones? |anything )*(under|below|less than|up to|max) [$£€₺¥₹₩]?(\d+)( dollars| bucks)?$/.exec(q);
     if (cap) return `${bare} under ${cap[2]}`;
@@ -151,12 +180,25 @@ export function carry(question: string, before: string, had: Had): string | unde
 }
 
 /** The last question asked, with everything it left unsaid filled in. */
+export const PRICE = /^(?:and |ok |so )*(?:how much(?: (?:is|are|does|do) (?:it|that|they|those|this)(?: costs?)?)?|what(?:['’]s| is| are) the prices?|(?:the )?price|what (?:does|do) (?:it|they|that) cost)[?.! ]*$/i;
+
 export function lastAsked(history: Said[], lookup: (id: string) => Item | undefined): { asked?: string; had: Had } {
   let asked: string | undefined;
   let had: Had = { outfits: false, picks: false };
-  for (const t of history) {
+  let aside = false;
+  for (const [n, t] of history.entries()) {
+    // The price, or a remark that only got a nod, leaves the subject as it was.
+    if (t.role === 'user' && asked && (PRICE.test(t.content) || (had.picks && /^(?:ok )?(?:show me |any )?(?:more|others?|something else|anything else)[?.! ]*$/i.test(t.content)) || /^Good to know/.test(history[n + 1]?.content ?? ''))) {
+      aside = true;
+      continue;
+    }
+    if (aside && t.role === 'assistant' && !t.picks?.length) {
+      aside = false;
+      continue;
+    }
+    aside = false;
     if (t.role === 'user') asked = (asked && carry(t.content, asked, had)) ?? t.content;
-    else had = { outfits: !!t.outfits?.length, picks: !!t.picks?.length, low: Math.min(...(t.picks ?? []).map((p) => worth(lookup(p.itemId)))) };
+    else had = { trip: !!t.actions?.some((a) => a.type === 'go' && a.to === 'pack'), outfits: !!t.outfits?.length, picks: !!t.picks?.length || /^(?:Nothing like that|That’s everything like it)/.test(t.content), low: Math.min(...(t.picks ?? []).map((p) => worth(lookup(p.itemId)))) };
   }
   if (had.low === Infinity) had.low = undefined;
   return { asked, had };

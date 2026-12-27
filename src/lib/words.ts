@@ -149,6 +149,16 @@ const SEASON_WORDS: [RegExp, Season][] = [
 ];
 
 export const MOURNING = /\bfuneral|\bmemorial(?: service)?\b(?! day| weekend)|\b(?:a|the|his|her|their|\w\w+'?s) wake\b(?! up)|\bburial\b|\bshiva\b/;
+/** Places that are warm, or cold, whatever month it is here. */
+const HOT = /\b(?:miami|florida|orlando|hawaii|honolulu|maui|cancun|cancún|tulum|mexico|bahamas|jamaica|caribbean|aruba|puerto rico|dominican|bali|thailand|bangkok|phuket|singapore|vietnam|philippines|maldives|dubai|abu dhabi|cairo|egypt|brazil|rio|costa rica|colombia|india|goa|mumbai|tropical|tropics|cruise|beach|island)\b/;
+const COLD = /\b(?:iceland|reykjavik|alaska|greenland|antarctica|lapland|ski(?:ing)?|snowboard\w*)\b/;
+export function climateOf(question: string): Season | undefined {
+  const q = question.toLowerCase();
+  return HOT.test(q) ? 'summer' : COLD.test(q) ? 'winter' : undefined;
+}
+/** The warm or cold place itself, as they wrote it. */
+export const placeOf = (question: string) => (HOT.exec(question.toLowerCase()) ?? COLD.exec(question.toLowerCase()))?.[0];
+
 export function sceneIn(question: string): Scene {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/gray/g, 'grey');
   const scene: Scene = {};
@@ -159,7 +169,7 @@ export function sceneIn(question: string): Scene {
     scene.season = f >= 76 ? 'summer' : f >= 60 ? 'spring' : f >= 46 ? 'fall' : 'winter';
     if (f < 68) scene.cool = true;
     if (f <= 34) scene.frozen = true;
-  } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1];
+  } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1] ?? climateOf(q);
   const taste = tasteIn(q);
   if (taste) scene.taste = taste;
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
