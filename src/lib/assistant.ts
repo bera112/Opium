@@ -746,7 +746,9 @@ function aboutThat(question: string, history: AssistantTurn[], ctx: AssistantCon
   const last = [...history].reverse().find((t) => t.role === 'assistant' && (t.outfits?.length || t.picks?.length || t.pieces?.length));
   if (!last) return undefined;
   const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
-  const again = (t: string) => localAnswer(t, ctx, undefined, []);
+  const no = standing(question, history, ctx.wardrobe);
+  const left = ctx.wardrobe.filter((i) => !no.some((x) => x.hit(i)));
+  const again = (t: string) => localAnswer(t, canDress(left.filter((i) => !i.away)) ? { ...ctx, wardrobe: left } : ctx, undefined, []);
   const picks = (last.picks ?? []).map((p) => ctx.lookup(p.itemId)).filter((i): i is Item => !!i);
   const nth = /^(?:the |i like the |i want the )?(first|second|third|last|1st|2nd|3rd)(?: one)?$/.exec(q)?.[1];
   const best = /^(?:which|what)(?: one)?(?:'s| is| do you| would you| should i)? ?(?:the )?(?:best|better|like(?: more| most| best)?|recommend|pick|get|buy|your favou?rite)(?: one)?$/.test(q);
@@ -759,6 +761,10 @@ function aboutThat(question: string, history: AssistantTurn[], ctx: AssistantCon
   if (picks.length && /^(?:save|keep|like|love|heart) (?:it|this|that|them)$|^i (?:like|love|want) (?:it|this|that|them)$/.test(q))
     return { ...base, content: `Tap the heart on the ${picks[0].name.toLowerCase()} and it’s kept in your wishlist, in Shop.`, picks: [last.picks![0]] };
   if (picks.length && /^(?:not|no) (?:that|this|those|these|it)(?: one)?$|^(?:i )?(?:don't|dont) like (?:it|that|them|those|any)$/.test(q)) return localAnswer('something else', ctx, undefined, history);
+  const trip = last.actions?.find((a) => a.type === 'go' && a.to === 'pack');
+  if (trip && /^why\b|^are you sure/.test(q)) return { ...base, content: 'Every piece in it goes with most of the others, so few things make many outfits and your bag stays light.', actions: [trip] };
+  if (trip && /^(?:save|keep) (?:it|this|that)$|^(?:perfect|looks good|great)$/.test(q)) return { ...base, content: 'Open it once and it stays in Outfits, under Trip. Tick things off there as you pack.', actions: [trip] };
+  if (trip) return { ...base, content: 'Tell me what to leave out, like “no boots”, or what you’ll do there, like “one nice dinner”, and I’ll pack it again.', actions: [trip] };
   const ids = last.outfits?.[0]?.itemIds ?? last.pieces ?? [];
   const items = ids.map(ctx.lookup).filter((i): i is Item => !!i);
   if (!picks.length && /^(?:how much|what does it cost|price)(?: (?:is|are|does|do) (?:it|that|this|they)(?: cost)?)?$/.test(q))
@@ -1485,7 +1491,7 @@ function aboutPicks(q: string, asked: string, ctx: AssistantContext, history: As
   }
   if (/^(but |ok )?why\b/.test(q)) {
     const s = matchStats(first, ctx.wardrobe);
-    return { ...base, content: s.outfits ? `The ${name} goes with ${s.partners} pieces you own and adds ${countOutfits(s.outfits, 'new outfit')}.` : `The ${name} is the closest to what you asked for. It’s harder to pair with what you own.`, picks: picks.slice(0, 1), followUps: ['What would it go with?', 'Something else'] };
+    return { ...base, content: s.outfits ? `The ${name} ${many(first.name) ? 'go' : 'goes'} with ${s.partners} pieces you own and ${many(first.name) ? 'add' : 'adds'} ${countOutfits(s.outfits, 'new outfit')}.` : `The ${name} ${many(first.name) ? 'are' : 'is'} the closest to what you asked for, but harder to pair with what you own.`, picks: picks.slice(0, 1), followUps: ['What would it go with?', 'Something else'] };
   }
   if (/\b(what|how) (would|does|do|could|can|should) (it|that|they|i|this|those) .*\b(go with|wear|style|match|pair)\b|^(style|wear) (it|that|them)\b|\boutfits? with (it|that|them)\b/.test(q)) {
     const { looks } = looksFor([...ctx.wardrobe.filter((i) => !i.away), first], undefined, Date.now() % 997, NO_WISH, [first]);
