@@ -6,6 +6,7 @@ import { colorName, isNeutral, PALETTE } from './colors';
 import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
 import { careFor } from './care';
 import { aboutLook, inThread, firstShown } from './thread';
+import { meaning as meaningOf } from './glossary';
 import { early, nextFact, colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
@@ -1705,7 +1706,7 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 }
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
-  const care = careFor(question) ?? (ctx.wardrobe.length ? early(question) : undefined);
+  const care = careFor(question) ?? (ctx.wardrobe.length ? early(question) : undefined) ?? meaningOf(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   const typed = question;
   // "I want new shoes" is shopping; under an outfit, "I want a jacket" is about that outfit.

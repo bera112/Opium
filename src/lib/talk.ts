@@ -156,6 +156,8 @@ const SLIPS: [RegExp, string][] = [
   [/\b(?:something|anything|an outfit|clothes) (?:that )?(?:i|we) can dance in\b/gi, 'what should i wear to go dancing'],
   [/\bpic day\b/gi, 'picture day'],
   [/^(?:my|our|the) (?:flight|plane)(?:'?s| is| leaves| takes off)? (?:at|is at|in|tomorrow|tonight|today)\b.*$/i, 'what should i wear on the plane, something comfortable'],
+  [/^((?:black|white|navy|grey|gray|blue|brown|tan|beige|green|red) [a-z]+) ((?:black|white|navy|grey|gray|blue|brown|tan|beige|green|red) (?:shoes|boots|sneakers|loafers|belt|jacket|coat|sweater|shirt|tee))[?.! ]*$/i, '$1 and $2'],
+  [/^(?:the )?(?:parent[- ]teacher|back to school|open house) (?:night|conference|meeting|evening)[?.! ]*$/i, 'what should i wear to a school meeting'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
