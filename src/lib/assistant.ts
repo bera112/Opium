@@ -695,7 +695,7 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   const rest = q.replace(LEAVE_OUT, (all, phrase: string) => {
     // "Not sure which shoes" and "no idea what top" ask about a piece; they don't rule it out.
     if (/^(sure|idea|clue|certain)\b|\b(what|which|how|if|whether)\b/.test(phrase)) return all;
-    const found = phrase.split(/\s+(?:or|and)\s+/).map((x) => meant(x, closet)).filter((x): x is Wish['without'][number] => !!x).map((x) => (x.word === 'jacket' ? { ...x, hit: (i: Item) => i.category === 'outerwear' } : x));
+    const found = phrase.split(/\s+(?:or|and)\s+/).map((x) => meant(x, closet)).filter((x): x is Wish['without'][number] => !!x).map((x) => (x.word === 'jacket' ? { ...x, hit: (i: Item) => i.category === 'outerwear' } : x.word === 'brown' ? { ...x, hit: (i: Item) => ['Brown', 'Tan', 'Rust'].includes(colorName(i.color)) || x.hit(i) } : x));
     without.push(...found);
     return found.length ? ' ' : all;
   });

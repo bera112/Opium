@@ -225,6 +225,8 @@ function pairing(q: string): string | undefined {
 
 /** Asked with "wear" in it, but about something no closet here holds: underwear, jewelry, hair. */
 const BESIDE: [RegExp, string][] = [
+  [/^(?:are you )(?:sure|certain|serious)(?: about (?:that|this|it))?$|^(?:really|for real)$/, 'Going by the colors, the season and where you’re headed, yes. Your mirror gets the last word: say “something else” and I’ll change it.'],
+  [/^(?:wash|clean|launder) (?:everything|all of it|it all|all my clothes)$|\bcan i wash everything together\b/, 'Not all together. Darks cold, whites warm, wool and silk by hand or on delicate, and coats and leather never in the machine. Name a piece and I’ll tell you exactly.'],
   [/\b(?:what|wear|go(?:es)?)\b.*\b(?:under|underneath)\b.*\b(?:slip|satin|silk|white|sheer|see[- ]through|thin|backless) ?(?:\w+ )?(?:dress|skirt|top|shirt|blouse|pants|trousers)\b/, 'Something smooth and seamless, close to your own skin tone: it shows less than white or black. A slip or thin shorts stop it clinging, and when it’s cold, a fine fitted turtleneck under a slip dress looks good too.'],
   [/\b(?:satin|silk|velvet|sequins?|leather)\b.*\b(?:too (?:much|dressy|fancy)|ok(?:ay)?|weird)\b.*\b(?:daytime|day|during the day|morning|brunch)\b/, 'Not at all. Put it next to something plain, like a knit, a tee or denim, and wear flat shoes. One shiny piece at a time.'],
   [/\btoo many clothes\b|\bhow many clothes (?:should|do) (?:i|people|you)\b/, 'Turn every hanger backwards and flip one when you wear it. Whatever is still backwards after three months in season is the “too many” part. Most people wear about a third of what they own.'],

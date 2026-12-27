@@ -98,7 +98,7 @@ export function remark(items: Item[]): string | undefined {
   const partner = scarf && [top, dress, bottom, layer].find((i) => i && hue(i) === hue(scarf));
   if (scarf && partner) say.push(`The ${/hijab/i.test(scarf.name) ? 'hijab' : 'scarf'} picks up the ${noun(partner)}`);
   if (top?.shape === 'knit' && trousers?.shape === 'jeans') say.push('A good sweater and jeans never needs explaining', 'Push the sleeves up a little so it looks less stiff', 'Tuck just the front of the sweater in, so the waist shows');
-  if (top?.shape === 'knit' && trousers?.shape === 'trousers') say.push(`A sweater with ${noun(trousers)} is dressed up without a jacket`);
+  if (top?.shape === 'knit' && trousers?.shape === 'trousers') say.push(`A sweater with ${noun(trousers)} is dressed up without a blazer`);
   if (top?.shape === 'tee' && trousers?.shape === 'trousers') say.push(`Tuck the tee in and the ${noun(trousers)} do the rest`, 'A plain tee is what keeps this easy');
   if (top?.shape === 'tee' && trousers?.shape === 'jeans') say.push('A tee and jeans is all about the fit, so keep the shoulders neat', 'Roll the tee sleeves once if they feel long');
   if (top?.shape === 'shirt' && trousers?.shape === 'jeans') say.push('The shirt sharpens the jeans, the jeans relax the shirt', 'Roll the sleeves twice and leave the top button open');

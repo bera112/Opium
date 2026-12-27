@@ -198,3 +198,9 @@ it('listens to sore feet and says what a dress code means', () => {
   expect(t.outfits![0].itemIds.map((id) => by.get(id)!.shape)).not.toContain('heels');
   expect(talk('smart casual meaning')[0].content).toMatch(/mixes one dressy piece/);
 });
+
+it('leaves a color out however it is said', () => {
+  for (const q of ['what should i wear with nothing brown', "what can i wear that isn't brown", 'im sick of brown', "don't put me in brown"]) {
+    for (const o of talk(q)[0].outfits!) expect(o.itemIds.map((id) => by.get(id)!.name).join(), q).not.toMatch(/Brown|Tan/);
+  }
+});
