@@ -60,7 +60,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 ];
 
 export default function App() {
-  const [state, dispatch] = useStore();
+  const [state, dispatch, unsaved] = useStore();
   const cloud = useCloudSync(state, dispatch);
   const [tab, setTabRaw] = useState<Tab>('ask');
   const [swipeDir, setSwipeDir] = useState<'left' | 'right' | null>(null);
@@ -162,6 +162,11 @@ export default function App() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A save that didn't fit must never pass quietly.
+  useEffect(() => {
+    if (unsaved) setToast({ msg: 'This phone is out of room. Your latest changes aren’t saved.', action: { label: 'Save a copy', run: () => void exportBackup(state).catch(() => {}) } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unsaved]);
   useEffect(() => {
     getCapabilities().then(setCaps);
   }, []);

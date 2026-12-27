@@ -1,9 +1,10 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { BodyProfile, FindsSettings, Item, SavedOutfit, Season, Signal, SignalKind, Style, StyleProfile } from '../types';
 import { photoFields } from './photos';
 import { STARTER_WARDROBE } from './data';
 import type { AssistantTurn } from './assistant';
 import { currentSeason, dayKey } from './outfits';
+import { fill, keepPhotos, slim } from './photobox';
 
 export interface State {
   wardrobe: Item[];
@@ -304,9 +305,17 @@ function baseReducer(state: State, action: Action): State {
   }
 }
 
+export function savedCloset(): string | null {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
 function load(): State {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = savedCloset();
     if (raw) {
       const parsed = JSON.parse(raw);
       const saved = { ...EMPTY, ...parsed, findsSettings: { ...EMPTY.findsSettings, ...parsed.findsSettings } } as State;
@@ -317,7 +326,7 @@ function load(): State {
       };
       saved.wardrobe = saved.wardrobe.map(withPhoto);
       saved.wishlist = saved.wishlist.map(withPhoto);
-      return saved;
+      return fill(saved);
     }
   } catch {
     /* ignore corrupt storage */
@@ -325,14 +334,28 @@ function load(): State {
   return STARTER;
 }
 
+/** Saves the closet; false when this device has no room left. */
+function save(state: State): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    console.warn('Could not save wardrobe (storage full?)', e);
+    return false;
+  }
+}
+
+/** The closet, and whether the last save failed (the person must hear about that). */
 export function useStore() {
   const [state, dispatch] = useReducer(reducer, undefined, load);
+  const [unsaved, setUnsaved] = useState(false);
+  const latest = useRef(state);
+  latest.current = state;
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch (e) {
-      console.warn('Could not save wardrobe (storage full?)', e);
-    }
+    const { light, missing } = slim(state);
+    if (!missing.size) return setUnsaved(!save(light));
+    // New photos go into the database first; the closet that points at them follows.
+    void keepPhotos(missing).then(() => setUnsaved(!save(slim(latest.current).light)));
   }, [state]);
-  return [state, dispatch] as const;
+  return [state, dispatch, unsaved] as const;
 }

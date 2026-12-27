@@ -36,10 +36,10 @@
   --surface-hover: #ffffff; --accent-soft: var(--tile-2);
   --ink: oklch(0.26 0.07 var(--h)); --ink-2: oklch(0.32 0.07 var(--h)); --ink-hover: oklch(0.2 0.06 var(--h)); --accent: var(--ink);
   --on-ink: #fffaf0; --on-accent: #fffaf0;
-  --muted: oklch(0.42 0.06 var(--h));
+  --muted: oklch(0.385 0.06 var(--h));
   --line: oklch(0.26 0.07 var(--h) / 0.16); --line-strong: oklch(0.26 0.07 var(--h) / 0.34);
   --glass: oklch(0.955 calc(var(--day-c) * 0.4) var(--h) / 0.95);
-  --brand: oklch(0.42 0.13 var(--h)); --brand-ink: #fffaf0; --love: #c02660; --ring: oklch(0.42 0.13 var(--h) / 0.6);
+  --brand: oklch(0.395 0.12 var(--h)); --brand-ink: #fffaf0; --love: #c02660; --ring: oklch(0.42 0.13 var(--h) / 0.6);
   --bar-glass: oklch(0.97 calc(var(--day-c) * 0.25) var(--h) / 0.8); --bar-pill: oklch(0.42 0.13 var(--h) / 0.14);
   --panel: #ddefeb; --chrome: linear-gradient(#ffffff, #a9bab8 55%, #6d8280); --hook: #7f9391; --tile-line: var(--line); --tile-l: 0.95; --tile-c: 0;
 }
@@ -234,3 +234,8 @@ html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
 .first-pieces > .btn { height: 52px; min-width: 200px; font-size: 1.0625rem; }
 .quiet-ways { display: flex; justify-content: center; gap: 20px; white-space: nowrap; margin-top: 12px; }
 .ask-home:has(.today) .first-piece { display: none; }
+
+/* Clothes slip under the bar at the top instead of being cut off by it. */
+.words-bar::after, header.top.on-ask::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 18px; pointer-events: none; background: linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 60%, transparent) 45%, transparent); }
+.detail-head .actions { align-items: center; }
+.strip-price { font-size: 0.75rem; }

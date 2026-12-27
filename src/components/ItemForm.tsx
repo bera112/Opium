@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES, STYLES } from '../types';
 import { PALETTE, colorName, pieceName } from '../lib/colors';
-import { processPhoto } from '../lib/image';
+import { PIECE, processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
 import { ConsentDeclined, describeGarment, NotConfigured } from '../lib/ai';
@@ -94,7 +94,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
     setBusy(true);
     setUnread(false);
     try {
-      const { dataUrl, color: detected, shapes = [] } = await processPhoto(file, 420, { cutout: true });
+      const { dataUrl, color: detected, shapes = [] } = await processPhoto(file, PIECE, { cutout: true });
       setImage(dataUrl);
       setColor(detected);
       setGuesses(shapes);

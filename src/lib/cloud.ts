@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch } from 'react';
 import { capability, IS_ARTIFACT } from './platform';
 import type { Action, State } from './store';
 import { useRemoteSync } from './remote';
+import { incomplete } from './photobox';
 import { photoKeys, refill, strip } from './split';
 
 /**
@@ -80,7 +81,7 @@ function useArtifactSync(state: State, dispatch: Dispatch<Action>): CloudStatus 
 
   // Save on change, debounced, one write at a time.
   useEffect(() => {
-    if (!IS_ARTIFACT || !ready.current || !coll.current) return;
+    if (!IS_ARTIFACT || !ready.current || !coll.current || incomplete(state)) return;
     const t = window.setTimeout(() => {
       const { json, photos } = strip(state);
       const c = coll.current!;

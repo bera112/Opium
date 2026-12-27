@@ -3,7 +3,7 @@ import { SHAPES } from '../types';
 import { colorName, PALETTE } from './colors';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
-import { currentSeason, dayKey, generateOutfits, matchStats, outfitKey, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
+import { currentSeason, dayKey, generateOutfits, matchStats, outfitKey, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { learnTaste, recommend, wants, type RecPick } from './recommend';
 
@@ -780,7 +780,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (!canDress(pool)) {
     return {
       ...base,
-      content: ctx.wardrobe.length ? 'Add a top and a bottom (or a dress) and shoes, and I’ll put outfits together.' : 'Your closet is empty. Add a few pieces, or load the sample closet, and I’ll put outfits together.',
+      content: ctx.wardrobe.length ? `Add ${stillNeeds(pool) || 'a few more pieces'}, and I’ll put outfits together.` : 'Your closet is empty. Add a few pieces, or load the sample closet, and I’ll put outfits together.',
       actions: [{ type: 'go', label: 'Add clothes', to: 'closet' }],
     };
   }

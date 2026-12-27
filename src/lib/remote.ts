@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch } from 'react';
 import { IS_ARTIFACT } from './platform';
 import type { Action, State } from './store';
 import type { CloudStatus } from './cloud';
+import { incomplete } from './photobox';
 import { photoKeys, refill, strip } from './split';
 
 /**
@@ -190,7 +191,7 @@ export function useRemoteSync(state: State, dispatch: Dispatch<Action>): CloudSt
   }, [code, dispatch, attempt]);
 
   useEffect(() => {
-    if (!code) return;
+    if (!code || incomplete(state)) return;
     const { json, photos } = strip(state);
     if (ready !== code) {
       // An edit made while offline is kept and sent next time.

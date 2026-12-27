@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item, Season, Style } from '../types';
 import { SEASONS, STYLES } from '../types';
-import { currentSeason, generateOutfits } from '../lib/outfits';
+import { currentSeason, generateOutfits, stillNeeds } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { FirstPieces } from '../components/FirstPieces';
@@ -40,7 +40,6 @@ const WORDS: Word<OutfitsView>[] = [
   { id: 'pack', label: 'Trip' },
 ];
 
-const listed = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);
 
 export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, onSave, onTryOn, planner, saved, pack, view, setView, onPhotos, onManual, onEdge }: Props) {
   const [occasion, setOccasion] = useState<Style | 'any'>('any');
@@ -60,7 +59,6 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
   };
   const has = (c: Item['category']) => wardrobe.some((i) => i.category === c);
   const canDress = (has('dress') || (has('top') && has('bottom'))) && has('shoes');
-  const need: [string, boolean][] = [['top', has('top') || has('dress')], ['bottom', has('bottom') || has('dress')], ['pair of shoes', has('shoes')]];
   const pickable = mixWishlist ? [...wardrobe, ...extra] : wardrobe;
 
   const at: OutfitsView = view === 'ideas' ? 'mix' : view;
@@ -91,7 +89,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
       {!canDress && (view === 'mix' || view === 'ideas') ? (
         <FirstPieces
           title={wardrobe.length ? 'Almost there' : 'Outfits start with three pieces'}
-          text={wardrobe.length ? `Add ${listed(need.filter(([, ok]) => !ok).map(([label]) => `a ${label}`))}, and outfits start here.` : 'A top, a bottom and a pair of shoes is enough to begin. Or a dress and shoes.'}
+          text={wardrobe.length ? `Add ${stillNeeds(wardrobe)}, and outfits start here.` : 'A top, a bottom and a pair of shoes is enough to begin. Or a dress and shoes.'}
           onPhotos={onPhotos}
           onManual={onManual}
         />

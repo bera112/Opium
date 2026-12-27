@@ -360,3 +360,10 @@ export function sameKind(item: Item, wardrobe: Item[]): Item[] {
 
 /** "1 piece", "3 pieces". */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+/** What a closet still needs for its first outfit, in words: "a bottom and a pair of shoes". Empty when it has enough. */
+export function stillNeeds(items: Item[]): string {
+  const has = (c: Item['category']) => items.some((i) => i.category === c);
+  const need = [!has('top') && !has('dress') && 'a top', !has('bottom') && !has('dress') && 'a bottom', !has('shoes') && 'a pair of shoes'].filter(Boolean);
+  return need.length > 1 ? `${need.slice(0, -1).join(', ')} and ${need[need.length - 1]}` : String(need[0] ?? '');
+}

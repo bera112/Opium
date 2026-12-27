@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES } from '../types';
 import { PALETTE, pieceName } from '../lib/colors';
-import { processPhoto } from '../lib/image';
+import { PIECE, processPhoto } from '../lib/image';
 import { describeGarment } from '../lib/ai';
 import { uid } from '../lib/store';
 import { DEFAULT_STYLES } from './ItemForm';
@@ -57,7 +57,7 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
     const reads: Promise<void>[] = [];
     for (const [n, f] of files.slice(0, MOST).entries()) {
       try {
-        const { dataUrl, color, shapes = [] } = await processPhoto(f, 420, { cutout: true });
+        const { dataUrl, color, shapes = [] } = await processPhoto(f, PIECE, { cutout: true });
         if (!alive.current) return;
         const shape = shapes[0] ?? 'tee';
         const id = uid('own');

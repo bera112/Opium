@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Item } from '../types';
 import { askAssistant, localAnswer, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
 import { NotConfigured } from '../lib/ai';
-import { scoreOutfit, sortBySlot } from '../lib/outfits';
+import { scoreOutfit, sortBySlot, stillNeeds } from '../lib/outfits';
 import { processPhoto } from '../lib/image';
 import { price } from '../lib/money';
 import { shopClicked, shopLink } from '../lib/buy';
@@ -308,7 +308,7 @@ export function Ask(p: Props) {
             <div className="first-piece">
               <FirstPieces
                 title={ctx.wardrobe.length ? 'Almost there' : 'Let’s meet your clothes'}
-                text={ctx.wardrobe.length ? 'With a top, a bottom and shoes, today’s outfit shows up here.' : 'Photograph a top, a bottom and shoes. Your first outfit shows up here.'}
+                text={ctx.wardrobe.length ? `Add ${stillNeeds(ctx.wardrobe) || 'a few more pieces'}, and today’s outfit shows up here.` : 'Photograph a top, a bottom and shoes. Your first outfit shows up here.'}
                 onPhotos={p.onPhotos}
                 onManual={p.onManual}
               />

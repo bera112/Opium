@@ -2,7 +2,11 @@ import { hexToHsl, mainColor } from './colors';
 import type { Shape } from '../types';
 import { cropToContent, cutOut, cutWithMask } from './cutout';
 import { look, rankShapes } from './vision';
+import { png8Url } from './png8';
 import { relayed } from './ai';
+
+/** Longest side of a clothing photo: sharp when it fills an iPhone screen. */
+export const PIECE = 1000;
 
 /** Resize a photo for storage and estimate the garment's main color. */
 export async function processPhoto(file: File, max = 480, opts: { cutout?: boolean } = {}): Promise<{ dataUrl: string; color: string; cutout?: boolean; shapes?: Shape[] }> {
@@ -19,6 +23,7 @@ export async function processPhoto(file: File, max = 480, opts: { cutout?: boole
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.imageSmoothingQuality = 'high';
     let shapes: Shape[] = [];
     if (opts.cutout) {
       // Clothing photos: take the background away so the piece sits cleanly on its tile, and see what it is.
@@ -32,7 +37,7 @@ export async function processPhoto(file: File, max = 480, opts: { cutout?: boole
       shapes = seen ? rankShapes(again ? [seen.odds, again.odds] : [seen.odds]) : [];
       if (cut) {
         const color = dominantColor(cut.getContext('2d')!, cut.width, cut.height, true);
-        return { dataUrl: small(cut), color, cutout: true, shapes };
+        return { dataUrl: await small(cut), color, cutout: true, shapes };
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
@@ -45,17 +50,20 @@ export async function processPhoto(file: File, max = 480, opts: { cutout?: boole
   }
 }
 
-/** A cut-out small enough to store and back up (about 170 KB): shrink it until it fits. */
-function small(c: HTMLCanvasElement, max = 230_000): string {
+/** A cut-out small enough to back up (about 170 KB): shrink it until it fits. */
+async function small(c: HTMLCanvasElement, max = 230_000): Promise<string> {
   let cur = c;
   for (;;) {
     const webp = cur.toDataURL('image/webp', 0.88);
-    const url = webp.startsWith('data:image/webp') ? webp : cur.toDataURL('image/png');
+    const url = webp.startsWith('data:image/webp') ? webp : await png8Url(cur).catch(() => cur.toDataURL('image/png'));
     if (url.length <= max || Math.max(cur.width, cur.height) < 160) return url;
+    const by = Math.min(0.9, Math.max(0.5, Math.sqrt(max / url.length)));
     const n = document.createElement('canvas');
-    n.width = Math.round(cur.width * 0.85);
-    n.height = Math.round(cur.height * 0.85);
-    n.getContext('2d')!.drawImage(cur, 0, 0, n.width, n.height);
+    n.width = Math.round(cur.width * by);
+    n.height = Math.round(cur.height * by);
+    const g = n.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cur, 0, 0, n.width, n.height);
     cur = n;
   }
 }
@@ -84,7 +92,7 @@ export async function keepStorePhoto(url: string): Promise<string | undefined> {
     if (!res.ok) return undefined;
     const blob = await res.blob();
     if (!blob.type.startsWith('image/')) return undefined;
-    return (await processPhoto(new File([blob], 'store-photo', { type: blob.type }), 600, { cutout: true })).dataUrl;
+    return (await processPhoto(new File([blob], 'store-photo', { type: blob.type }), PIECE, { cutout: true })).dataUrl;
   } catch {
     return undefined;
   }
