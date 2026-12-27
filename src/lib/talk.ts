@@ -100,7 +100,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:i want |give me |show me |wear )?(?:to (?:look|feel) |something |an? )?(?:sexy|hot|flirty)(?: outfits?| looks?| fits?| something)?(?: for (?:a |my )?(?:date|tonight|night out|club|party|anniversary))?[?.! ]*$/i, 'cocktail party outfit'],
   [/^(?:i need |give me |dress me |i want |show me )(?:some |my )?(?:outfits?|looks?|clothes|fits)?(?: to wear)? ?for (?:the|this|next|a|my) (?:whole |entire |work |school )?week(?: ahead)?[?.! ]*$/i, 'plan my week'],
   [/^(?:i'?m |i am |i )?(?:turn(?:ing)?) (?:\d\d|thirty|forty|fifty|sixty)\b.*$/i, 'my birthday outfit'],
-  [/\b(?:a |my |the )?(?:(?:little )?kid'?s?'?|children'?s|toddler'?s?|\d[ -]year[ -]old'?s?) (?:\d(?:st|nd|rd|th) )?(?:birthday party|birthday|party)\b/i, 'a playground day'],
+  [/\b(?:a |my |the )?(?:(?:little )?kid'?s?'?|children'?s|toddler'?s?|\d[ -]year[ -]old'?s?) (?:\d(?:st|nd|rd|th) )?(?:birthday party|birthday|party)\b/i, 'casual outfit for the playground'],
   [/^(?:please )?surprise me[?.! ]*$|^(?:something|show me something|give me something) (?:unexpected|new|fresh|surprising)[?.! ]*$/i, 'i am bored of my clothes'],
   [/\bhow (?:many times|often|long)\b.*\bwear\b.*\b(jeans|sweater|shirt|tee|hoodie|bra|coat|suit)s?\b.*\b(?:before|without|between)\b.*$/i, 'how often should i wash my $1'],
   [/^((?:i )?(?:spilled |got |dropped )?(?:coffee|tea|wine|red wine|oil|grease|blood|ketchup|sauce|makeup|foundation|ink|grass|chocolate)) (?:is )?(?:all )?(?:on|over|down) my ([a-z ]+)$/i, '$1 stain on my $2'],

@@ -113,3 +113,8 @@ it('answers about the outfit on screen, and stays on washing', () => {
   expect(talk('dinner tonight', 'i wore that last week')[1].actions?.some((a) => a.type === 'plan' && /Plan all/.test(a.label)) ?? false).toBe(false);
   expect(talk('how do i wash my jeans', 'will they shrink', 'and the boots')[2].content).toMatch(/polish|damp/);
 });
+
+it('dresses people for everyday lives', () => {
+  for (const q of ['kids birthday party', 'my kids birthday is saturday', 'i work from home', 'team offsite', 'i want new shoes', 'i want a jacket', 'going to see the band', 'i turn 40 next month']) expect(talk(q)[0].content, q).not.toMatch(/beyond me/);
+  expect(talk('what should my 12 year old wear to a party')[0].outfits ?? []).toHaveLength(0);
+});
