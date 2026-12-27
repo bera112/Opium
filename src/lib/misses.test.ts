@@ -59,3 +59,13 @@ it('answers with the piece you asked about', () => {
   expect(localAnswer('what bag should i take', ctx).content).toMatch(/^You have one: the .*tote\. /);
   expect(localAnswer('capsule wardrobe from my clothes', ctx).content).toMatch(/^Start with these \d+: /);
 });
+
+it('never tells anyone to soak their shoes', () => {
+  expect(localAnswer('my shoes smell', ctx).content).toMatch(/^Take out the insoles.*Never soak/);
+  expect(localAnswer('my shirt smells', ctx).content).toContain('soak it');
+});
+
+it('does monochrome in a color you own', () => {
+  const blues = W.filter((i) => i.color !== '#000000').map((i, n) => ({ ...i, id: `b${n}`, color: i.category === 'top' || i.category === 'bottom' ? '#8b1e2d' : i.color }));
+  expect(localAnswer('monochrome look', { ...ctx, wardrobe: blues, lookup: (id) => blues.find((i) => i.id === id) }).content).toMatch(/red/);
+});

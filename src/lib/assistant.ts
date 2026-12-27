@@ -5,7 +5,7 @@ import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
-import { colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
+import { familyOf, colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
 import { DEFAULT_STYLES, tooCasual } from './styles';
 import { gapsIn } from './gaps';
 import { carry, lastAsked } from './talk';
@@ -369,6 +369,26 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
   if (scene.cool) drop((i) => i.shape === 'shorts' || i.shape === 'sandals');
   if (scene.snow) drop((i) => i.category === 'shoes' && i.shape !== 'boots');
   return pool;
+}
+
+/** Says so when the closet can't quite dress someone for the occasion. */
+const shortOf = (occasion: Style | undefined, relaxed: Style | 'any' | undefined) =>
+  !occasion || !relaxed
+    ? ''
+    : occasion === 'sporty'
+      ? 'Nothing made for sports yet, so this is the easiest to move in. '
+      : relaxed === 'any'
+        ? 'This is the dressiest mix you own. '
+        : `You don’t have a full ${occasion} outfit yet, so this is ${relaxed === 'smart' ? 'the smartest you own' : `your best ${relaxed} option`}. `;
+
+/** "Monochrome" without a color: the one this closet can really do, from tops and bottoms alike. */
+function oneColor(pool: Item[], scene: Scene): Scene {
+  let best: { word: string; n: number } | undefined;
+  for (const word of ['black', 'white', 'grey', 'navy', 'blue', 'brown', 'beige', 'green', 'red', 'pink', 'purple']) {
+    const mine = pool.filter((i) => familyOf(word)?.includes(colorName(i.color)));
+    if ((mine.some((i) => i.category === 'dress') || (mine.some((i) => i.category === 'top') && mine.some((i) => i.category === 'bottom'))) && mine.length > (best?.n ?? 0)) best = { word, n: mine.length };
+  }
+  return best ? { ...scene, color: { word: best.word, all: true, hit: (i) => familyOf(best.word).includes(colorName(i.color)) } } : scene;
 }
 
 /** One line on how the answer fits the weather and the color they asked for. */
@@ -806,11 +826,11 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const it = /cheapest/.test(q) ? by[by.length - 1] : by[0];
     return { ...base, content: `Your ${it.name.toLowerCase()}, at ${price(it)}.${it.worn ? ` You’ve worn it ${it.worn === 1 ? 'once' : `${it.worn} times`}, so ${price({ ...it, price: it.price! / it.worn })} a wear so far.` : ''}`, followUps: [`What goes with my ${it.name.toLowerCase()}?`] };
   }
-  if (/\b(stylist|you|honest(ly)?)\b.*\b(say|think)\b.*\bmy (closet|wardrobe|clothes)\b|\b(review|rate|judge|critique|roast|assess) my (whole |entire )?(closet|wardrobe|clothes)\b|\bis my (closet|wardrobe) (good|ok|okay|bad)\b/.test(q) && ctx.wardrobe.length > 2) {
+  if (/\b(stylist|you|honest(ly)?)\b.*\b(say|think)\b.*\bmy (closet|wardrobe|clothes)\b|\b(review|rate|judge|critique|roast|assess) my (whole |entire )?(closet|wardrobe|clothes)\b|\bis my (closet|wardrobe) (good|ok|okay|bad|boring|basic|too \w+|enough)\b/.test(q) && ctx.wardrobe.length > 2) {
     const me = localStyleProfile(ctx.wardrobe, ctx.wishlist, ctx.saved, [], ctx.lookup);
     const good = generateOutfits(ctx.wardrobe.filter((i) => !i.away), { limit: Infinity, diverse: false }).filter((o) => o.score >= GOOD && o.items.some((i) => i.category === 'shoes')).length;
     const gaps = gapsIn(ctx.wardrobe).slice(0, 2).map((g) => g.say);
-    return { ...base, content: `${me.styleName}, mostly ${list(me.palette.slice(0, 3).map((p) => p.name.toLowerCase()))}, and it already makes ${countOutfits(good, 'good outfit')}. ${gaps.length ? `What it can’t do yet needs ${list(gaps)}.` : 'Nothing big is missing, so wear it before you add to it.'}`, followUps: [gaps.length ? 'What am I missing?' : 'What am I not wearing?', 'What should I wear today?'] };
+    return { ...base, content: `${me.styleName}, mostly ${list(me.palette.slice(0, 3).map((p) => p.name.toLowerCase()))}, and it already makes ${countOutfits(good, 'good outfit')}. ${gaps.length ? `What it still needs: ${list(gaps)}.` : 'Nothing big is missing, so wear it before you add to it.'}`, followUps: [gaps.length ? 'What am I missing?' : 'What am I not wearing?', 'What should I wear today?'] };
   }
   const wore = diary(q, ctx, base);
   if (wore) return wore;
@@ -1296,14 +1316,14 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     const mine = pool.filter(near);
     const plural = /s$/.test(asked!) ? asked! : `${asked}s`;
     if (!mine.length) return { ...base, content: `You don’t own any ${plural} yet.`, actions: [{ type: 'go', label: 'See Shop', to: 'shop' }], followUps: ['What am I missing?', 'What should I wear today?'] };
-    const { looks } = looksFor(pool.filter((i) => near(i) || !mine.some((m) => m.category === i.category && i.category !== 'accessory')), occasionIn(q), seed, first, mine.length === 1 ? mine : [], [], sceneIn(question));
+    const { looks, relaxed } = looksFor(pool.filter((i) => near(i) || !mine.some((m) => m.category === i.category && i.category !== 'accessory')), occasionIn(q), seed, first, mine.length === 1 ? mine : [], [], sceneIn(question));
     const look = looks.find((o) => o.items.some(near)) ?? looksFor(pool, occasionIn(q), seed, first, [mine[0]], [], sceneIn(question)).looks[0];
     const it = look?.items.find(near);
     if (it) {
       const rest = [look, ...looks.filter((o) => o !== look && o.items.some(near) && !o.items.includes(it))].slice(0, 2);
       return {
         ...base,
-        content: `${mine.length === 1 ? 'You have one: the' : 'The'} ${it.name.toLowerCase()}. ${describe(look, true)}`,
+        content: `${mine.length === 1 ? 'You have one: the' : 'The'} ${it.name.toLowerCase()}. ${shortOf(occasionIn(q), relaxed)}${describe(look, true)}`,
         outfits: rest.map((o, n) => ({ title: n ? 'Or this' : 'My pick', itemIds: o.items.map((i) => i.id) })),
         actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: look.items.map((i) => i.id) }],
         followUps: tweaks(first),
@@ -1313,7 +1333,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
 
 
   // "New ways to wear my white cotton tee": every outfit has to include it.
-  const scene = sceneIn(question);
+  const scene = /\bmonochrom|\btonal\b|\bone colou?r\b/.test(q) && !colorsIn(q).length ? oneColor(pool, sceneIn(question)) : sceneIn(question);
   let keep = first.keep.filter((i) => pool.includes(i));
   // "What goes with a pink shirt?" when there is none: show it with one from Shop.
   const wanted = !first.keep.length && /\b(?:go(?:es)?|wear|pair|style|what|which)\b.*\bwith (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest)?.[1];
@@ -1335,7 +1355,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       const dream: Item = { id: 'dream', name: kindOf.word, shape, category: SHAPES[shape].category, color: tintOf(kindOf.word), styles: [...DEFAULT_STYLES[shape]], seasons: [], addedAt: 0 };
       const around = looksFor([...pool, dream], occasionIn(first.rest) ?? (['dress', 'skirt', 'heels', 'blazer'].includes(shape) ? 'smart' : undefined), seed, first, [dream], [], scene).looks.slice(0, 1).map((o) => o.items.filter((i) => i !== dream));
       if (around[0]?.length)
-        return { ...base, content: `You don’t own ${aOr(kindOf.word)} yet. With one, I’d wear your ${list(around[0].map((i) => i.name.toLowerCase()))}.`, outfits: around[0].length > 1 ? [{ title: `To go with ${aOr(kindOf.word)}`, itemIds: around[0].map((i) => i.id) }] : [], followUps: ['What should I wear today?'] };
+        return { ...base, content: `You don’t own ${aOr(kindOf.word)} yet. With ${/s$/.test(kindOf.word) && !/dress$/.test(kindOf.word) ? 'them' : 'one'}, I’d wear your ${list(around[0].map((i) => i.name.toLowerCase()))}.`, outfits: around[0].length > 1 ? [{ title: `To go with ${aOr(kindOf.word)}`, itemIds: around[0].map((i) => i.id) }] : [], followUps: ['What should I wear today?'] };
     }
   }
   if (keep.length) {
@@ -1372,14 +1392,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (/hurry|\blate\b|minutes/.test(q)) looks.sort((a, b) => a.items.length - b.items.length);
   const day = weekdayIn(q);
   const pick = looks[0]?.items.map((i) => i.id) ?? [];
-  const note =
-    occasion && relaxed
-      ? occasion === 'sporty'
-        ? 'Nothing made for sports yet, so this is the easiest to move in. '
-        : relaxed === 'any'
-        ? 'This is the dressiest mix you own. '
-        : `You don’t have a full ${occasion} outfit yet, so this is ${relaxed === 'smart' ? 'the smartest you own' : `your best ${relaxed} option`}. `
-      : '';
+  const note = shortOf(occasion, relaxed);
   // "Wear my hoodie to dinner" when there is no hoodie: say so before suggesting something else.
   const my = /\bmy ([a-z' -]+?)(?= (?:to|with|for|at|on|in|and|today|tonight|tomorrow)\b|[?.!]|$)/.exec(first.rest)?.[1];
   const gone = my && !first.keep.length ? meant(my, ctx.wardrobe) : undefined;
