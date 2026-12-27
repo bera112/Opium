@@ -177,6 +177,10 @@ const SLIPS: [RegExp, string][] = [
   [/^what (?:do|have) you (?:know|learned|learnt|figured out) about (?:me|my style|my taste)[?.! ]*$/i, 'what is my style'],
   [/^what(?:'?s| are|s) (?:all )?(?:my|the) (shoes|tops|shirts|sweaters|pants|trousers|jeans|jackets|coats|dresses|skirts|bags|boots|sneakers|hats)(?: (?:do i have|again))?[?.! ]*$/i, 'show me my $1'],
   [/^what (shoes|tops|shirts|sweaters|pants|trousers|jeans|jackets|coats|dresses|skirts|bags|boots|sneakers|hats) do i (?:have|own)[?.! ]*$/i, 'show me my $1'],
+  [/^(.*?)\b(?:job )?interview\b (?:at|with|for) (?:a |an |my )?(?:(?:tech|small|local|cool|creative|design) )*(startup|start-up|agency|studio|cafe|coffee shop|restaurant|bar|store|shop|gym|retail(?: job| store)?|warehouse|tech company|bakery)((?: (?:tomorrow|today|next week|on \w+day|\w+day))?)[?.! ]*$/i, '$1smart casual outfit for the office$3, a good first impression at a relaxed place, no slip dress'],
+  [/^(?:the |a |my )?(?:top |bottom |last )?buttons? (?:is |are |has )?(?:missing|came off|fell off|popped off|loose|gone)(?: (?:on|from|off) (?:my |the )?[a-z ]+)?[?.! ]*$/i, 'how do i fix a lost button'],
+  [/^(?:a )?conference,? (?:for )?(\d|two|three|four|five) days[?.! ]*$/i, '$1 day work trip'],
+  [/^(?:a )?(\d|two|three|four|five)[- ]day conference[?.! ]*$/i, '$1 day work trip'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

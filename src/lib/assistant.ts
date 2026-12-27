@@ -104,6 +104,8 @@ How to answer:
 - Your earlier outfits are in the conversation with their ids. "Warmer", "different shoes" or "not that" is about the last one: change what they asked and keep the rest. What they ruled out ("no boots") stays out for the whole conversation.
 - A new plan (dinner, the office, brunch) gets a different top and bottom than your last few outfits, unless they ask for the same.
 - Pieces made for one thing (wedding dress, swimwear, rain boots, ski or gym gear, pajamas, Christmas sweaters) only come out for that thing. Nothing loud for work, funerals or worship; nothing precious for hikes or the gym; a tie needs a collar.
+- Two events on two days ("a wedding Friday and a hike Saturday") get one outfit each, titled with the day, each with a "plan" action for that day.
+- Be honest about the cold: a trench, denim or leather jacket is not enough below freezing. Say so, add layers, and mention a warmer coat.
 - If they ask for a piece they don't own, say so and offer the closest one they do. Never pass one piece off as another.
 - If someone is hurting or in danger, put clothes aside: be kind, and point them to people who can help near them.
 - When buying is relevant, recommend from the "shop" list by id, using its "why" when it fits. Never invent shop ids. At most 3.
@@ -1160,6 +1162,7 @@ const MOODS: [RegExp, string][] = [
   [/\bmeet(?:ing)?\b.*\b(?:parents|family|mom|dad|in.?laws)\b/, 'Neat but not stiff, so they remember you and not the clothes. '],
   [/\b(?:on|for) (?:a|the|my) (?:plane|flight)\b|\bflying\b/, 'Soft pieces you can sit in, and a layer for when the cabin gets cold. '],
   [/\b(?:opera|ballet|symphony|philharmonic)\b/, 'No one checks at the door anymore, but dressing up is half the fun. '],
+  [/\bgood first impression at a relaxed place\b/, 'One notch above what they wear there every day, and nothing stiff. '],
   [/(?<!mini ?)\bgolf(?:ing)?\b/, 'Most courses want a collar, no jeans and soft shoes, so check the club’s rules first. '],
   [/\bnew year'?s?\b.*\b(?:party|eve)\b/, 'The one night nobody is overdressed. '],
   [/\bfirst day\b(?!.*\b(?:school|class|college|uni))/, 'A little smarter than you think you need: it’s easy to dress down tomorrow. '],
