@@ -1235,6 +1235,18 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
   };
 }
 
+const KIND_OF = /^(?:light|dark|bright|pale|wash|washed|skinny|slim|straight|wide|leg|baggy|loose|relaxed|flared?|bootcut|high|low|waist(?:ed)?|rise|cropped|oversized|boxy|fitted|long|short|sleeved?|maxi|midi|mini|linen|cotton|wool|cashmere|leather|suede|denim|silk|satin|velvet|corduroy|knit|knitted|fleece|canvas|cable|striped|plaid|checked|floral|chelsea|ankle|knee|running|winter|summer|cargo|puffer|trench|bomber|dress|polo|graphic|plain|button|down|up|v|neck|crew|zip|chunky|platform|new|old|vintage|and)$/;
+const HUE_ONLY = /^(?:light |dark |navy |sky )?(?:black|white|gr[ae]y|navy|blue|green|olive|red|burgundy|pink|purple|yellow|orange|brown|beige|cream|teal)$/;
+
+/** A message that is nothing but a piece or a color. */
+function justNamed(question: string): { name: string; color?: boolean } | undefined {
+  const name = question.toLowerCase().trim().replace(/[?!.,]+$/, '').replace(/^(?:with )?(?:(?:my|a|an|the|some) )?/, '');
+  if (HUE_ONLY.test(name)) return { name, color: true };
+  const words = name.split(/[ -]+/);
+  const last = words[words.length - 1];
+  return words.length < 6 && shapeIn(last) && !/^(?:tie|dress|watch)$/.test(name) && words.slice(0, -1).every((w) => KIND_OF.test(w) || HUE_ONLY.test(w)) ? { name } : undefined;
+}
+
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   question = tidy(question);
   const hang = photo ? undefined : hanging(question, ctx, history);
@@ -1255,6 +1267,13 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (mine && ctx.wardrobe.some(mine.hit)) question = `with my ${extra}`;
   // Nothing like it in the closet: show one to buy.
   else if (extra && shapeIn(extra) && ctx.shopNudges !== false) question = `which ${extra} should i buy`;
+  // Only a piece or a color, "black skinny jeans": how to wear it.
+  const only = photo ? undefined : justNamed(question);
+  if (only) {
+    const shown = !!history[history.length - 1]?.outfits?.length;
+    if (only.color) question = `something ${only.name}`;
+    else if (!shown || !ctx.wardrobe.some((i) => meant(only.name, ctx.wardrobe)?.hit(i))) question = `what goes with ${only.name}`;
+  }
   if (!photo && history.length) {
     const { asked, had } = lastAsked(history, ctx.lookup);
     const plain = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').trim();

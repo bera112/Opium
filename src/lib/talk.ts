@@ -57,6 +57,10 @@ const SLIPS: [RegExp, string][] = [
   [/\b(?:pls|plz|plss)\b/gi, 'please'],
   [/\b(?:resturant|restaraunt|restraunt|restauraunt)\b/gi, 'restaurant'],
   [/\b(?:skool|scool)\b/gi, 'school'],
+  // Other ways to ask something it already answers.
+  [/^compare (?:my |the )?(.+?) (?:and|with|to|vs\.?|versus) (?:my |the )?(.+)$/i, '$1 or $2'],
+  [/^how (?:many days|long)(?: has it been| is it)?(?: ago)? since i(?:'ve| have)? (?:last )?(?:wore|worn) /i, 'when did i last wear '],
+  [/^(?:which|what) (?:piece|item|thing|of my (?:clothes|pieces))(?: of mine)? (?:costs?|cost) (?:me )?(?:the )?most\??$/i, 'what is my most expensive piece'],
 ];
 export const tidy = (question: string) => SLIPS.reduce((q, [re, right]) => q.replace(re, right), question);
 
