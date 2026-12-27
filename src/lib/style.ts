@@ -1,7 +1,7 @@
 import type { Item, SavedOutfit, Style, StyleProfile } from '../types';
 import { SHAPES, STYLES } from '../types';
 import { colorName, harmony, hexToHsl, isNeutral } from './colors';
-import { generateOutfits, matchStats } from './outfits';
+import { countOutfits, generateOutfits, matchStats } from './outfits';
 
 const STYLE_NAMES: Record<string, string> = {
   casual: 'Easygoing casual',
@@ -95,7 +95,7 @@ export function localStyleProfile(
     itemId: c.id,
     reason:
       `${fit > 0.8 ? `Very much your ${styleName.toLowerCase()} style` : 'A little different from your usual style'}. ` +
-      `Works with ${stats.partners} of your pieces for ${stats.outfits} new outfits.`,
+      `Works with ${stats.partners} of your pieces for ${countOutfits(stats.outfits, 'new outfit')}.`,
   }));
 
   // Outfit ideas: best looks that include one recommended piece.

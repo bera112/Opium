@@ -28,6 +28,19 @@ export const PALETTE: { name: string; hex: string }[] = [
 
 export interface HSL { h: number; s: number; l: number }
 
+/** The same few colors get asked about thousands of times while outfits are scored, so answers are kept. */
+function remember<T>(f: (hex: string) => T): (hex: string) => T {
+  const kept = new Map<string, T>();
+  return (hex) => {
+    let v = kept.get(hex);
+    if (v === undefined) {
+      if (kept.size > 2000) kept.clear();
+      kept.set(hex, (v = f(hex)));
+    }
+    return v;
+  };
+}
+
 export function hexToRgb(hex: string): [number, number, number] {
   let h = hex.replace('#', '');
   if (h.length === 3) h = h.split('').map((c) => c + c).join('');
@@ -39,7 +52,7 @@ export function rgbToHex(r: number, g: number, b: number): string {
   return '#' + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 }
 
-export function hexToHsl(hex: string): HSL {
+export const hexToHsl = remember((hex: string): HSL => {
   const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -55,7 +68,7 @@ export function hexToHsl(hex: string): HSL {
     h *= 60;
   }
   return { h, s, l };
-}
+});
 
 export function hslToHex({ h, s, l }: HSL): string {
   const k = (n: number) => (n + h / 30) % 12;
@@ -74,14 +87,14 @@ export function shade(hex: string, amt: number): string {
  * Fashion neutrals: greys, black, white, plus the "honorary" neutrals
  * — denim/navy, beige/camel/brown and muted olive.
  */
-export function isNeutral(hex: string): boolean {
+export const isNeutral = remember((hex: string): boolean => {
   const { h, s, l } = hexToHsl(hex);
   if (s < 0.2 || l < 0.16 || l > 0.9) return true;
   if (h >= 195 && h <= 240 && s <= 0.52) return true; // denim, navy, chambray
   if (h >= 18 && h <= 50 && s <= 0.5) return true; // beige, camel, tan, brown
   if (h >= 60 && h <= 110 && s <= 0.45 && l <= 0.5) return true; // olive / khaki
   return false;
-}
+});
 
 export type HarmonyKind = 'neutral' | 'monochrome' | 'analogous' | 'complementary' | 'triadic' | 'clash';
 
@@ -120,7 +133,7 @@ const SHADES = [...PALETTE.map((p) => [p.name, p.hex]), ...ALSO].map(([name, hex
 const GREYS = ['White', 'Grey', 'Charcoal', 'Black'];
 const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
-export function colorName(hex: string): string {
+export const colorName = remember((hex: string): string => {
   const [l, a, b] = lab(...hexToRgb(hex));
   const chroma = Math.hypot(a, b);
   const hue = (Math.atan2(b, a) * 180) / Math.PI;
@@ -142,7 +155,7 @@ export function colorName(hex: string): string {
     }
   }
   return best.name;
-}
+});
 
 /**
  * The color you'd call a garment, from its pixels. Folds, soles and shadows are darker than the

@@ -5,7 +5,7 @@ import { knowHow } from './knowhow';
 import { meant, sceneIn, WORDS, type Meant, type Scene } from './words';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
-import { currentSeason, dayKey, generateOutfits, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
+import { countOutfits, currentSeason, dayKey, generateOutfits, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { learnTaste, recommend, wants, type RecPick } from './recommend';
 
@@ -333,7 +333,7 @@ function plainly(reason: string, n = 0): string {
 const pickOf = (ids: string) => [...ids].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 
 /** "The camel wool coat, cream knit and indigo jeans, with the chelsea boots. Tonal color story." */
-export function describe(o: ScoredOutfit): string {
+export function describe(o: ScoredOutfit, brief = false): string {
   const shoes = o.items.find((i) => i.category === 'shoes');
   const main = o.items.filter((i) => i.category !== 'shoes' && i.category !== 'accessory').map((i) => i.name.toLowerCase());
   const acc = o.items.find((i) => i.category === 'accessory');
@@ -342,6 +342,8 @@ export function describe(o: ScoredOutfit): string {
   if (shoes) text += `, with the ${shoes.name.toLowerCase()}`;
   if (shoes && acc) text += ` and ${acc.name.toLowerCase()}`;
   const why = o.reasons.filter((r) => !BAD.test(r)).slice(0, 2).map((r, i) => plainly(r, pickOf(o.key) + i));
+  // The picture right below shows the pieces, so an answer that already said something only adds why.
+  if (brief) return why.length ? `${why.map((w, n) => (n ? lower(w) : w)).join(', and ')}.` : '';
   return `${text}.${why.length ? ` ${why.map((w, n) => (n ? lower(w) : w)).join(', and ')}.` : ''}`;
 }
 
@@ -698,7 +700,7 @@ function change(t: NonNullable<ReturnType<typeof thread>>, all: Item[], base: As
     : lead;
   return {
     ...base,
-    content: `${start}${describe(looks[0])}`,
+    content: `${start}${describe(looks[0], !!start)}`,
     outfits: ids.map((itemIds, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds })),
     actions: [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: ids[0] } : { type: 'wear', label: 'Wearing the first today', itemIds: ids[0] }],
     followUps: tweaks(w, asked),
@@ -795,7 +797,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
         const plural = /s$/.test(win.i.name);
         return {
           ...base,
-          content: `${the(win.i).replace(/^t/, 'T')}. ${plural ? why : why.replace('They suit', 'It suits').replace('They’re', 'It’s')} ${describe(win.look)}`,
+          content: `${the(win.i).replace(/^t/, 'T')}. ${plural ? why : why.replace('They suit', 'It suits').replace('They’re', 'It’s')} ${describe(win.look, true)}`,
           outfits: [win, lose].map((x) => ({ title: `With ${the(x.i)}`, itemIds: ids(x.look) })),
           actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids(win.look) }],
         };
@@ -813,7 +815,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
       const wintry = it.shape === 'coat' || it.shape === 'knit' || it.shape === 'boots' || it.shape === 'beanie' || it.shape === 'scarf';
       const yes = tooMuch![1] === 'cold' ? summery && (scene.season === 'winter' || scene.season === 'fall') : wintry && scene.season === 'summer';
       const looks = looksFor(yes ? pool.filter((i) => i.shape !== it.shape) : pool, occasion, seed, NO_WISH, yes ? [] : [it], [], scene).looks;
-      if (looks.length) return { ...base, content: `${yes ? 'Yes, leave those for another day.' : 'No, you’ll be fine.'} ${describe(looks[0])}`, outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: ids(o) })), actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids(looks[0]) }] };
+      if (looks.length) return { ...base, content: `${yes ? 'Yes, leave those for another day.' : 'No, you’ll be fine.'} ${describe(looks[0], true)}`, outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: ids(o) })), actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids(looks[0]) }] };
     }
   }
 
@@ -848,7 +850,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
       const o = looksFor(pool, occasion, seed, NO_WISH, [a, b], [], scene).looks[0];
       if (o) {
         const fine = !scoreOutfit([a, b]).reasons.some((r) => BAD.test(r));
-        return { ...base, content: `${fine ? 'Yes, they work together.' : 'You can, if the rest stays simple.'} ${describe(o)}`, outfits: [{ title: 'Together', itemIds: ids(o) }], actions: [{ type: 'wear', label: 'Wearing this today', itemIds: ids(o) }] };
+        return { ...base, content: `${fine ? 'Yes, they work together.' : 'You can, if the rest stays simple.'} ${describe(o, true)}`, outfits: [{ title: 'Together', itemIds: ids(o) }], actions: [{ type: 'wear', label: 'Wearing this today', itemIds: ids(o) }] };
       }
     }
   }
@@ -860,7 +862,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
     if (looks.length)
       return {
         ...base,
-        content: yes ? `Yes, ${the(it)} works for that. ${describe(looks[0])}` : `${the(it).replace(/^t/, 'T')} ${/s$/.test(it.name) ? 'are' : 'is'} a bit too relaxed for that. ${describe(looks[0])}`,
+        content: yes ? `Yes, ${the(it)} works for that. ${describe(looks[0], true)}` : `${the(it).replace(/^t/, 'T')} ${/s$/.test(it.name) ? 'are' : 'is'} a bit too relaxed for that. ${describe(looks[0], true)}`,
         outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: ids(o) })),
         actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids(looks[0]) }],
       };
@@ -934,7 +936,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
         : `Nothing in Shop is cheaper${ref ? ` than the ${ref.name.toLowerCase()}` : ''} right now.`,
       picks: cands.map(({ i, s }) => ({
         itemId: i.id,
-        reason: `${money0(i.price!)}${cap != null ? `, ${money0(Math.round(cap - i.price!))} less` : ''}. ${s.outfits ? `${s.outfits} new outfits with your clothes.` : 'Harder to style with what you own.'}`,
+        reason: `${money0(i.price!)}${cap != null ? `, ${money0(Math.round(cap - i.price!))} less` : ''}. ${s.outfits ? `${countOutfits(s.outfits, 'new outfit')} with your clothes.` : 'Harder to style with what you own.'}`,
       })),
       actions: [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
     };
@@ -969,7 +971,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       return {
         ...base,
         content: found.length ? `${found.length === 1 ? 'This' : 'These'} would work hardest with your clothes${limit}.` : `Nothing like that${limit} in Shop right now.`,
-        picks: found.map(({ i, n }) => ({ itemId: i.id, reason: n ? `${n} new outfits with your clothes` : 'A new direction for your closet' })),
+        picks: found.map(({ i, n }) => ({ itemId: i.id, reason: n ? `${countOutfits(n, 'new outfit')} with your clothes` : 'A new direction for your closet' })),
         actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: question }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
       };
     }
@@ -987,7 +989,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
           ? `Nothing in Shop under ${money0(budget)} adds much to your closet yet.`
           : 'Nothing here beats what you already own.'
         : value && top?.item.price != null
-          ? `Best value${budget != null ? ` under ${money0(budget)}` : ''}: the ${top.item.name.toLowerCase()} adds ${top.outfits} outfits for ${money0(top.item.price)}.`
+          ? `Best value${budget != null ? ` under ${money0(budget)}` : ''}: the ${top.item.name.toLowerCase()} adds ${countOutfits(top.outfits)} for ${money0(top.item.price)}.`
           : 'These add the most outfits to what you own.',
       picks: picks.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
       actions: ctx.canSearch
@@ -1033,7 +1035,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     if (stand && looks.length)
       return {
         ...base,
-        content: `You don’t own a ${kindOf.word} yet, so I used the ${stand.name.toLowerCase()} from Shop to show it. ${describe(looks[0])}`,
+        content: `You don’t own a ${kindOf.word} yet, so I used the ${stand.name.toLowerCase()} from Shop to show it. ${describe(looks[0], true)}`,
         outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
         followUps: ['What should I wear today?'],
       };
@@ -1044,7 +1046,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       const ids = looks.map((o) => o.items.map((i) => i.id));
       return {
         ...base,
-        content: `${looks.length === 1 ? 'One way' : `${['', '', 'Two', 'Three'][looks.length]} ways`} to wear your ${list(keep.map((i) => i.name.toLowerCase()))}. ${describe(looks[0])}`,
+        content: `${looks.length === 1 ? 'One way' : `${['', '', 'Two', 'Three'][looks.length]} ways`} to wear your ${list(keep.map((i) => i.name.toLowerCase()))}. ${describe(looks[0], true)}`,
         outfits: ids.map((itemIds, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds })),
         actions: [{ type: 'wear', label: 'Wearing the first today', itemIds: ids[0] }],
         followUps: tweaks(first),
@@ -1071,9 +1073,10 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
         ? `You don’t have a full ${occasion} outfit yet, so this is the closest. `
         : `You don’t have a full ${occasion} outfit yet, so this is ${relaxed === 'smart' ? 'the smartest you own' : `your best ${relaxed} option`}. `
       : '';
+  const opening = `${note}${mood ?? ''}${setting(scene, looks[0], first.warm > 0)}`;
   return {
     ...base,
-    content: `${note}${mood ?? ''}${setting(scene, looks[0], first.warm > 0)}${looks[0] ? describe(looks[0]) : ''}`,
+    content: `${opening}${looks[0] ? describe(looks[0], !!opening) : ''}`,
     outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
     actions: pick.length
       ? [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: pick } : { type: 'wear', label: 'Wearing the first today', itemIds: pick }]

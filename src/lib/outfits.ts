@@ -20,12 +20,14 @@ export interface GenerateOptions {
   includeAccessories?: boolean;
   /** Also allow pieces tagged for the season before or after (a shirt under a winter coat); they score lower. */
   nearSeason?: boolean;
+  /** The most combinations to try; a big closet has far more, so it tries a random share. */
+  tries?: number;
   /** Drop near-duplicate outfits so results feel varied. Default true. */
   diverse?: boolean;
 }
 
 const SLOT_ORDER: Category[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
-const MAX_COMBOS = 12000;
+const MAX_COMBOS = 6000;
 
 export function sortBySlot(items: Item[]): Item[] {
   return [...items].sort((a, b) => SLOT_ORDER.indexOf(a.category) - SLOT_ORDER.indexOf(b.category));
@@ -182,7 +184,7 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
 }
 
 export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
-  const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false } = opts;
+  const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false, tries = MAX_COMBOS } = opts;
   const lockIds = new Set(lock.map((i) => i.id));
   const fits = (i: Item) =>
     lockIds.has(i.id) ||
@@ -235,11 +237,11 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
     results.set(key, { key, items, score, reasons });
   };
 
-  if (total <= MAX_COMBOS) {
+  if (total <= tries) {
     for (const b of bases) for (const o of outers) for (const s of shoes) for (const a of accs) consider(b, o, s, a);
   } else {
     const pick = <T,>(arr: T[]) => arr[Math.floor(rand() * arr.length)];
-    for (let n = 0; n < MAX_COMBOS; n++) consider(pick(bases), pick(outers), pick(shoes), pick(accs));
+    for (let n = 0; n < tries; n++) consider(pick(bases), pick(outers), pick(shoes), pick(accs));
   }
 
   // Small seeded jitter so "shuffle" surfaces different, still-good outfits.
@@ -279,14 +281,38 @@ export interface MatchStats {
 
 export const GOOD = 0.78;
 
+/** What a piece does for a closet only changes when the closet does, and Shop, Ask and the item sheet all ask. */
+const known = new WeakMap<Item[], WeakMap<Item, MatchStats>>();
+/** Enough combinations to rank pieces by; past this the counts are estimated from the share that was tried. */
+const STATS_TRIES = 1500;
+
 export function matchStats(item: Item, wardrobe: Item[]): MatchStats {
+  let mine = known.get(wardrobe);
+  if (!mine) known.set(wardrobe, (mine = new WeakMap()));
+  const had = mine.get(item);
+  if (had) return had;
   const pool = wardrobe.filter((w) => w.id !== item.id);
-  const all = generateOutfits(pool, { lock: [item], includeAccessories: false, diverse: false, limit: Infinity });
+  const all = generateOutfits(pool, { lock: [item], includeAccessories: false, diverse: false, limit: Infinity, tries: STATS_TRIES });
   const good = all.filter((o) => o.score >= GOOD);
   const partners = new Set<string>();
   for (const o of good) for (const i of o.items) if (i.id !== item.id && i.category !== 'accessory') partners.add(i.id);
-  return { partners: partners.size, outfits: good.length, best: all.reduce((m, o) => Math.max(m, o.score), 0) };
+  const total = all.length ? combosWith(item, pool) : 0;
+  const outfits = total > STATS_TRIES ? Math.round((good.length / all.length) * total) : good.length;
+  const stats = { partners: partners.size, outfits, best: all.reduce((m, o) => Math.max(m, o.score), 0) };
+  mine.set(item, stats);
+  return stats;
 }
+
+/** How many ways there are to wear a piece, accessories aside. */
+function combosWith(item: Item, pool: Item[]): number {
+  const n = (c: Category) => (item.category === c ? 1 : pool.filter((i) => i.category === c).length);
+  const separates = item.category === 'dress' ? 0 : n('top') * n('bottom');
+  const dresses = item.category === 'top' || item.category === 'bottom' ? 0 : n('dress');
+  return (separates + dresses) * (item.category === 'outerwear' ? 1 : n('outerwear') + 1) * Math.max(1, n('shoes'));
+}
+
+/** "12 new outfits", and past a hundred just "100+", since nobody counts that far. */
+export const countOutfits = (n: number, word = 'outfit') => `${n > 100 ? '100+' : n} ${word}${n === 1 ? '' : 's'}`;
 
 export function scoreLabel(score: number): string {
   if (score >= 0.9) return 'Excellent';

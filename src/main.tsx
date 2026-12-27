@@ -42,7 +42,20 @@ if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').ma
       if (r.bottom > bottom - 16 || r.top < 0) field.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }, 350);
   });
+  // iPhones slide the keyboard over the page instead of making the page shorter, so the app measures how much
+  // is covered and lifts the chat box and the bottom of open sheets by that much.
+  const vv = window.visualViewport;
+  const lift = () => {
+    const covered = vv && vv.scale < 1.05 && document.documentElement.classList.contains('kb') ? window.innerHeight - vv.height - vv.offsetTop : 0;
+    document.documentElement.style.setProperty('--covered', `${covered > 60 ? Math.round(covered) : 0}px`);
+  };
+  vv?.addEventListener('resize', lift);
+  vv?.addEventListener('scroll', lift);
   document.addEventListener('focusout', (e) => {
-    if (isField(e.target)) window.setTimeout(() => !isField(document.activeElement) && document.documentElement.classList.remove('kb'), 50);
+    if (isField(e.target)) window.setTimeout(() => {
+      if (isField(document.activeElement)) return;
+      document.documentElement.classList.remove('kb');
+      lift();
+    }, 50);
   });
 }

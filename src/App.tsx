@@ -41,7 +41,7 @@ import { LiveFinds } from './components/LiveFinds';
 import { StoreSearch } from './components/StoreSearch';
 import { keepStorePhoto } from './lib/image';
 import { notify } from './lib/notify';
-import { dayKey, generateOutfits } from './lib/outfits';
+import { dayKey, generateOutfits, matchStats } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
 import { deleteBackup } from './lib/remote';
 import { ConsentDialog, Settings, Welcome } from './components/AppScreens';
@@ -326,6 +326,19 @@ export default function App() {
     [state.wardrobe, shopPool, state.wishlist, state.outfits, state.signals, state.plans, state.wearLog, state.style, find, caps.finds, state.findsSettings.maxPrice, state.shopNudges],
   );
   const shopRank = useMemo(() => (tab === 'shop' ? shopPicks(assistantCtx, 80).map((p) => p.item.id) : undefined), [tab, assistantCtx]);
+  // Work out what each Shop piece does for this closet while nothing else is going on, one at a time, so Shop opens at once.
+  useEffect(() => {
+    let n = 0;
+    let timer = 0;
+    const next = () => {
+      const piece = CATALOG[n++];
+      if (!piece) return;
+      matchStats(piece, state.wardrobe);
+      timer = window.setTimeout(next, 40);
+    };
+    timer = window.setTimeout(next, 4000);
+    return () => window.clearTimeout(timer);
+  }, [state.wardrobe]);
   const runAction = async (a: AssistantAction, photo?: string): Promise<Item[] | void> => {
     const items = (ids: string[]) => ids.map((id) => lookup.get(id)).filter((i): i is Item => !!i);
     switch (a.type) {

@@ -239,3 +239,9 @@ html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
 .words-bar::after, header.top.on-ask::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 18px; pointer-events: none; background: linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 60%, transparent) 45%, transparent); }
 .detail-head .actions { align-items: center; }
 .strip-price { font-size: 0.75rem; }
+
+/* The keyboard covers the bottom of an iPhone's screen: keep the chat box and the end of a sheet above it. */
+html.kb .ask-composer { bottom: calc(var(--covered, 0px) + 10px); }
+html.kb .backdrop, html.kb .search-layer { padding-bottom: var(--covered, 0px); }
+html.kb .search-sheet { max-height: calc(82dvh - var(--covered, 0px) * 0.7); }
+.search-sheet input::placeholder { color: var(--muted); opacity: 1; }

@@ -1,7 +1,7 @@
 import type { Category, Item, SavedOutfit, Shape, Signal, SignalKind, Style } from '../types';
 import { CATEGORIES, SEASONS, SHAPES, STYLES } from '../types';
 import { colorName, hexToHsl, isNeutral } from './colors';
-import { matchStats } from './outfits';
+import { countOutfits, matchStats } from './outfits';
 
 /**
  * Hanger's recommender. It runs on the device, with no network, and learns from everything you do.
@@ -242,7 +242,7 @@ export function recommend(candidates: Item[], wardrobe: Item[], taste: Taste, op
     const reasons: string[] = [];
     if (affinity > 0.55 && taste.topStyles[0]) reasons.push(`Very ${taste.topStyles.join(' and ')}, like your closet`);
     else if (affinity > 0.4) reasons.push('Close to what you already wear');
-    if (st.outfits) reasons.push(`${st.outfits} new outfit${st.outfits === 1 ? '' : 's'} with ${st.partners} of your pieces`);
+    if (st.outfits) reasons.push(`${countOutfits(st.outfits, 'new outfit')} with ${st.partners} of your pieces`);
     if (gap > 0.5) reasons.push(`Fills a gap: you have few ${c.category === 'shoes' ? 'shoes' : c.category === 'accessory' ? 'accessories' : `${c.category}s`}`);
     if (taste.priceAnchor && c.price && priceFit > 0.8) reasons.push('In your usual price range');
     if (pop > 0.5) reasons.push('Popular with people who dress like you');
