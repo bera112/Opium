@@ -5,7 +5,7 @@ import { pickOf, plainly } from './say';
 import { colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
-import { saidToOwn } from './owned';
+import { listIn, namesIn, saidToOwn } from './owned';
 import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
@@ -1242,7 +1242,7 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
 }
 
 const KIND_OF = /^(?:light|dark|bright|pale|wash|washed|skinny|slim|straight|wide|leg|baggy|loose|relaxed|flared?|bootcut|high|low|waist(?:ed)?|rise|cropped|oversized|boxy|fitted|long|short|sleeved?|maxi|midi|mini|linen|cotton|wool|cashmere|leather|suede|denim|silk|satin|velvet|corduroy|knit|knitted|fleece|canvas|cable|striped|plaid|checked|floral|chelsea|ankle|knee|ballet|running|winter|summer|cargo|puffer|trench|bomber|dress|polo|graphic|plain|button|down|up|v|neck|crew|zip|chunky|platform|new|old|vintage|and)$/;
-const HUE_ONLY = /^(?:light |dark |navy |sky )?(?:black|white|gr[ae]y|navy|blue|green|olive|red|burgundy|pink|purple|yellow|orange|brown|beige|cream|teal)$/;
+const HUE_ONLY = { test: (w: string) => /^(?:gray|silver|gold)$/.test(w) || colorsIn(w.replace(/^(?:light|dark|sky|bright) /, '')).join() === w.replace(/^(?:light|dark|sky|bright) /, '').replace('gray', 'grey') };
 
 /** A message that is nothing but a piece or a color. */
 function justNamed(question: string): { name: string; color?: boolean } | undefined {
@@ -1275,6 +1275,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   else if (extra && shapeIn(extra) && ctx.shopNudges !== false) question = `which ${extra} should i buy`;
   // Only a piece or a color, "black skinny jeans": how to wear it.
   const only = photo ? undefined : justNamed(question);
+  const two = photo || only ? undefined : listIn(question);
+  // "Black boots and a navy coat": do they go?
+  if (two?.names.length === 2 && !two.unknown.length && !namesIn(question) && two.names.some((n) => !ctx.wardrobe.some((i) => meant(n, ctx.wardrobe)?.hit(i)))) question = `do ${two.names.join(' and ')} go together`;
   if (only) {
     const shown = !!history[history.length - 1]?.outfits?.length;
     if (only.color) question = `something ${only.name}`;

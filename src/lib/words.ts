@@ -99,6 +99,7 @@ const FAMILY: Record<string, string[]> = {
   black: ['Black', 'Charcoal'], white: ['White', 'Cream'], cream: ['Cream', 'White', 'Beige'], beige: ['Beige', 'Cream', 'Camel', 'Tan'], tan: ['Tan', 'Camel', 'Beige'], camel: ['Camel', 'Tan', 'Beige'],
   brown: ['Brown', 'Tan', 'Camel', 'Rust'], grey: ['Grey', 'Charcoal'], blue: ['Sky blue', 'Light denim', 'Denim', 'Cobalt', 'Indigo', 'Navy', 'Teal'], navy: ['Navy', 'Indigo'], denim: ['Denim', 'Light denim', 'Indigo'],
   green: ['Green', 'Olive', 'Sage', 'Forest', 'Teal'], teal: ['Teal'], red: ['Red', 'Burgundy'], burgundy: ['Burgundy', 'Red'], pink: ['Pink'], purple: ['Purple', 'Lavender'], lavender: ['Lavender', 'Purple'], yellow: ['Yellow', 'Mustard'], orange: ['Orange', 'Rust', 'Terracotta'],
+  olive: ['Olive', 'Forest'], khaki: ['Beige', 'Tan', 'Olive'], sage: ['Sage', 'Olive'], emerald: ['Green', 'Forest'], rust: ['Rust', 'Terracotta', 'Orange'], terracotta: ['Terracotta', 'Rust'], mustard: ['Mustard', 'Yellow'], cobalt: ['Cobalt', 'Navy'], charcoal: ['Charcoal', 'Black', 'Grey'], maroon: ['Burgundy', 'Red'],
 };
 const COLOR = Object.keys(FAMILY).join('|');
 

@@ -101,12 +101,15 @@ const PAIRS: Record<string, string> = {
   'green red': 'Together at full strength they look like Christmas. Olive with burgundy works much better.',
   'pink red': 'Yes, and it looks confident. Keep everything else plain.',
   'blue green': 'Yes, if one is quiet: navy with olive or forest is easy, two bright ones fight.',
+  'brown olive': 'Yes, they’re made for each other: both come from the woods. White or cream keeps it fresh.',
+  'burgundy olive': 'Yes, rich and quiet at once. Keep the rest cream, navy or denim.',
+  'beige khaki': 'Yes, if you can see the difference. Too close and it looks like a missed match, so change the texture or go darker with one.',
   'black white': 'Always. It’s the easiest pair there is.',
 };
 
 /** "Does brown go with black?" */
 function pairing(q: string): string | undefined {
-  if (!/\bgo(es)? (well )?with|\bmatch|\bwear .* with|\btogether\b|\bclash|\bmix|^(?:is|are) .*\b(?:ok(?:ay)?|fine|allowed|good|bad|weird|a no)\b|^(?:can|should|could) (?:i|you|we) (?:wear|do) /.test(q)) return undefined;
+  if (!/\bgo(es)? (well )?with|\bmatch|\bwear .* with|^(?!.*\b(?:what|which|wear|how|find|show)\b)(?:an? |my )?[a-z]+ [a-z ]+ with |\btogether\b|\bclash|\bmix|^(?:is|are) .*\b(?:ok(?:ay)?|fine|allowed|good|bad|weird|a no)\b|^(?:can|should|could) (?:i|you|we) (?:wear|do) /.test(q)) return undefined;
   const two = colorsIn(q);
   if (two.length !== 2) return undefined;
   const known = PAIRS[[...two].sort().join(' ')];
@@ -163,6 +166,8 @@ const WITH: Record<string, [string, string]> = {
   blue: ['white, grey, tan and brown', 'rust or mustard'], navy: ['white, cream, camel and grey', 'burgundy or mustard'], denim: ['white, grey, brown and black', 'red'], green: ['cream, tan, navy and brown', 'pink'], olive: ['white, cream, navy, tan and black', 'burgundy or rust'],
   teal: ['cream, grey, navy and tan', 'rust'], red: ['navy, white, grey, black and denim', 'camel or pink'], burgundy: ['navy, grey, camel and cream', 'pink or forest green'], pink: ['grey, white, navy and denim', 'red or olive'],
   purple: ['grey, black, cream and navy', 'mustard'], lavender: ['white, grey, navy and light denim', 'sage'], yellow: ['navy, white, grey and denim', 'olive'], orange: ['navy, cream, brown and denim', 'teal'],
+  mustard: ['navy, grey, white and denim', 'burgundy or olive'], rust: ['cream, navy, denim and brown', 'teal'], terracotta: ['cream, white, denim and brown', 'olive'], khaki: ['white, navy, black and brown', 'burgundy'],
+  sage: ['white, cream, grey and tan', 'pink'], emerald: ['black, navy, cream and camel', 'pink'], cobalt: ['white, grey, black and tan', 'orange'], charcoal: ['white, light blue, black and brown', 'burgundy'], maroon: ['navy, grey, camel and cream', 'pink or forest green'],
 };
 export function colorsWith(question: string): { color: string; say: string } | undefined {
   const color = /\b(?:what|which) (?:other )?(?:colou?rs? )?(?:go(?:es)?|works?|looks? good|pairs?|match(?:es)?|should i wear|do i wear|can i wear) (?:best |well )?with (?:the colou?r )?([a-z]+)[\s?.!]*$/.exec(question.toLowerCase().replace(/\bgray\b/g, 'grey'))?.[1];

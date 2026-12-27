@@ -25,3 +25,11 @@ describe('telling Hanger what you own', () => {
     expect(saidToOwn('i just bought a white tee', STARTER.wardrobe)?.add).toEqual(['white tee']);
   });
 });
+
+it('reads a pasted list, and says which parts it does not know', async () => {
+  const { listIn, namesIn } = await import('./owned');
+  expect(listIn('- White tee\n- Blue jeans\n\n3. black boots').names).toEqual(['white tee', 'blue jeans', 'black boots']);
+  expect(listIn('I have a white tee, a zorblax and blue jeans')).toMatchObject({ names: ['white tee'] });
+  expect(listIn('white tee, zorblax, blue jeans')).toEqual({ names: ['white tee', 'blue jeans'], unknown: ['zorblax'] });
+  expect(namesIn('I own:\nwhite tee\nblue jeans')).toEqual(['white tee', 'blue jeans']);
+});

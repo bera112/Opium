@@ -6,7 +6,7 @@ import { PALETTE, colorName, metalName, pieceName } from '../lib/colors';
 import { sits } from '../lib/board';
 import { readLink } from '../lib/link';
 import { colorIn, notClothes, shapeIn } from '../lib/names';
-import { namesIn, pieceFrom } from '../lib/owned';
+import { lines, listIn, pieceFrom } from '../lib/owned';
 import { PIECE, processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
 import { ItemArt } from './GarmentArt';
@@ -74,8 +74,8 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
   };
 
   // A list typed into the name: each gets its own hanger.
-  const listed = onSubmitAll && !image && !shapeTouched && /,| and |&|\+/.test(name) ? namesIn(`i own ${name}`) : undefined;
-  const several = listed && listed.length > 1 ? listed.map((n, k) => pieceFrom(n, `${draft.id}-${k}`)).filter((i): i is Item => !!i) : undefined;
+  const listed = onSubmitAll && !image && !shapeTouched && /,| and |&|\+/.test(name) ? listIn(name) : undefined;
+  const several = listed && listed.names.length > 1 ? listed.names.map((n, k) => pieceFrom(n, `${draft.id}-${k}`)).filter((i): i is Item => !!i) : undefined;
 
   const similar = several ? [] : similarOwned(draft, wardrobe);
   const kin = similar.length || several ? [] : sameKind(draft, wardrobe);
@@ -228,9 +228,22 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
           )}
           <label>
             Name
-            <input data-name value={name} onChange={(e) => onName(e.target.value)} placeholder={draft.name} />
+            <input
+              data-name
+              value={name}
+              onChange={(e) => onName(e.target.value)}
+              onPaste={(e) => {
+                // A list pasted from Notes has one piece per line, and this field would run them together.
+                const text = e.clipboardData.getData('text');
+                if (!onSubmitAll || !text.trim().includes('\n')) return;
+                e.preventDefault();
+                onName(lines(text));
+              }}
+              placeholder={draft.name}
+            />
           </label>
           {onSubmitAll && !name && !image && <p className="muted no-place">Several at once? Put commas between them.</p>}
+          {!!several?.length && !!listed?.unknown.length && <p className="muted no-place">Hanger doesn’t know {listed.unknown.map((u) => `“${u}”`).join(' or ')}, so that stays out.</p>}
           {blank && <p className="muted no-place">The link doesn’t say what it is. Type a name, like “black wool coat”.</p>}
           {notClothes(name) && !shapeTouched && <p className="muted no-place">Hanger dresses you in what people see, so there’s no place for {notClothes(name)}.</p>}
           {!several?.length && (

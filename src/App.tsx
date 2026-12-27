@@ -458,7 +458,7 @@ export default function App() {
   };
   const createActions: Shortcut[] = [
     ...(caps.finds ? [{ label: 'From a screenshot', icon: 'search' as const, run: () => setModal({ kind: 'lens' }) }] : []),
-    { label: 'Without a photo', icon: 'edit', run: () => setModal({ kind: 'form', mode: 'wardrobe' }) },
+    { label: 'Type them in', icon: 'edit', run: () => setModal({ kind: 'form', mode: 'wardrobe' }) },
     { label: 'Something from a store', icon: 'heart', run: () => setModal({ kind: 'form', mode: 'find' }) },
   ];
   const shortcuts: Partial<Record<Tab, Shortcut[]>> = {

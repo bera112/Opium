@@ -24,7 +24,7 @@ const bare = (part: string) =>
 
 /** The names said, or nothing when the sentence isn't a plain list of clothes. */
 export function namesIn(question: string): string[] | undefined {
-  const q = question.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[.! ]+$/, '');
+  const q = (question.includes('\n') ? lines(question).replace(/:, /, ' ') : question.toLowerCase()).replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[.! ]+$/, '');
   const start = TELLS.exec(q);
   if (!start) return undefined;
   const rest = q.slice(start[0].length).replace(/ (?:for|as) (?:my birthday|christmas|xmas|eid|hanukkah|a (?:gift|present))$/, '').replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '');
@@ -47,6 +47,22 @@ export function namesIn(question: string): string[] | undefined {
   }
   return names.length && !hue ? names : undefined;
 }
+
+/** A list typed or pasted as clothes: what each part is, and the parts that aren't clothes it knows. */
+export function listIn(text: string): { names: string[]; unknown: string[] } {
+  const names: string[] = [];
+  const unknown: string[] = [];
+  const whole = lines(text).replace(TELLS, '');
+  for (const part of whole.split(/ *[,;+&] */)) {
+    if (!part.trim()) continue;
+    const found = namesIn(`i own ${part}`);
+    if (found) names.push(...found);
+    else unknown.push(part.trim());
+  }
+  return { names, unknown };
+}
+/** One per line, with or without dashes and numbers, is a list too. */
+export const lines = (text: string) => text.trim().replace(/^(?:[-*•]|\d+[.)])\s*/gm, '').replace(/\s*\n+\s*/g, ', ').toLowerCase().replace(/’/g, "'");
 
 export function pieceFrom(name: string, id: string, now = Date.now()): Item | undefined {
   const shape = shapeIn(name);

@@ -22,7 +22,7 @@ export function FirstPieces({ title, text, onPhotos, onManual, onSample }: Props
       </FilePick>
       <div className="quiet-ways">
         <button className="text-btn" onClick={onManual}>
-          Add without a photo
+          Type them in
         </button>
         {onSample && (
           <button className="text-btn" onClick={onSample}>
