@@ -1,7 +1,7 @@
 """Draws src/assets/grain.webp: seamless wood planks as light and shade only, so any wall color shows through."""
 import numpy as np
 from PIL import Image
-W, H, N = 860, 2000, 4          # twice its size on screen; four planks wide
+W, H, N = 860, 2000, 4          # drawn at twice its size on screen (430 x 1000); four planks wide
 rng = np.random.default_rng(11)
 y = np.linspace(0, 2 * np.pi, H, endpoint=False)[:, None]
 pw = W // N
@@ -22,8 +22,12 @@ for p in range(N):
     v = -0.62 * ring ** 2.2 + 0.2 + 0.13 * fib + rng.uniform(-0.12, 0.12)
     v[:, :3] = -1.9; v[:, 3:5] = 0.85                               # the gap between boards, and its lit edge
     out[:, p * pw:(p + 1) * pw] = v
+# The grain runs lengthwise, so a third of the rows is plenty; padded first so the ends still meet.
+R = 700
+pad = Image.fromarray(np.concatenate([out[-H // 2:], out, out[:H // 2]]))
+out = np.array(pad.resize((W, 2 * R), Image.LANCZOS))[R // 2:R // 2 + R]
 a = np.clip(np.abs(out) * 0.17, 0, 0.42)
-img = np.zeros((H, W, 4), np.uint8)
+img = np.zeros((R, W, 4), np.uint8)
 img[..., :3] = np.where(out[..., None] > 0, (255, 255, 255), (2, 26, 24))
 img[..., 3] = (a * 255).astype(np.uint8)
 Image.fromarray(img).save('src/assets/grain.webp', quality=1, alpha_quality=30, method=6)

@@ -51,7 +51,14 @@ function backdrop(g: CanvasRenderingContext2D, w: number): [number, number, numb
   return [c[0], c[1], c[2]];
 }
 
+/** On a slow connection the wall comes before what hangs on it. Never for longer than a couple of seconds. */
+let wall: Promise<unknown> = Promise.resolve();
+export const wallFirst = (loaded: Promise<unknown>) => {
+  wall = Promise.race([loaded.catch(() => undefined), new Promise((r) => setTimeout(r, 2500))]);
+};
+
 async function make(url: string): Promise<Blob | undefined> {
+  await wall;
   const id = known.get(url);
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 12_000);
