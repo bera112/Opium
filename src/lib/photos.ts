@@ -13,7 +13,7 @@ export interface StockPhoto {
   store: string;
   /** The product page the photo comes from. */
   page: string;
-  /** The store's picture cuts the piece off, so new closets get the drawing. Saved pieces keep the photo. */
+  /** The store's picture cuts the piece off or lays it out in a way nothing hangs, so new closets get the drawing. Saved pieces keep the photo. */
   cropped?: boolean;
 }
 
@@ -36,7 +36,7 @@ export const PHOTOS: Record<string, StockPhoto> = {
   "own-tote": { url: "https://cdn.shopify.com/s/files/1/0419/1525/files/1024x1024-Womens-EverydayTote-Cuero-Large-110824-Front.jpg?v=1731435706", store: "Thursday Boot Company", page: "https://thursdayboots.com/products/womens-everyday-leather-tote-bag-cuero-large" },
   "shop-rust-overshirt": { url: "https://aeroluxuryworks.com/wp-content/uploads/2026/02/Mens-Rust-Corduroy-Overshirt-V22542-731x1024.jpeg", store: "Aero Leather", page: "https://aeroluxuryworks.com/product/aero-heritage-corduroy-overshirt-burnt-rust/" },
   "shop-forest-knit": { url: "https://www.ledbury.com/cdn/shop/files/1S20A3-704-The-Forest-Ashton-Half-Zip1-thumb_1_optimized_500.webp?v=1763152666&width=1000", store: "Ledbury", page: "https://www.ledbury.com/products/the-forest-ashton-quarter-zip-sweater" },
-  "shop-mustard-hoodie": { url: "https://humaneblanks.com/cdn/shop/files/7F43423A-0DA9-4DB0-A06B-45A3260EBF7A.png?v=1774470036&width=1000", store: "Humane Blanks", page: "https://humaneblanks.com/products/1800-gsm-mustard-yellow-hoodie-with-crdlck%E2%84%A2" },
+  "shop-mustard-hoodie": { url: "https://humaneblanks.com/cdn/shop/files/7F43423A-0DA9-4DB0-A06B-45A3260EBF7A.png?v=1774470036&width=1000", store: "Humane Blanks", page: "https://humaneblanks.com/products/1800-gsm-mustard-yellow-hoodie-with-crdlck%E2%84%A2", cropped: true },
   "shop-cream-cable": { url: "https://fourobjects.com/cdn/shop/files/ARAN_SWEATER-FOUR-OBJECTS_copy_1800x1800.jpg?v=1796681575", store: "Four Objects", page: "https://fourobjects.com/products/aran-sweater" },
   "shop-pink-oxford": { url: "https://us.drakes.com/cdn/shop/files/DR2A4A22446-08990-1.jpg?v=1721744058&width=1000", store: "Drake's", page: "https://us.drakes.com/products/pink-pinpoint-oxford-cotton-cloth-button-down-shirt-1" },
   "shop-sage-tee": { url: "https://printnatural.com/cdn/shop/files/sage_2ca201ce-b117-4e7a-a6af-dc127a1ae039_2048x.jpg?v=1730488022", store: "Print Natural", page: "https://printnatural.com/products/los-angeles-apparel-garment-dye-tee-1801gd" },
