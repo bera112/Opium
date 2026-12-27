@@ -15,9 +15,12 @@ export const DEFAULT_STYLES: Record<Shape, Style[]> = {
 export const worn = (i: { name: string; category?: string }) => (!i.category || i.category === 'accessory') && /\bhijab|\bkhimar|\bniqab|\bhead ?scar|\bturban/i.test(i.name);
 
 /** Pieces made for one thing. They wait for it: nobody wears a wedding dress to the office or rain boots to dinner. */
-export type Purpose = 'bride' | 'wet' | 'sun' | 'swim' | 'ski' | 'gym';
+export type Purpose = 'bride' | 'wet' | 'sun' | 'swim' | 'ski' | 'gym' | 'xmas' | 'bed' | 'party';
 const PURPOSE: [RegExp, Purpose][] = [
   [/\bwedding (?:dress|gown)\b|\bbridal\b/i, 'bride'],
+  [/\b(?:christmas|xmas|ugly|santa|reindeer|halloween)\b/i, 'xmas'],
+  [/\bpajamas?\b|\bpyjamas?\b|\bpjs?\b|\bslippers?\b|\bnight ?(?:gown|shirt|dress)\b|\b(?:bath)?robe\b|\bsleep\b/i, 'bed'],
+  [/\bsequin|\bglitter|\brhinestone|\bsparkl/i, 'party'],
   [/\brain ?boots?\b|\bwellies\b|\bwellingtons?\b|\bwaders\b/i, 'wet'],
   [/\bstraw\b|\bsun ?hat\b|\bpanama hat\b/i, 'sun'],
   [/\bswim(?:ming)?\b|\bswim(?:wear|suit)\b|\bboard ?shorts\b|\btrunks\b|\brash ?guard\b|\bcover[- ]?up\b/i, 'swim'],

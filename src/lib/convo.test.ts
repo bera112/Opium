@@ -161,3 +161,12 @@ it('keeps pieces made for one thing until that thing', () => {
   expect(all('beach day')[0]).toMatch(/swim trunks/);
   expect(all('gym')[0]).toMatch(/Gym shorts/);
 });
+
+it('has manners: nothing loud at a funeral, nothing precious on a hike', () => {
+  const mine = 'christmas sweater, crop top, silk blouse, grey sweater, pajama pants, leather pants, black trousers, ripped jeans, blue jeans, sequin dress, black dress, fur coat, navy coat, denim jacket, slippers, heels, hiking boots, black loafers, white sneakers, clutch, wool scarf'.split(', ').flatMap((n, k) => pieceFrom(n, `m${k}`) ?? []);
+  const all = (q: string) => localAnswer(q, { ...ctx, wardrobe: mine, lookup: (id: string) => mine.find((i) => i.id === id) } as AssistantContext).outfits!.flatMap((o) => o.itemIds.map((id) => mine.find((i) => i.id === id)!.name)).join();
+  for (const q of ['funeral', 'job interview', 'office', 'church']) expect(all(q), q).not.toMatch(/Christmas|Crop|Pajama|Leather|Ripped|Sequin|Slippers|Hiking|Clutch/);
+  expect(all('hike')).not.toMatch(/Silk|Fur|Heels|loafers|dress|Clutch|Pajama/);
+  expect(all('new years eve party')).toMatch(/Sequin/);
+  expect(all('what should i wear today')).not.toMatch(/Christmas|Pajama|Slippers/);
+});

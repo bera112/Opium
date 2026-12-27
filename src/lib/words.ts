@@ -129,6 +129,11 @@ export interface Scene {
   swim?: boolean;
   ski?: boolean;
   bride?: boolean;
+  xmas?: boolean;
+  /** Work, prayer, a goodbye, a judge: covered up and nothing loud. */
+  proper?: boolean;
+  /** Moving outdoors or at the gym: trousers, flat shoes, nothing precious. */
+  active?: boolean;
   /** Weddings, parties, a night out: dress up and have fun with it. */
   festive?: boolean;
   /** Pieces in the asked color; `word` is how to say it, `all` when it should be head to toe. */
@@ -180,6 +185,9 @@ export function sceneIn(question: string): Scene {
   if (/\bfreezing\b(?! rain)|\bbelow zero\b|\bsub-?zero\b|\bfrostbite|\barctic\b|\b(?:ice|snow)[- ]?(?:skat|board)|\bski(?:ing)?\b|\bsledding\b/.test(q)) scene.frozen = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
   if (/\bbeach\b(?! wedding)|\bpool\b|\bswim|\bwater ?park\b|\blake (?:day|house)\b|\bsnorkel|\bsurf/.test(q)) scene.swim = true;
+  if (/\bchristmas\b|\bxmas\b|\bugly (?:christmas )?sweater\b|\bholiday (?:party|sweater)\b/.test(q)) scene.xmas = true;
+  if (/\boffice\b|\b(?:to|for|at) work\b|\bworkday\b|\binterview|\bfuneral|\bmemorial service\b|\bwake\b(?! up)|\bchurch\b|\bmosque\b|\btemple\b|\bsynagogue\b|\bmass\b|\bcourt\b|\bmeeting\b|\bpresentation\b|\bschool\b(?! dance)|\bmeet(?:ing)? (?:his|her|their|the|my) \w*(?:parents|mom|dad|family|in-?laws)\b|\bgraduation\b|\bconference\b/.test(q)) scene.proper = true;
+  if (/\bgym\b|\bworkout|\bhik(?:e|ing)\b|\btrail\b|\bclimbing\b|\b(?:go(?:ing)? )?(?:for a )?(?:run|jog)(?:ning|ging)?\b(?! (?:late|out|errands|into|to))|\byoga|\bpilates|\bcamping\b|\bbik(?:e|ing)\b|\bcycling\b|\b(?:playing|play) (?:soccer|football|basketball|tennis|volleyball|golf)\b/.test(q)) scene.active = true;
   if (/\bski(?:ing)?\b|\bsnowboard|\bsledding\b|\bsnow (?:day|tubing)\b|\bsnowball\b/.test(q)) scene.ski = true;
   if (/\bmy (?:own )?wedding\b|\bi'?m (?:getting married|the bride)\b/.test(q)) scene.bride = true;
   if (/\bwindy?\b|\bbreezy\b|\bgusty\b/.test(q)) scene.wind = true;

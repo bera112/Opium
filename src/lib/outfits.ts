@@ -251,7 +251,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
     if (!p || purposes.includes(p)) return false;
     if (p === 'sun') return season === 'fall' || season === 'winter' || purposes.includes('gym') || purposes.includes('wet');
     if (p === 'gym' && (occasion === 'sporty' || season === 'summer')) return false;
-    return p === 'bride' || everyday.has(i.category) || i.category === 'accessory' || i.category === 'outerwear';
+    return p === 'bride' || p === 'xmas' || p === 'bed' || everyday.has(i.category) || i.category === 'accessory' || i.category === 'outerwear';
   };
   // No winter coat: a fall one over a sweater beats going out without.
   const coatless = season === 'winter' && !pool.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes('winter')));

@@ -447,6 +447,31 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
   return pool;
 }
 
+const LOUD = /\b(?:crop(?:ped)? (?:top|tee)|corset|bustier|tube|bralette|cami|mini|micro|ripped|distressed|leather pants|graphic|band|jersey|hawaiian|clutch|fishnets?|sheer|mesh|backless|tank)\b/i;
+const ROUGH = /\b(?:hiking|running|crocs|flip ?flops?|slides|trail|snow|work) ?(?:boots|shoes|sneakers)?\b/i;
+const FRAGILE = /\b(?:fur|trench|camel|cashmere|silk|satin|velvet|leather pants|suit|corset|clutch|linen|suede|sequin|wool coat|wool trousers)\b/i;
+/** What to leave on the rail for this occasion, as long as something else can take its place. */
+function mannered(all: Item[], scene: Scene, occasion: Style | undefined, lock: Item[]): Item[] {
+  let pool = all;
+  const drop = (bad: (i: Item) => boolean) => {
+    const left = pool.filter((i) => lock.includes(i) || !bad(i));
+    const has = (c: string) => left.some((i) => i.category === c);
+    const pair = has('top') && has('bottom');
+    pool = pool.filter((i) => left.includes(i) || !(['outerwear', 'accessory'].includes(i.category) || (i.category === 'shoes' ? has('shoes') : i.category === 'dress' ? pair : pair || has('dress'))));
+  };
+  if (scene.active) {
+    for (const shoe of ['heels', 'sandals', 'dressShoes', 'flats']) drop((i) => i.shape === shoe);
+    drop((i) => i.shape === 'blazer' || ['tie', 'jewelry', 'bag'].includes(i.shape) && !/backpack/i.test(i.name));
+    drop((i) => i.category === 'dress' || i.shape === 'skirt' || FRAGILE.test(i.name));
+  } else if (scene.proper || occasion === 'smart' || occasion === 'formal') {
+    drop((i) => ROUGH.test(i.name));
+    if (scene.proper) drop((i) => LOUD.test(i.name));
+  }
+  if (scene.season === 'summer') drop((i) => /\b(?:wool|cable|fleece|velvet|corduroy|leather pants|fur|flannel|turtleneck)\b/i.test(i.name));
+  if (scene.snow || scene.frozen) drop((i) => /\b(?:sun ?dress|linen|sandals|crop|tube|tank|mini)\b/i.test(i.name));
+  return pool;
+}
+
 /** Says so when the closet can't quite dress someone for the occasion. */
 const shortOf = (occasion: Style | undefined, relaxed: Style | 'any' | undefined) =>
   !occasion || !relaxed
@@ -532,12 +557,12 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
   }
   // It's always gym season.
   const season = scene.season ?? (scene.gym && occasion === 'sporty' ? 'any' : currentSeason());
-  const purposes: Purpose[] = [scene.rain || scene.snow ? 'wet' : undefined, scene.swim ? 'swim' : undefined, scene.ski || scene.snow ? 'ski' : undefined, scene.gym ? 'gym' : undefined, scene.bride ? 'bride' : undefined].filter((p) => !!p) as Purpose[];
+  const purposes: Purpose[] = [scene.rain || scene.snow ? 'wet' : undefined, scene.swim ? 'swim' : undefined, scene.ski || scene.snow ? 'ski' : undefined, scene.gym ? 'gym' : undefined, scene.bride ? 'bride' : undefined, scene.xmas ? 'xmas' : undefined, scene.indoors ? 'bed' : undefined, scene.festive ? 'party' : undefined].filter((p) => !!p) as Purpose[];
   const fancy = occasion === 'formal' || w.dress > 0;
   const dressed = fancy ? dressedUp(all) : all;
   // Nobody said how cold it is, but it's winter: leave the shorts at home, unless it's for the gym.
   const cool = scene.cool || (!scene.season && season === 'winter' && !scene.gym && !scene.indoors);
-  const pool = scene.season || scene.rain || scene.indoors || cool ? forWeather(dressed, { ...scene, cool }, w.warm > 0, lock) : dressed;
+  const pool = mannered(scene.season || scene.rain || scene.indoors || cool ? forWeather(dressed, { ...scene, cool }, w.warm > 0, lock) : dressed, scene, occasion, lock);
   const recent = Date.now() - 3 * 86400000;
   const seen = new Set(shown.flat());
   const before = new Set(shown.map((ids) => [...ids].sort().join('|')));
