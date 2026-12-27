@@ -87,6 +87,13 @@ export async function deleteBackup() {
   announce();
 }
 
+const TOLD = 'hanger-backup-told';
+/** True once: a closet of someone's own that lives only on this device. */
+export function backupWorthMentioning(own: number): boolean {
+  return REMOTE_ON && own >= 5 && !read(CODE) && !read(TOLD);
+}
+export const backupMentioned = () => write(TOLD, '1');
+
 export function useBackupCode(): string | undefined {
   const [code, setCode] = useState(backupCode);
   useEffect(() => {

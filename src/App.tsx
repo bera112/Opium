@@ -4,7 +4,7 @@ import { Launch } from './components/Launch';
 import { useAiBusy } from './lib/aiBusy';
 import { useGlide } from './lib/glide';
 import { useMicro } from './lib/micro';
-import { celebrate, markLaunched } from './lib/motion';
+import { celebrate, markLaunched, reducedMotion } from './lib/motion';
 import { NavBar, type Shortcut } from './components/NavBar';
 import { SearchSheet } from './components/SearchSheet';
 import { useSwipe } from './lib/gestures';
@@ -43,7 +43,7 @@ import { keepStorePhoto } from './lib/image';
 import { notify } from './lib/notify';
 import { plural, dayKey, generateOutfits, matchStats } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
-import { deleteBackup } from './lib/remote';
+import { backupMentioned, backupWorthMentioning, deleteBackup } from './lib/remote';
 import { ConsentDialog, Settings, Welcome } from './components/AppScreens';
 import { hasAiConsent, registerConsentAsker, setConsentState } from './lib/consent';
 import { hideSplash, syncStatusBar, tap } from './lib/native';
@@ -252,6 +252,24 @@ export default function App() {
     setToast(t);
     window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), undo || action ? 6000 : 2400);
   };
+  // Once, after someone has put real work into their closet: a lost phone shouldn't mean a lost closet.
+  const ownPieces = state.wardrobe.filter((i) => !i.id.startsWith('own-')).length;
+  useEffect(() => {
+    if (modal || toast || !backupWorthMentioning(ownPieces)) return;
+    const t = window.setTimeout(() => {
+      backupMentioned();
+      flash('Your closet is only on this phone', undefined, {
+        label: 'Back it up',
+        run: () => {
+          setToast(null);
+          setModal({ kind: 'settings' });
+          window.setTimeout(() => document.querySelector('.settings .backup')?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }), 500);
+        },
+      });
+    }, 1500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownPieces, modal, toast]);
   /** Log a whole outfit for today, with Undo. */
   const wearToday = (ids: string[]) => {
     const before = state;

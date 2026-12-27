@@ -21,7 +21,7 @@ describe('wardrobe', () => {
     expect(wardrobeLayout([tee, jeans, boots, bag]).shelves).toHaveLength(1);
   });
   it('gives every hanging piece a rail that reaches it', () => {
-    for (const look of [[tee, jeans, boots, bag], [dress, boots, bag], [tee, bag]]) {
+    for (const look of [[tee, jeans, boots, bag], [dress, boots, bag], [tee, bag], [tee, jeans], [dress]]) {
       const { boxes, rails } = wardrobeLayout(look);
       for (const i of look.filter((x) => x.category !== 'shoes')) {
         const b = boxes[i.category]!;

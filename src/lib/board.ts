@@ -54,10 +54,14 @@ export function wardrobeLayout(items: Item[]): Wardrobe {
     shoes: extra ? { x: 53, y: 78, w: 40, h: 16, z: 3 } : { x: 52, y: 62, w: 42, h: 25, z: 3 },
   };
   // A dress takes the whole drop on the left, so its lower rail would cut across it.
+  // Nothing beside it: hang it in the middle, on a rail that runs all the way.
+  const alone = !extra && !of('shoes');
+  if (alone && !dress) boxes.bottom = { x: 27, y: 52, w: 46, h: 46, z: 2 };
+  if (alone && dress && !layer) boxes.dress = { x: 25, y: 5, w: 50, h: 90, z: 2 };
   const hangsLow = !!extra && !extraSits;
   const rails = [{ y: 5, w: 100 }];
   if (hangsLow && !dress) rails.push({ y: 52, w: 100 });
-  else if (of('bottom')) rails.push({ y: 52, w: 47 });
+  else if (of('bottom')) rails.push({ y: 52, w: alone ? 100 : 47 });
   if (hangsLow && dress) boxes.accessory = layer ? { x: 56, y: 50, w: 34, h: 25, z: 3 } : { x: 56, y: 5, w: 34, h: 36, z: 3 };
   const foot = (b: Box) => b.y + b.h;
   const shelves = [...(extraSits ? [foot(boxes.accessory!)] : []), ...(of('shoes') ? [foot(boxes.shoes!)] : [])];
