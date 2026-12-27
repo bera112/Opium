@@ -103,6 +103,8 @@ export function remark(items: Item[]): string | undefined {
   if (top?.shape === 'tee' && trousers?.shape === 'jeans') say.push('A tee and jeans is all about the fit, so keep the shoulders neat', 'Roll the tee sleeves once if they feel long');
   if (top?.shape === 'shirt' && trousers?.shape === 'jeans') say.push('The shirt sharpens the jeans, the jeans relax the shirt', 'Roll the sleeves twice and leave the top button open');
   if ((top?.shape === 'shirt' || top?.shape === 'blouse') && !/polo|overshirt|flannel|linen/i.test(top.name) && trousers?.shape === 'trousers') say.push(`Tuck the ${noun(top)} in and it looks twice as sharp`, `${noun(top) === 'blouse' ? 'Tuck the blouse in loosely' : 'Leave the top button open'} and it stays easy`);
+  // A tie and an open top button don't go together.
+  if (items.some((i) => i.shape === 'tie')) for (let n = say.length - 1; n >= 0; n--) if (/top button/.test(say[n])) say.splice(n, 1);
   const fresh = say.filter((x) => !told.includes(x.toLowerCase()));
   if (!fresh.length) return undefined;
   if (fresh.length < say.length) return fresh[0];

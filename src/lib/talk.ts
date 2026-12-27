@@ -206,6 +206,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:it'?s |its |it got |its getting |it'?s getting |but )?colder(?: (?:now|today|outside|than that))?[?.! ]*$/i, 'something warmer'],
   [/^(?:so )?what (?:can|do|else can) (?:you|u|this app|hanger) (?:do|help (?:me )?with)[?.! ]*$/i, 'help'],
   [/^plan (?:for )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)[?.! ]*$/i, '$1'],
+  [/^(?:can you |please )?(?:tone it down|calm it down|dial it (?:back|down)|less loud|less flashy|less busy|quieter)(?: a (?:bit|little))?[?.! ]*$/i, 'less colorful'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

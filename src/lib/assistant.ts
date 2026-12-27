@@ -1801,7 +1801,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     const near = localAnswer('what should i wear to a wedding', ctx);
     return { ...near, content: 'There’s no suit in your closet yet. If you own one, say “I have a navy suit” and I’ll hang it. Until then, this is the smartest you have.' };
   }
-  if (suit && /\b(?:buy|need|get) (?:a|another|a new) suit\b/i.test(question))
+  if (suit && /\b(?:buy|need|get|find|find me|want) (?:a|another|a new) (?:[a-z]+ )?suit\b/i.test(question))
     return { role: 'assistant', at: Date.now(), source: 'device', content: `You already have the ${suit[0].name.toLowerCase().replace(/ jacket$/, '').replace(/ blazer$/, ' suit')}, and one good suit covers weddings, interviews and funerals. A second shirt or tie changes it more than a second suit would.`, followUps: ['What goes with my suit?'] };
   if (suit && MY_SUIT.test(question) && !/\b(?:buy|need|get|rent|worth|invest)\b/i.test(question)) {
     const halves = suit.map((i) => i.name.toLowerCase());
@@ -2493,7 +2493,8 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   const tone = MOURNING.test(q) ? /casual|statement|touch of|^Complementary|^Crisp|street/ : occasion === 'formal' || relaxed ? /casual|street/ : undefined;
   // "Barbie" without anything pink isn't Barbie, and saying nothing would sound like it is.
   const pale = scene.taste?.word === 'Barbie' && !looks[0].items.some((i) => scene.taste!.fit(i) > 0) ? 'You don’t have anything pink for this weather, so this is the closest. ' : '';
-  const opening = `${absent}${note}${mood ?? ''}${pale}${setting(scene, looks[0], first.warm > 0)}`;
+  const bright = scene.taste?.word === 'goth' && looks[0].items.filter((i) => scene.taste!.fit(i) > 0).length < 2 ? 'You own hardly anything dark, so this only goes part of the way. ' : '';
+  const opening = `${absent}${note}${mood ?? ''}${pale}${bright}${setting(scene, looks[0], first.warm > 0)}`;
   return {
     ...base,
     content: looks[0] ? `${opening || freshOf(LEAD, pickOf(looks[0].key))}${describe(looks[0], true, tone)}`.trim() : opening,
