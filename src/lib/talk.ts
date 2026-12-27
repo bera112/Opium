@@ -114,6 +114,13 @@ const SLIPS: [RegExp, string][] = [
   [/\broadtrip(s?)\b/gi, 'road trip$1'],
   [/\bday ?trips?\b/gi, 'walking around all day'],
   [/^(?:(?:an? |my )?(?:outfit|look)s? (?:for|on) (?:a |the |my |our )?(?:long )?road trip|(?:long )?road trip (?:outfit|look|fit)s?)[?.! ]*$/i, 'outfit for a long car ride'],
+  [/\binformal\b/gi, 'casual'],
+  [/\b(?:public transport(?:ation)?|train|bus|subway|morning|daily|long)? ?commut(?:e|ing)(?: to (?:work|the office))?\b/gi, ' going to work '],
+  [/\b(?:passport|visa|license|linkedin|id) (?:photo|picture|pic)s?\b/gi, 'headshot'],
+  [/^(?:i (?:want|need|have) to |how (?:do|can) i |help me )?(?:look|be|feel) (?:more )?(?:attractive|hot|sexy|good looking|handsome|pretty|beautiful|gorgeous|stunning|cute)(?: (?:tonight|today|for (?:him|her|them)))?[?.! ]*$/i, 'outfit for a date'],
+  [/\b(?:taking|riding|catching|on) (?:the )?(?:train|bus|subway|metro) to (?:see|visit) (?:my|a|some|the)\b/gi, 'visiting my'],
+  [/\bice cream social\b/gi, 'coffee with friends'],
+  [/\b(?:dog|cat|pet|golden retriever|husky) (?:hairs?|fur) (?:on|all over|off)\b/gi, 'pet hair on'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

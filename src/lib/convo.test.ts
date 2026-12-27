@@ -212,3 +212,11 @@ it('never takes stripes for a trip, and rules out prints and jewelry', () => {
     expect(t.content, q).not.toMatch(/pack/);
   }
 });
+
+it('does not find "sport" in passport, "active" in attractive or "formal" in informal', () => {
+  for (const q of ['i want to look attractive', 'passport photo', 'informal dinner', 'public transport commute']) {
+    const t = talk(q)[0];
+    expect(t.outfits?.length, q).toBeGreaterThan(0);
+    expect(t.content, q).not.toMatch(/sports|full formal/);
+  }
+});

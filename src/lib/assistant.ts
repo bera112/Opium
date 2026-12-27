@@ -321,9 +321,9 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\beid\b|\biftar\b|\bramadan\b|\bsuhoor\b|\bhanukkah\b|\bpassover\b|\bdiwali\b|\bseder\b|\blunar new year\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bchristening\b|\bfirst communion\b|\bquincea[nñ]era\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
   [MOURNING, 'formal'],
   [/\bred carpet\b/, 'formal'],
-  [/wedding|formal|interview|gala|black tie|ceremony|graduation|\bprom\b/, 'formal'],
+  [/wedding|\b(?:semi-?)?formal|interview|gala|black tie|ceremony|graduation|\bprom\b/, 'formal'],
   [/\b(?:her|his|their|the) (?:parents|family|mom|mum|dad|folks)\b|\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|\bsexy\b|\bhot girl\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\bsteak ?house\b|\bbistro\b|\brooftop\b|\bspeakeasy\b|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
-  [/gym(?! then| and then)|(?<!\bi )\brun\b|\bhoop(?:ing|s)\b(?! earring)|\brunning\b(?! (?:late|low|out|around|behind|errands))|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
+  [/gym(?! then| and then)|(?<!\bi )\brun\b|\bhoop(?:ing|s)\b(?! earring)|\brunning\b(?! (?:late|low|out|around|behind|errands))|\bsport|\bhik(e|ing)\b|workout|yoga|\bactive\b|\bactivewear\b|tennis|\bgolf/, 'sporty'],
   [/street|concert|\b(?:nba|nfl|mlb|nhl|basketball|football|baseball|hockey|soccer) (?:game|match)\b|\bcourtside\b|\btail ?gat|\bgrunge|\bedgy\b|festival|\bskate ?(?:park|board)/, 'street'],
   [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bfishing\b|\bhunting\b|\bbik(?:e|ing)\b|\bcycling\b|\bzoo\b|\bescape room\b|\bpaintball\b|\bboat\b|\bcruise\b|\btrain ride\b|\bshopping\b|\bvolunteer|\bsoccer mom\b|\b(?:baseball|football|basketball|hockey|soccer) (?:game|match)\b|\bstadium\b|\bmuseum\b|\bbowling\b|\bkaraoke\b|\btrivia\b|\barcade\b|\b(?:ice|roller)[- ]skat|\bsledding\b|\bski(?:ing|s)?\b|\bsnowboard|\bdentist\b|\bdoctor|\bcoffee\b(?! ?stain)|\b(?:farmers|flea|christmas) market\b|\bpark\b|\blibrary\b|\baquarium\b|\bmall\b|\bpumpkin patch\b|\bapple picking\b|\bboardwalk\b|\bmini ?golf\b|\blaser tag\b|\btheme park\b|\bdisney|\bbabysit|\bstudying\b|\bvet\b|\bhaircut\b|\bbarber\b|\bsleepover\b|\bhangout|\bhang(?:ing)? out\b|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
   [/\bi'?m an? (?:\w+ )?(?:teacher|lawyer|attorney|accountant|banker|consultant|realtor|receptionist|manager|professor|assistant|doctor|paralegal|broker|journalist|librarian)\b/, 'smart'],
@@ -1741,7 +1741,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (!photo && (LOST.test(a.content) || /^Good to know/.test(a.content))) a = aboutThat(question, history, ctx) ?? a;
   // "Something relaxed" with nothing on screen to change: start one.
   if (!photo && LOST.test(a.content) && /^(?:show me |i want |give me |how about |maybe )?(?:something|anything|an outfit|a look) (?:more |a bit |a little )?[a-z]+(?: please)?[\s.!?]*$/i.test(question)) {
-    const b = answerTo(/\b(?:else|new|different|other)\b/i.test(question) ? 'what should i wear today' : `what should i wear today, ${question.replace(/relaxed|chill|comfier/i, 'casual')}`, ctx);
+    const b = answerTo(/\b(?:else|new|different|other)\b/i.test(question) ? 'what should i wear today' : `what should i wear today, ${question.replace(/\b(?:relaxed|chill|comfier)\b/i, 'casual')}`, ctx);
     if (b.outfits?.length) a = b;
   }
   // "No boots" holds until they ask about something new or ask for boots again.
