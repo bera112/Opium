@@ -139,9 +139,9 @@ export interface BoardPiece {
 }
 
 /** The Style it board exactly as arranged: same board colour, same positions, 1080×1350. */
-export async function renderBoard(pieces: BoardPiece[], bg: string, wood = false): Promise<string> {
+export async function renderBoard(pieces: BoardPiece[], bg: string, wood = false, ratio = 1.25): Promise<string> {
   const W = 1080;
-  const H = 1350;
+  const H = Math.round(W * Math.min(1.6, Math.max(0.9, ratio)));
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;

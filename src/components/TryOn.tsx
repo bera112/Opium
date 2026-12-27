@@ -170,13 +170,15 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   const bg = BOARDS.find((b) => b.id === board)!;
   const exportImage = async () => {
     setExporting(true);
+    // The picture keeps the shape the board has on this screen, so it matches the arrangement.
+    const ratio = stage.current ? stage.current.offsetHeight / stage.current.offsetWidth : undefined;
     try {
       const pieces = items.flatMap((it) => {
         const b = boxes[it.category];
         const o = offsets[it.id] ?? { dx: 0, dy: 0 };
         return b ? [{ item: it, x: b.x + o.dx, y: b.y + o.dy, w: b.w, h: b.h, z: b.z }] : [];
       });
-      setPreview(await renderBoard(pieces, washFor(bg), board === 'outfit'));
+      setPreview(await renderBoard(pieces, washFor(bg), board === 'outfit', ratio));
     } catch {
       setSay('Couldn’t make the image. Try again.');
     } finally {
@@ -231,7 +233,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
               aria-label={`${it.name}. Tap to change, drag to move.`}
             >
               {main && <SpotRings />}
-              <ItemArt item={it} className="board-art" />
+              <ItemArt item={it} className="board-art" laid />
               {locked.has(it.category) && (
                 <span className="board-lock" aria-hidden>
                   <Icon name="lock" size={12} />

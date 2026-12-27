@@ -174,7 +174,7 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 .empty-state h2, .detail h2, .welcome p, .empty-state p { text-wrap: balance; }
 /* Changing a piece needs more room below, so the board gives some up and Shuffle stays in reach. */
 .board { transition: height 0.4s var(--ease); }
-.board-screen .board { aspect-ratio: auto; height: min(calc((min(100vw, var(--phone)) - 2 * var(--pad)) * 1.25), calc(100dvh - 268px - max(12px, var(--top)) - var(--low))); }
+.board-screen .board { aspect-ratio: auto; height: min(calc((min(100vw, var(--phone)) - 2 * var(--pad)) * 1.5), calc(100dvh - 268px - max(12px, var(--top)) - var(--low))); }
 .board-screen:has(.fit-piece.on) .board { height: clamp(220px, calc(100dvh - 392px - max(12px, var(--top)) - var(--low)), calc((min(100vw, var(--phone)) - 2 * var(--pad)) * 1.25)); }
 @media (prefers-reduced-motion: reduce) { .board { transition: none; } }
 /* In daylight the seams are the darkest thing around: soften them where words sit on top. */

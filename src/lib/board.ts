@@ -8,7 +8,7 @@ export function boardLayout(cats: Set<Category>): Partial<Record<Category, Box>>
     return {
       dress: { x: 6, y: 4, w: 50, h: 78, z: 2 },
       outerwear: { x: 52, y: 3, w: 44, h: 46, z: 1 },
-      shoes: { x: 50, y: 74, w: 40, h: 22, z: 3 },
+      shoes: { x: 55, y: 77, w: 34, h: 18, z: 3 },
       accessory: { x: 58, y: 48, w: 34, h: 24, z: 3 },
     };
   if (cats.has('outerwear'))
@@ -16,13 +16,13 @@ export function boardLayout(cats: Set<Category>): Partial<Record<Category, Box>>
       outerwear: { x: 3, y: 3, w: 50, h: 52, z: 1 },
       top: { x: 48, y: 5, w: 46, h: 40, z: 2 },
       bottom: { x: 10, y: 48, w: 40, h: 50, z: 2 },
-      shoes: { x: 50, y: 74, w: 40, h: 22, z: 3 },
+      shoes: { x: 55, y: 77, w: 34, h: 18, z: 3 },
       accessory: { x: 58, y: 47, w: 34, h: 25, z: 3 },
     };
   return {
     top: { x: 6, y: 3, w: 54, h: 44, z: 2 },
     bottom: { x: 12, y: 46, w: 42, h: 52, z: 1 },
-    shoes: { x: 52, y: 66, w: 40, h: 22, z: 3 },
+    shoes: { x: 57, y: 72, w: 34, h: 20, z: 3 },
     accessory: { x: 60, y: 38, w: 34, h: 28, z: 3 },
   };
 }

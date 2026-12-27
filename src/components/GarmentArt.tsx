@@ -12,7 +12,7 @@ const SHOES = new Set<Shape>(['sneakers', 'boots', 'dressShoes', 'heels', 'flats
 const STANDS = (shape: Shape) => shape === 'cap' || shape === 'beanie' || shape === 'belt' || SHOES.has(shape);
 
 /** A piece without a photo: drawn in its own color, with light from the front. */
-export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { shape: Shape; color: string; size?: string | number; tight?: boolean; name?: string }) {
+export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { shape: Shape; color: string; size?: string | number; tight?: 'hung' | 'laid'; name?: string }) {
   const svg = useRef<SVGSVGElement>(null);
   const id = useId().replace(/:/g, '');
   // Hanging and standing pieces end at their own edge, not at the drawing's empty margin.
@@ -28,7 +28,7 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
   const ink = dark ? '#fff' : '#000';
   const edge = dark ? 0.2 : l > 0.85 ? 0.2 : 0.26;
   return (
-    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight ? (STANDS(shape) || isClutch(name) ? 'xMidYMax meet' : 'xMidYMin meet') : undefined} width={size} height={size} role="img" aria-hidden="true">
+    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight === 'hung' ? (STANDS(shape) || isClutch(name) ? 'xMidYMax meet' : 'xMidYMin meet') : undefined} width={size} height={size} role="img" aria-hidden="true">
       <linearGradient id={`${id}s`}>
         <stop offset="0" stopColor="#000" stopOpacity={dark ? 0.3 : 0.17} />
         <stop offset="0.24" stopColor="#000" stopOpacity="0.02" />
@@ -83,8 +83,8 @@ function Hook({ clips }: { clips: boolean }) {
   );
 }
 
-/** One piece. `stored` hangs it from a rail or stands it on a shelf, for places that draw one. */
-export function ItemArt({ item, className = '', stored }: { item: Item; className?: string; stored?: 'rail' | 'shelf' }) {
+/** One piece. `stored` hangs it from a rail or stands it on a shelf, for places that draw one; `laid` fills its box edge to edge. */
+export function ItemArt({ item, className = '', stored, laid }: { item: Item; className?: string; stored?: 'rail' | 'shelf'; laid?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   // Store photos show with their background removed; until that's ready only the glow shows.
   const cut = useStoreCut(item.image, box);
@@ -100,7 +100,7 @@ export function ItemArt({ item, className = '', stored }: { item: Item; classNam
     cut === null ? null : src ? (
       <img key={src} src={src} alt={item.name} className={waited.current ? 'arrives' : undefined} loading={cut ? undefined : 'lazy'} draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
     ) : (
-      <GarmentSvg shape={item.shape} color={item.color} tight={!!stored} name={item.name} />
+      <GarmentSvg shape={item.shape} color={item.color} tight={stored ? 'hung' : laid ? 'laid' : undefined} name={item.name} />
     );
   return (
     <div ref={box} className={`art ${stored === 'rail' ? 'hung' : stored ? 'stands' : ''} ${className} ${src ? (bare ? 'cut' : 'photo') : 'drawn'}`} style={{ '--item': item.color } as CSSProperties}>
