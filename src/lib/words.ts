@@ -73,6 +73,8 @@ export interface Scene {
   season?: Season;
   snow?: boolean;
   rain?: boolean;
+  /** Under 68 °F: too cool for bare legs. */
+  cool?: boolean;
   /** At home or on camera: no coat needed. */
   indoors?: boolean;
   /** Pieces in the asked color; `word` is how to say it, `all` when it should be head to toe. */
@@ -102,6 +104,7 @@ export function sceneIn(question: string): Scene {
     const n = Number(t[1]);
     const f = t[2] === 'f' || (t[2] !== 'c' && (n > 45 || fahrenheit())) ? n : n * 1.8 + 32;
     scene.season = f >= 76 ? 'summer' : f >= 60 ? 'spring' : f >= 46 ? 'fall' : 'winter';
+    if (f < 68) scene.cool = true;
   } else scene.season = SEASON_WORDS.find(([re]) => re.test(q))?.[1];
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
@@ -113,7 +116,8 @@ export function sceneIn(question: string): Scene {
   if (c) {
     const names = FAMILY[c[2]];
     scene.color = { word: c[2], all: /all|head|mono|tonal|only|dressed/.test(c[1]), hit: (i) => names.includes(colorName(i.color)) };
-  } else if (/\bcolou?rful|\bbright|\bpop of colou?r|\bmore colou?r\b/.test(q)) scene.color = { word: 'color', all: false, hit: (i) => !isNeutral(i.color) };
+  } else if (/\bcolou?rful|\bbright|\bpop of colou?r|\bmake it pop\b|\bmore colou?r\b/.test(q)) scene.color = { word: 'color', all: false, hit: (i) => !isNeutral(i.color) };
+  else if (/\bmonochrom|\btonal\b|\bone colou?r\b/.test(q)) scene.color = { word: 'black', all: true, hit: (i) => FAMILY.black.includes(colorName(i.color)) };
   else if (/\bneutrals?\b/.test(q)) scene.color = { word: 'neutrals', all: true, hit: (i) => isNeutral(i.color) };
   else if (/\bfuneral|\bmemorial\b|\bwake\b/.test(q)) scene.color = { word: 'dark', all: false, hit: (i) => ['Black', 'Charcoal', 'Navy', 'Indigo'].includes(colorName(i.color)) };
   return scene;

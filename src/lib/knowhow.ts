@@ -39,6 +39,11 @@ const FACTS: [RegExp, string][] = [
   [/denim (on|with) denim|double denim|jean jacket.*jeans|denim jacket.*(with|and) (my )?jeans/, 'Yes, as long as the two blues are clearly different, like a light jacket with dark jeans. A plain tee between them keeps it calm.'],
   [/(sneakers|trainers).*\bsuit\b|\bsuit\b.*(sneakers|trainers)/, 'Yes, if they’re plain, clean leather ones, and the trousers end right at the shoe. Keep it for relaxed offices, dinners and parties. For an interview, a funeral or a formal wedding, wear leather shoes.'],
   [/socks.*(loafers|sandals)|(loafers|sandals).*socks/, 'No-show socks with loafers in warm weather, fine dark or ribbed socks when it’s cold. Socks with sandals only work if they look like you meant it: thick, plain and clean.'],
+  // How it should fit.
+  [/(how|where).*(blazer|suit|jacket|coat).*\bfit\b/, 'The shoulder seam ends where your shoulder does, and it closes without pulling into an X. Sleeves stop at the wrist bone, so a little shirt shows. A coat needs room for a sweater under it.'],
+  [/(how|where).*(jeans|pants|trousers|chinos).*\bfit\b/, 'They stay up without a belt and you can slip two fingers in at the waist. No pulling across the front, and the hem just touches the shoe.'],
+  [/(how|where).*(shirt|tee|top|sweater).*\bfit\b/, 'The seam sits at the edge of your shoulder, and you can pinch an inch or two of fabric on each side. It ends around the middle of your fly.'],
+  [/colou?r (of )?(shoes|sneakers|boots).*(black) (pants|trousers|jeans)|(shoes|boots).*(go|match).*black (pants|trousers|jeans)/, 'Black is the smartest, and white sneakers make it relaxed. Brown works too if it’s clearly brown, like tan or chestnut.'],
   // Dress codes.
   [/(what|mean|define|explain).*business casual|business casual\?*$/, 'Business casual is trousers or chinos with a shirt, blouse or fine knit, and leather shoes or very clean plain sneakers. No tie, no hoodie, no shorts.'],
   [/(what|mean|define|explain).*smart casual|smart casual\?*$/, 'Smart casual mixes one dressy piece with relaxed ones: dark jeans with a shirt and loafers, or chinos with a knit and clean sneakers.'],
