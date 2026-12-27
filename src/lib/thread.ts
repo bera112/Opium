@@ -1,0 +1,98 @@
+import type { AssistantTurn } from './assistant';
+import type { Item } from '../types';
+import { priceValue } from './money';
+import { meant, placeOf } from './words';
+
+/** The one kind of thing a line is about, like "jacket", or nothing. */
+const shapeWord = (t: string) => {
+  const w = meant(t, [])?.word;
+  return w && !/^(?:black|white|brown|navy|grey|red|green|blue|beige|pink|leather)$/.test(w) ? w : undefined;
+};
+
+/**
+ * What a short line means after what was just said. "It's in Bali" after "help me pack" is about
+ * the trip, and "she's kind of fancy" after a date outfit asks for something dressier.
+ * Gives back the full question, or the same words when they already stand alone.
+ */
+export function inThread(question: string, history: AssistantTurn[], own: Item[], lookup: (id: string) => Item | undefined): string {
+  const q = question
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/[?!.]+$/, '')
+    .trim()
+    .replace(/^(?:(?:and|ok|okay|so|but|oh|well|yes|yeah|also) )+/, '');
+  const said = history[history.length - 1];
+  if (!said || q.split(' ').length > 9) return question;
+  const mine = history.filter((t) => t.role === 'user').map((t) => t.content);
+
+  const isTrip = (t: AssistantTurn) => !!t.actions?.some((a) => a.type === 'go' && a.to === 'pack');
+  const trip = history.slice(-6).map(isTrip).lastIndexOf(true);
+  const packed = trip > 0;
+  if (packed) {
+    // The place and the length may each have come in their own line.
+    const told = mine.slice(-4).reverse().map((t) => t.toLowerCase().replace(/[?!.]+$/, ''));
+    const days = /\b(?:\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]*(?:day|night|week)s?\b|\b(?:long )?weekend\b/;
+    const to = /\b(?:in|to) (?:the )?((?!(?:pack|go|bring|wear|my|a|an)\b)[a-z][a-z' ]*?)(?= for | in (?:the )?(?:winter|summer|spring|fall)|$)/;
+    const where = told.map((t) => placeOf(t) ?? to.exec(t)?.[1]).find(Boolean);
+    const long = told.map((t) => days.exec(t)?.[0]).find(Boolean);
+    const place = /^(?:it'?s |its |it is |we'?re |we are |i'?m |i am )?(?:going |flying |heading )?(?:in|to) ([a-z][a-z' ]+)$/.exec(q)?.[1] ?? (placeOf(q) === q ? q : undefined);
+    if (place && !/^(?:the )?(?:wash|laundry|morning|evening|office|gym|pack|bed|work|bring|wear|my|a)\b/.test(place)) return `pack for ${long ?? '5 days'} in ${place}`;
+    const span = /^(?:it'?s |its |it is |we'?re there |i'?m there |we'?re going |i'?m going )?(?:for )?(?:about |like |only |just )?(?:a |the )?(.+)$/.exec(q)?.[1];
+    const whole = /^(?:it'?s |its |we'?re there |i'?m there |we'?re going |i'?m going )?(?:for )?(?:about |like |only |just |make it )?((?:\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]*(?:day|night|week)s?|(?:a |the )?(?:long )?weekend)$/.exec(q)?.[1];
+    if (span && whole) return `pack for ${whole}${where ? ` in ${where}` : ''}`;
+    const event = /^(?:(?:what|how) about |something |what (?:do|should|will) i wear )(?:for |to )(?:a |the )?(dinners?|breakfast|the beach|beach|hiking|sightseeing|a night out|nights? out|clubbing|the pool|pool)$/.exec(q)?.[1];
+    if (event && where) return `what should i wear to ${event.replace(/^dinners$/, 'dinner')} in ${where}`;
+  }
+
+  // In the middle of shopping, a kind of thing is what to look for next.
+  const asked = [...mine].reverse().find((t) => /\b(?:buy|shop|find|need|get|under \$?\d+)\b/i.test(t));
+  if (said.picks?.length && !said.outfits?.length) {
+    const more = /^(?:maybe |like |something like |more like |i was thinking (?:of |about )?|i want |looking for )?(?:an? |some )([a-z]+(?: [a-z]+)?)$/.exec(q)?.[1];
+    if (more && meant(more, []) && !/\b(?:outfit|look|bit|lot)\b/.test(more)) return `find me a ${more}`;
+    const not = /^(?:not|no|nothing) ([a-z]+)$/.exec(q)?.[1];
+    const kind = [...mine].slice(-4).reverse().map((t) => (/\b(?:not|no|without)\b/i.test(t) ? undefined : shapeWord(t))).find(Boolean) ?? (asked ? shapeWord(asked) : undefined);
+    const price = /^(?:under|below|max|less than|up to) \$?(\d+)(?: (?:dollars|bucks))?$/.exec(q)?.[1];
+    const least = Math.min(...said.picks.map((p) => lookup(p.itemId)).map((i) => (i && priceValue(i)) || Infinity));
+    if (kind && least < Infinity && /^(?:anything |something |a |any )?(?:cheaper|less expensive)(?: ones?| options?)?$|^too (?:expensive|much|pricey)$/.test(q)) return `find me a ${kind} under ${Math.floor(least) - 1}`;
+    if (price && kind) return `find me a ${kind} under ${price}`;
+    if (not && kind && /^(?:leather|suede|wool|denim|black|white|brown|navy|grey|gray|red|green|blue|beige|pink)$/.test(not)) return `find me a ${kind}, not ${not}`;
+  }
+
+  // A question in between ("is black ok?") doesn't take the outfit off the table.
+  const worn = said.role === 'assistant' ? history.slice(-6).reverse().find((t) => t.outfits?.length)?.outfits?.[0]?.itemIds.map(lookup).filter((i): i is Item => !!i) : undefined;
+  if (worn?.length) {
+    // Who else will be there, and how they dress.
+    const crowd = /^(?:she|he|they|it|the (?:place|restaurant|crowd|office)|everyone|his (?:family|parents)|her (?:family|parents)|my boss)(?:'?s|'?re| is| are| looks?) (?:kind of |kinda |a bit |a little |pretty |really |very |quite |so |super |always |all )*(fancy|classy|posh|elegant|dressy|formal|bougie|stylish|well dressed|chill|casual|laid ?back|relaxed|low ?key|simple)$/.exec(q)?.[1];
+    if (crowd) return /chill|casual|laid|relaxed|low|simple/.test(crowd) ? 'more casual' : 'dressier';
+    if (/^(?:it'?s |its )?(?:at |for )(?:a |an )?(?:small |tech )?(?:startup|start-up|tech company|agency|creative (?:company|agency))$/.test(q)) return 'more casual';
+    const swap = /^(?:what if|can|could|should) i (?:just )?(?:wear|wore|do|use|put on) (?:the |my |a |an |some )?([a-z' -]+?)(?: instead| with (?:it|that|this))?$/.exec(q)?.[1];
+    if (swap && meant(swap, own) && own.some((i) => meant(swap, own)!.hit(i)) && !worn.some((i) => meant(swap, own)!.hit(i))) return `with the ${swap}`;
+    // The bag for that wedding, even when something else was said since.
+    if (!said.outfits?.length && /^(?:what|which) (?:bag|purse|shoes|coat|jacket)$/.test(q)) {
+      const at = history.map((t) => !!t.outfits?.length).lastIndexOf(true);
+      const ask = history.slice(0, at).reverse().find((t) => t.role === 'user' && t.content.split(' ').length > 3)?.content;
+      const bag = own.find((i) => i.shape === 'bag' && !i.away);
+      if (ask && /bag|purse/.test(q) && bag) return `${ask.replace(/[?!.]+$/, '')} with my ${bag.name.toLowerCase()}`;
+    }
+    // Thin heels sink.
+    if (/\b(?:on|in|across) (?:the )?(?:grass|gravel|sand|cobblestones?|lawn|garden|a field)\b/.test(q) && worn.some((i) => i.shape === 'heels') && own.some((i) => i.category === 'shoes' && i.shape !== 'heels')) return 'no heels';
+    if (/^(?:what|which) (?:bag|purse|handbag)(?: (?:should|do|can|would) i (?:take|bring|carry|use|wear))?$/.test(q)) {
+      const bag = own.find((i) => i.shape === 'bag' && !i.away);
+      if (bag && !worn.some((i) => i.shape === 'bag')) return `with the ${bag.name.toLowerCase()}`;
+    }
+  }
+  // "Is black ok?" a moment after a wedding or a funeral is about that day.
+  const color = /^(?:is|can i wear|would|could i wear|what about|how about) (?:all )?(black|white)(?: be)?(?: (?:ok|okay|fine|allowed|too much|bad|rude|weird))?$/.exec(q)?.[1];
+  const day = color ? [...mine].slice(-4).reverse().map((t) => /\b(wedding|funeral|interview)\b/i.exec(t)?.[1]).find(Boolean) : undefined;
+  if (color && day) return `is ${color} ok at a ${day.toLowerCase()}`;
+  return question;
+}
+
+/** "Go back to the first one": the earliest outfit since they last asked something new. */
+export function firstShown(question: string, history: AssistantTurn[]): AssistantTurn | undefined {
+  const q = question.toLowerCase().replace(/[?!.]+$/, '');
+  if (!/^(?:ok |no |actually |wait |can (?:you|we) |let'?s )*(?:go(?:ing)? back(?: to (?:the )?(?:first|original|one before|previous|last)(?: one| outfit| look)?)?|back to (?:the )?(?:first|original|one before|previous|last)(?: one| outfit| look)?|(?:the )?(?:one before|previous one|original one|first one again)|undo(?: that)?|(?:i )?(?:liked|prefer(?:red)?) (?:the )?(?:first|original|previous|last|one before|old)(?: one)?(?: better| more)?)$/.test(q)) return undefined;
+  const shown = history.filter((t) => t.role === 'assistant' && t.outfits?.length);
+  if (shown.length < 2) return undefined;
+  return /\b(?:first|original)\b/.test(q) ? shown.slice(-5)[0] : shown[shown.length - 2];
+}

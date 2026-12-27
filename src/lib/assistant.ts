@@ -5,6 +5,7 @@ import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
 import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
 import { careFor } from './care';
+import { inThread, firstShown } from './thread';
 import { nextFact, colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
@@ -357,7 +358,7 @@ export function tripDays(q: string): number | undefined {
   }
   if (/long weekend/.test(q)) return 3;
   if (/weekend/.test(q)) return 2;
-  if (/two weeks|fortnight/.test(q)) return 14;
+  if (/\b(?:two|2|three|3|four|4) weeks|fortnight/.test(q)) return 14;
   if (/\bweek\b/.test(q)) return 7;
   return undefined;
 }
@@ -1298,7 +1299,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/^(you'?re|youre|you are|u r|ur) (so |really )?(dumb|stupid|bad|useless|wrong|trash|ass)|^(that|this)('s| is|s)? (is )?(bad|ugly|trash|awful|terrible)/.test(q))
     return { ...base, content: 'Fair. Tell me what’s off, like “no boots” or “more relaxed”, and I’ll do better.', followUps: last?.length ? ['Something else'] : ['What should I wear today?'] };
   const shownNow = [...history].reverse().find((t) => t.outfits?.length)?.outfits;
-  const choice = last?.length ? /^(?:actually |ok |okay |just |please |yes |yeah |and |can you |let'?s )*(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) (?:it|this|that)|(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) )?(?:number |option )?(?:the )?(first|1st|top|second|2nd|third|3rd|last|middle|one|two|three|[123])(?= ?(?:one\b|outfit|look|option|for\b|on\b|[\s!.]*$)))(?: ?(?:one|outfit|look|option))?(?: (?:for |on )?(?:next )?(today|tomorrow|tonight|(?:sun|mon|tues|wednes|thurs|fri|satur)day))?[\s!.]*$/.exec(q) : null;
+  const choice = last?.length ? /^(?:actually |ok |okay |cool |nice |great |perfect |just |please |yes |yeah |and |can you |let'?s )*(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) (?:it|this|that)|(?:(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|schedule|put|set|ok|yes|yeah|okay) )?(?:number |option )?(?:the )?(first|1st|top|second|2nd|third|3rd|last|middle|one|two|three|[123])(?= ?(?:one\b|outfit|look|option|for\b|on\b|[\s!.]*$)))(?: ?(?:one|outfit|look|option))?(?: (?:for |on )?(?:next )?(today|tomorrow|tonight|(?:sun|mon|tues|wednes|thurs|fri|satur)day))?[\s!.]*$/.exec(q) : null;
   // "The black one": the outfit with something black in it, dresses and coats first.
   const shade = !choice && shownNow?.length ? /^(?:ok |okay |yes |i like |i love |maybe |i'?ll take |go with )*the ([a-z]+) (?:one|outfit|look|dress)[\s!.]*$/.exec(q)?.[1] : undefined;
   const hue = shade ? colorsIn(shade)[0] : undefined;
@@ -1607,6 +1608,11 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   const care = careFor(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
+  if (!photo && history.length) {
+    const before = firstShown(question, history);
+    if (before) return { ...before, at: Date.now(), source: 'device', content: 'Here it is again.' };
+    question = inThread(question, history, ctx.wardrobe, ctx.lookup);
+  }
   // A full closet without a dress or heels isn't shopping for them, unless they're named or on the wishlist.
   const asked = [...history.filter((t) => t.role === 'user').slice(-4).map((t) => t.content), question].join(' ');
   if (ctx.wardrobe.length >= 8 && !ctx.wardrobe.some((i) => ONE_FAMILY.has(i.shape)) && !ctx.wishlist.some((i) => ONE_FAMILY.has(i.shape)) && !/\b(?:dress(?:es)?|gowns?|jumpsuits?|skirts?|blouses?|heels?|pumps|stilettos|flats|ballet|wom[ae]n'?s?|girls?|girly|femin\w+|ladies|gifts?|presents?)\b/i.test(asked))
@@ -1661,7 +1667,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // "Cheaper" when they're already looking at the cheapest.
   if (a.picks?.length === 1 && /^Nothing like that under/.test(a.content) && was?.picks?.some((p) => p.itemId === a.picks![0].itemId)) {
     const it = ctx.shop.find((i) => i.id === a.picks![0].itemId);
-    if (it) a = { ...a, content: `The ${it.name.toLowerCase()} ${many(it.name) ? 'are' : 'is'} already the cheapest one in Shop.` };
+    if (it) a = { ...a, content: `The ${it.name.toLowerCase()} ${many(it.name) ? 'are' : 'is'} already the cheapest in Shop.` };
   }
   // Small casual tips don't belong at a gala or a funeral.
   if (a.outfits?.length && (/\bblack tie\b|\bgala\b|\binterview\b|\bceremony\b/i.test(lately) || MOURNING.test(lately)))
@@ -1897,7 +1903,12 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     const budget = budgetIn(q);
     const value = budget != null || /cheap|value|afford|student|tight/.test(q);
     // "Shoes under $100", "find me a rain jacket": only that kind.
-    const kind = meant(q.replace(/\b(go(es)?|wear|pair|match(es)?|work) with .*/, ''), []);
+    // "A jacket, not leather" rules the leather ones out.
+    const NOT = /,? *\b(?:but not|not|no|without|nothing|isn'?t|aren'?t|non)[ -](?:too |in |made of |real )?(leather|suede|denim|linen|wool|silk|satin|corduroy|velvet|canvas|puffer|black|white|brown|navy|grey|gray|red|green|blue|beige|pink|tan|cream|heels?)\b/g;
+    const bans = [...q.matchAll(NOT)].map((m) => m[1].replace('gray', 'grey').replace(/^heels$/, 'heel'));
+    const banned = (i: Item) => bans.some((b) => i.name.toLowerCase().includes(b) || colorName(i.color).toLowerCase().includes(b));
+    const wantq = q.replace(NOT, ' ').replace(/\s+/g, ' ').trim();
+    const kind = meant(wantq.replace(/\b(go(es)?|wear|pair|match(es)?|work) with .*/, ''), []);
     if (kind) {
       const rain = /\brain|waterproof/.test(q);
       // A trench is a coat, but not for January.
@@ -1905,16 +1916,16 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
       const fits = (i: Item) => (rain && i.category === 'outerwear' ? /rain|trench|waterproof|parka|anorak|shell/i.test(i.name) : warm && i.category === 'outerwear' ? /puffer|parka|wool|overcoat|down|shearling|quilted/i.test(i.name) && i.shape !== 'blazer' : kind.hit(i) && !rain && !warm);
       // The recommender knows their taste, so its order wins.
       const pickBy = (ok: (i: Item) => boolean) => shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, ctx.shop.length)
-        .filter((p) => ok(p.item) && !owned.has(p.item.id) && (budget == null || (priceValue(p.item) != null && priceValue(p.item)! <= budget)))
+        .filter((p) => ok(p.item) && !banned(p.item) && !owned.has(p.item.id) && (budget == null || (priceValue(p.item) != null && priceValue(p.item)! <= budget)))
         .slice(0, 3)
         .map((p) => ({ i: p.item, n: p.outfits }));
       // "A leather jacket" is about the leather, when Shop has one.
-      const made = /\b(leather|suede|denim|linen|wool|silk|satin|corduroy|velvet|cashmere|canvas|puffer|trench|bomber|chelsea|cargo|pleated|slip|midi|maxi|floral|striped|running|chunky|platform)\b/.exec(q)?.[1];
+      const made = /\b(leather|suede|denim|linen|wool|silk|satin|corduroy|velvet|cashmere|canvas|puffer|trench|bomber|chelsea|cargo|pleated|slip|midi|maxi|floral|striped|running|chunky|platform)\b/.exec(wantq)?.[1];
       const exact = made && !rain ? pickBy((i) => kind.hit(i) && i.name.toLowerCase().includes(made)) : [];
       let found = exact.length ? exact : pickBy(fits);
       // No black belt, but there is a brown one.
-      const tint = !found.length && !rain ? colorsIn(q)[0] : undefined;
-      const any = tint ? meant(q.replace(new RegExp(`\\b${tint}\\b`, 'g'), ''), []) : undefined;
+      const tint = !found.length && !rain ? colorsIn(wantq)[0] : undefined;
+      const any = tint ? meant(wantq.replace(new RegExp(`\\b${tint}\\b`, 'g'), ''), []) : undefined;
       if (any) found = pickBy(any.hit);
       const limit = budget != null ? ` under ${money0(budget)}` : '';
       // Nothing in the budget: say what the closest one costs.

@@ -88,3 +88,18 @@ it('understands prices said out loud', () => {
   for (const q of ['i want a jacket but not more than like a hundred bucks', 'jacket under a hundred', 'a jacket, max 100'])
     for (const p of talk(q)[0].picks!) expect(priceValue(by.get(p.itemId)!)).toBeLessThanOrEqual(100);
 });
+
+it('keeps the thread of a conversation', () => {
+  const trip = talk('help me pack for my honeymoon', 'its in bali', '2 weeks', 'what about for dinner');
+  expect(trip[1].content).toMatch(/warm weather/);
+  expect(trip[2].content).toMatch(/14 days.*warm weather/);
+  expect(trip[3].content).toMatch(/heat/);
+  const shop = talk('i want to buy something', 'like a jacket', 'not leather', 'under 100');
+  expect(shop[1].picks?.length).toBeGreaterThan(0);
+  expect(shop[2].picks!.some((p) => /leather/.test(p.itemId))).toBe(false);
+  const date = talk('i have a date on saturday', 'she is kind of fancy', 'what if i wear sneakers', 'go back to the first one', 'ok cool save that one');
+  expect(date[1].content).toMatch(/ressi/);
+  expect(date[2].content).toMatch(/sneakers/);
+  expect(date[3].outfits).toEqual(date[0].outfits);
+  expect(date[4].outfits![0].itemIds).toEqual(date[0].outfits![0].itemIds);
+});
