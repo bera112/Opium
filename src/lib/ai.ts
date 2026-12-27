@@ -108,9 +108,9 @@ type StyleResult = Omit<StyleProfile, 'source' | 'createdAt'>;
 function cleanProfile(r: StyleResult, catalog: { id: string }[], wardrobe: { id: string }[]): StyleResult {
   const cat = new Set(catalog.map((i) => i.id));
   const known = new Set([...cat, ...wardrobe.map((i) => i.id)]);
-  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]).filter((x) => x != null) : []);
   return {
-    styleName: String(r.styleName ?? 'Your style'),
+    styleName: String(r.styleName || 'Your style').slice(0, 40),
     summary: String(r.summary ?? ''),
     keywords: arr<string>(r.keywords).map(String).slice(0, 6),
     palette: arr<{ name: string; hex: string }>(r.palette).filter((p) => /^#[0-9a-f]{6}$/i.test(String(p?.hex))).slice(0, 6),

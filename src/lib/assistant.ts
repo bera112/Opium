@@ -139,7 +139,7 @@ export function parseAnswer(text: string): Record<string, unknown> {
 
 /** An earlier answer the way the AI wrote it, cards included, so "warmer" is about the outfit on screen. */
 export function recall(t: AssistantTurn, streamed: boolean): string {
-  const words = t.content || (t.image ? '(sent a photo)' : '');
+  const words = t.image ? `${t.content} (sent a photo)`.trim() : t.content;
   if (t.role !== 'assistant' || !(t.outfits?.length || t.picks?.length)) return words;
   const cards = { outfits: (t.outfits ?? []).map((o) => ({ title: o.title, itemIds: o.itemIds })), picks: (t.picks ?? []).map((p) => ({ itemId: p.itemId, reason: p.reason })) };
   return streamed ? `${words}\n${MARK}${JSON.stringify(cards)}` : JSON.stringify({ reply: words, ...cards });
@@ -1053,6 +1053,7 @@ const MOODS: [RegExp, string][] = [
   [/\bbored (?:of|with) (?:my|all|everything)|\b(?:sick|tired|exhausted) of (?:my|wearing|the same)|\bsame (?:thing|outfit|clothes) (?:every|all)/, 'Here’s a mix you may not have tried. '],
   [/\bmodest(?:ly)?\b|\bhijabi?\b(?=.*\b(?:friendly|outfits?|looks?|style)\b)|\bi(?:'m| am) (?:a )?hijabi\b|\bi wear (?:a |the )?hijab|\bcover(?:s|ed|ing)? (?:up\b|my (?:arms|shoulders|legs|knees|skin))/, 'Covered and easy. '],
   [/\bpregnan|\bmaternity\b|\bpostpartum\b|\bnursing\b/, 'Soft waists and open layers are your friends right now. '],
+  [/\bski(?:ing| trip| resort)?\b|\bsnowboard/, 'For the slopes you need a ski jacket and waterproof pants, and you can rent both. The rest of the day is easier. '],
   [/\bblack tie\b/, 'Black tie means a tuxedo or a long dress; you can rent one. From your closet, this comes closest. '],
   [/\b(?:stand(?:ing)?|walk(?:ing)?|on (?:my|your) feet)\b.*\ball (?:day|night)\b|\ball day on my feet\b/, 'On your feet that long, shoes come first: something flat and cushioned. '],
   [/\bnothing to wear\b|\bhate (?:all )?(?:my|these) (?:clothes|closet|wardrobe|outfits)\b/, 'You have more than it feels like. '],
@@ -1633,6 +1634,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const which = a.outfits?.length ? /^(?:which|what) ((?:[a-z]+ )?[a-z]+?) (?:goes |go |should i wear |do i wear |looks? (?:good|best) |to wear )?(?:with|for|under|over) /.exec(question.toLowerCase())?.[1] : undefined;
   const kind = which && shapeIn(which) ? meant(which, ctx.wardrobe) : undefined;
   if (kind && !ctx.wardrobe.some(kind.hit) && !/don’t own|don’t have|^You have /.test(a.content)) a = { ...a, content: `You don’t own ${aOr(kind.word)} yet. ${a.content}` };
+  // Small casual tips don't belong at a gala or a funeral.
+  if (a.outfits?.length && (/\bblack tie\b|\bgala\b|\binterview\b|\bceremony\b/i.test(lately) || MOURNING.test(lately)))
+    a = { ...a, content: a.content.replace(/Leave the top button open and it stays easy/, 'Tuck the shirt in and it looks twice as sharp').replace(/Roll the sleeves twice and leave the top button open|Push the sleeves up a little so it looks less stiff|Turn the jeans up once so the boots show|Tuck the front of the tee in and leave the coat open/, 'Every piece looks at home there') };
   // Nobody leaves their coat open in the snow.
   if (a.outfits?.length && (/\b(?:cold|freezing|snow\w*|rain\w*|windy|chilly|warmer|winter)\b/i.test(lately) || (skyUsed && weather && dressFor(weather).season === 'winter')))
     a = { ...a, content: a.content.replace(/Leave the coat open so the sweater shows/, 'A sweater under a coat is warm without looking bulky').replace(/Tuck the front of the tee in and leave the coat open/, 'Button the coat up and only the collar has to look good').replace(/Let a little ankle show[^,.]*/, 'Warm socks, since the sneakers are the thinnest part') };
@@ -2055,8 +2059,13 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     return { ...base, content: `${next.say}${looks.length ? ` Like this, with your ${mine[0].name.toLowerCase()}.` : ''}`, outfits: looks.slice(0, 2).map((o, n) => ({ title: n ? 'Or this' : 'My pick', itemIds: o.items.map((i) => i.id) })), followUps: ['What should I wear today?'] };
   }
   // "What goes with a pink shirt?" when there is none: show it with one from Shop.
-  const wanted = !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /^(?:a |an |some |the best |best |which |what )?(?:shoes|jacket|coat|top|shirt|bag|belt|pants|trousers|sweater|boots|heels|jewelry|necklace|tie) for (?:a |an |my |the )([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\b(?:what|which)\b.*\bmatch(?:es)? (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
-  const kindOf = wanted ? meant(wanted, ctx.wardrobe) : undefined;
+  // A leather jacket isn't the denim one: say it's missing before dressing around it.
+  const made = /\bmy\b/.test(question.toLowerCase()) ? null : /\b(?:with|over|under|style|wear|rock|pair|match(?:es)?) (?:with )?(?:a |an |some )?((?:(?!with\b|a\b|an\b|some\b)[a-z]+ )?(leather|suede|corduroy|cargo|linen|velvet|flannel|silk|satin|puffer|bomber|denim|tweed|cashmere) (?:jacket|coat|blazer|vest|shirt|tee|top|skirt|dress|pants|trousers|jeans|shorts|sweater|sneakers|boots|loafers|shoes|bag|belt))s?\b/.exec(question.toLowerCase());
+  const plainKind = made ? meant(made[1], []) : undefined;
+  const missing = made && plainKind && !ctx.wardrobe.some((i) => plainKind.hit(i) && i.name.toLowerCase().includes(made[2])) && !(made[2] === 'denim' && ctx.wardrobe.some((i) => plainKind.hit(i) && /denim|indigo/i.test(colorName(i.color)))) ? { word: made[1], hit: (i: Item) => plainKind.hit(i) && i.name.toLowerCase().includes(made[2]) } : undefined;
+  if (missing) keep = [];
+  const wanted = !missing && !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /^(?:a |an |some |the best |best |which |what )?(?:shoes|jacket|coat|top|shirt|bag|belt|pants|trousers|sweater|boots|heels|jewelry|necklace|tie) for (?:a |an |my |the )([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\b(?:what|which)\b.*\bmatch(?:es)? (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
+  const kindOf = missing ?? (wanted ? meant(wanted, ctx.wardrobe) : undefined);
   if (kindOf) keep = pool.filter(kindOf.hit).slice(0, 1);
   // "Something with jeans and boots" means both.
   const both = /\bwith (.+)/.exec(first.rest)?.[1].split(/\s*(?:,|\band\b|\+)\s*/).filter((w) => WORDS.some(([re]) => re.test(w))).map((w) => meant(w, pool)) ?? [];
