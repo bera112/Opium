@@ -198,7 +198,7 @@ header.top.on-stylist { border: 0; box-shadow: none; }
 /* ---------- Adding photos: each piece is hung up in front of you ---------- */
 .backdrop:has(.bulk) { padding: 0; background: transparent; }
 .backdrop > .modal:has(.bulk) { min-height: 100dvh; border-radius: 0; box-shadow: none; background: transparent; padding: max(12px, var(--top)) var(--pad) 0; }
-html:has(.backdrop .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
+html:has(.backdrop:not(.leaving) .bulk) :is(.app > main, .app > header.top) { opacity: 0; }
 .bulk { min-height: calc(100dvh - max(12px, var(--top))); display: flex; flex-direction: column; }
 .bulk h2 { font-size: 1.75rem; min-height: 44px; display: flex; align-items: center; margin: 0; }
 .bulk > .muted { margin: 2px 0 14px; }

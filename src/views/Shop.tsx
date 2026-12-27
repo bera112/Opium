@@ -75,7 +75,12 @@ export function Shop({ wardrobe, wishlist, owned, wished, category, setCategory,
   const ownedShapes = useMemo(() => new Set(wardrobe.map((i) => i.shape)), [wardrobe]);
   const familiar = (i: Item) => !ONE_FAMILY.has(i.shape) || [...ONE_FAMILY].some((s) => ownedShapes.has(s));
 
-  const rankOf = useMemo(() => new Map((rank ?? []).map((id, n) => [id, n])), [rank]);
+  // Looking at a piece teaches Hanger what they like, but the shelf must not reshuffle under their finger:
+  // the order holds until they come back to Shop or their closet changes.
+  const held = useRef<{ rank?: string[]; own: number }>({ own: -1 });
+  if (!held.current.rank?.length || held.current.own !== wardrobe.length) held.current = { rank, own: wardrobe.length };
+  const order = held.current.rank;
+  const rankOf = useMemo(() => new Map((order ?? []).map((id, n) => [id, n])), [order]);
 
   const shown = items
     .filter((i) => category === 'all' || i.category === category)

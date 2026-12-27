@@ -60,14 +60,17 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
     const f = src.cloneNode(true) as HTMLElement;
     f.classList.add('flyer');
     f.setAttribute('aria-hidden', 'true');
-    Object.assign(f.style, { visibility: 'visible', left: `${z.left}px`, top: `${z.top}px`, width: `${z.width}px`, height: `${z.height}px` });
+    // Laid out at the size its own page gives it and scaled from there, so the hook keeps its proportions both ways.
+    const at = back ? a : z;
+    Object.assign(f.style, { visibility: 'visible', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` });
     document.body.appendChild(f);
     flyer.current = f;
     const s = a.width / z.width;
+    if (back) return gsap.fromTo(f, { x: 0, y: 0, scale: 1 }, { x: z.left - a.left, y: z.top - a.top, scale: 1 / s, duration: 0.38, ease: 'power3.inOut' });
     return gsap.fromTo(
       f,
-      { x: a.left - z.left, y: a.top - z.top, scale: s, borderRadius: back ? 22 : 12 / s },
-      { x: 0, y: 0, scale: 1, borderRadius: back ? 12 / s : 22, duration: back ? 0.38 : 0.52, ease: back ? 'power3.inOut' : 'expo.out' },
+      { x: a.left - z.left, y: a.top - z.top, scale: s, borderRadius: 12 / s },
+      { x: 0, y: 0, scale: 1, borderRadius: 22, duration: 0.52, ease: 'expo.out' },
     );
   };
   const visible = (r: DOMRect) => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
@@ -105,15 +108,26 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
     };
   }, []);
 
-  const dismiss = useCallback(() => {
+  const dismiss = useCallback((swiped = 0) => {
     if (leaving.current) return;
     const pair = reducedMotion() ? null : arts();
     const b = box.current;
-    if (!pair || !b) return closeRef.current();
+    if (!b || reducedMotion()) return closeRef.current();
+    // The page underneath comes back while this one goes, so there is never an empty moment in between.
+    const away = (x: number) => {
+      leaving.current = true;
+      back.current?.classList.add('leaving');
+      b.style.animation = 'none';
+      if (pair) pair.card.style.visibility = '';
+      gsap.fromTo(b, { x }, { x: x ? innerWidth : 0, y: x ? 0 : 16, duration: 0.22, ease: 'power2.in', onComplete: () => closeRef.current() });
+      gsap.to(b, { opacity: 0, duration: 0.18, ease: 'power1.out' });
+    };
+    if (swiped || !pair) return away(swiped);
     const a = pair.big.getBoundingClientRect();
     const z = pair.card.getBoundingClientRect();
-    if (!visible(a) || !visible(z)) return closeRef.current();
+    if (!visible(a) || !visible(z)) return away(0);
     leaving.current = true;
+    back.current?.classList.add('leaving');
     pair.big.style.visibility = 'hidden';
     const tl = gsap.timeline({
       onComplete: () => {
@@ -126,12 +140,19 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
       },
     });
     tl.add(fly(pair.big, a, z, true), 0);
-    tl.to(b, { opacity: 0, y: 20, duration: 0.24, ease: 'power2.in' }, 0);
+    tl.to(b, { opacity: 0, duration: 0.18, ease: 'power1.out' }, 0);
     if (back.current) tl.to(back.current, { backgroundColor: 'rgba(0,0,0,0)', duration: 0.3 }, 0.04);
   }, []);
 
   // Swipe right anywhere on the sheet to go back, like a pushed screen on iPhone.
-  useSwipe(box, { onRight: onClose, onDrag: (dx) => setDrag(dx && dx > 0 ? dx : 0) });
+  const far = useRef(0);
+  useSwipe(box, {
+    onRight: () => dismiss(far.current),
+    onDrag: (dx) => {
+      if (dx) far.current = Math.max(0, dx);
+      setDrag(dx && dx > 0 ? dx : 0);
+    },
+  });
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -165,7 +186,7 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
         tabIndex={-1}
         style={drag ? { transform: `translateX(${drag}px)`, opacity: Math.max(0.4, 1 - drag / 600) } : undefined}
       >
-        <button className="modal-close" onClick={dismiss} aria-label="Close">
+        <button className="modal-close" onClick={() => dismiss()} aria-label="Close">
           <Icon name="close" size={18} />
         </button>
         {children}
