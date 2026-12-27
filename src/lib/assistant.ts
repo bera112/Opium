@@ -1775,7 +1775,7 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
   return words.length < 6 && shapeIn(last) && !/^(?:tie|dress|watch)$/.test(name) && words.slice(0, -1).every((w) => KIND_OF.test(w) || HUE_ONLY.test(w)) ? { name } : undefined;
 }
 
-export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
+export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = [], split = false): AssistantTurn {
   const care = careFor(question) ?? (ctx.wardrobe.length ? early(question) : undefined) ?? meaningOf(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   if (history.length) question = question.replace(/^(?:is|does) (?:this|it|that)(?: outfit| fit| look)? (?:look )?(?:fire|drip|clean|tuff|tough|hard|bussin|mid|cringe)[?.! ]*$/i, 'is this good').replace(/^(?:can|could) (?:u|you) rate (?:it|this|that)[?.! ]*$|^rate (?:it|this|that)[?.! ]*$/i, 'is this good').replace(/^make (?:it|this) (?:more |look )?(?:fire|drip|harder|cooler|cool|sick|dope|tuff)(?:ier)?[?.! ]*$/i, 'something bolder');
@@ -1803,11 +1803,13 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
   if (suit && /\b(?:buy|need|get|find|find me|want) (?:a|another|a new) (?:[a-z]+ )?suit\b/i.test(question))
     return { role: 'assistant', at: Date.now(), source: 'device', content: `You already have the ${suit[0].name.toLowerCase().replace(/ jacket$/, '').replace(/ blazer$/, ' suit')}, and one good suit covers weddings, interviews and funerals. A second shirt or tie changes it more than a second suit would.`, followUps: ['What goes with my suit?'] };
-  if (suit && MY_SUIT.test(question) && !/\b(?:buy|need|get|rent|worth|invest)\b/i.test(question)) {
-    const halves = suit.map((i) => i.name.toLowerCase());
+  if (suit && !split && MY_SUIT.test(question) && !/\b(?:buy|need|get|rent|worth|invest)\b/i.test(question)) {
+    // Someone may call both halves just "Navy suit".
+    const plain = (n: string, half: string) => (/\bsuit$/.test(n) ? `${n} ${half}` : n);
+    const halves = [plain(suit[0].name.toLowerCase(), 'jacket'), plain(suit[1].name.toLowerCase(), 'trousers')];
     // Dressed for something smart, unless they say where.
     const where = occasionIn(question.toLowerCase()) || /\bwith\b.*\b(?:sneakers|tee|t-?shirt|hoodie)\b/i.test(question) ? '' : ' somewhere formal';
-    const a = localAnswer(`${question.replace(MY_SUIT, `${/\bwear a /i.test(question) ? 'wear ' : ''}my ${halves[0]} and my ${halves[1]}`).replace(/[?.! ]+$/, '')}${where}`, ctx, photo, history);
+    const a = localAnswer(`${question.replace(MY_SUIT, `${/\bwear a /i.test(question) ? 'wear ' : ''}my ${halves[0]} and my ${halves[1]}`).replace(/[?.! ]+$/, '')}${where}`, ctx, photo, history, true);
     const whole = /suit/.test(halves[0]) ? halves[0].replace(/ jacket$/, '') : halves[0].replace(/ blazer$/, ' suit');
     return { ...a, content: a.content.replace(`${halves[0]} and ${halves[1]}`, whole).replace(`${halves[1]} and ${halves[0]}`, whole).replace(/until they’re ready/, 'until it’s ready').replace(/they’re gone from/, 'it’s gone from').replace(/take them out so I stop picking them/, 'take it out so I stop picking it').replace(/\b(the|Your|your|The) (?:[a-z]+ )?suit (?:trousers|pants) work\b/, `$1 ${whole} works`) };
   }

@@ -337,3 +337,11 @@ it('treats a suit as one thing', () => {
   for (const q of ['what should i wear today', 'plan my week', 'date night'])
     for (const o of ask(q).outfits ?? []) expect(o.itemIds.filter((id) => id.startsWith('suit-')).length, q).not.toBe(1);
 });
+
+it('copes with a suit whose halves are named the same', () => {
+  const half = (from: string, id: string) => ({ ...pieceFrom(from, id)!, name: 'Navy suit' });
+  const wardrobe = [...own, half('navy suit jacket', 'j'), half('navy suit trousers', 't')];
+  const all = new Map([...CATALOG, ...wardrobe].map((i) => [i.id, i]));
+  for (const q of ['wear my suit', 'what goes with my navy suit', 'can i wear my suit to a wedding', 'my suit is at the cleaners', 'delete my suit'])
+    expect(localAnswer(q, { ...ctx, wardrobe, lookup: (id: string) => all.get(id) }).content, q).toBeTruthy();
+});
