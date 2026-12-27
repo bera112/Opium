@@ -90,6 +90,8 @@ const SLIPS: [RegExp, string][] = [
   [/^what do i (?:wear|use) (?:the )?least[?.! ]*$/i, 'what do i never wear'],
   [/^(?:qu[eé] me pongo|qu[eé] (?:puedo|debo) (?:ponerme|usar)|was soll ich anziehen|was ziehe ich an|que (?:dois-je|puis-je) (?:porter|mettre)|bug[uü]n ne giy(?:sem|eyim|meliyim)|ne giy(?:sem|eyim|meliyim))\b.*$/i, 'what should i wear today'],
   [/^(?:please )?surprise me[?.! ]*$|^(?:something|show me something|give me something) (?:unexpected|new|fresh|surprising)[?.! ]*$/i, 'i am bored of my clothes'],
+  [/\bhow (?:many times|often|long)\b.*\bwear\b.*\b(jeans|sweater|shirt|tee|hoodie|bra|coat|suit)s?\b.*\b(?:before|without|between)\b.*$/i, 'how often should i wash my $1'],
+  [/^((?:i )?(?:spilled |got |dropped )?(?:coffee|tea|wine|red wine|oil|grease|blood|ketchup|sauce|makeup|foundation|ink|grass|chocolate)) (?:is )?(?:all )?(?:on|over|down) my ([a-z ]+)$/i, '$1 stain on my $2'],
   [/^compare (?:my |the )?(.+?) (?:and|with|to|vs\.?|versus) (?:my |the )?(.+)$/i, '$1 or $2'],
   [/^how (?:many days|long)(?: has it been| is it)?(?: ago)? since i(?:'ve| have)? (?:last )?(?:wore|worn) /i, 'when did i last wear '],
   [/^(?:which|what) (?:piece|item|thing|of my (?:clothes|pieces))(?: of mine)? (?:costs?|cost) (?:me )?(?:the )?most\??$/i, 'what is my most expensive piece'],

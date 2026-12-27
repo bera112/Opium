@@ -205,3 +205,15 @@ it('understands where you live, and nothing that only sounds like it', async () 
   expect(cityIn('set my city to Istanbul.')).toBe('Istanbul');
   for (const q of ['i live in jeans', 'i live in a cold place', 'what do people wear in boston', 'i live in my sweats', 'i am staying in tonight', 'im from work']) expect(cityIn(q), q).toBeUndefined();
 });
+
+it('answers everyday care questions about the thing asked, not with an outfit', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'grey sweater, white shirt, blue jeans, black trousers, brown boots'.split(', ').map((n, k) => pieceFrom(n, `c${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  for (const [q, re] of [['coffee on my shirt', /cold water/], ['how many times can i wear jeans before washing', /wears/], ['how to iron a shirt', /Collar/], ['i shrunk my sweater', /conditioner/], ['jeans too tight', /waist/], ['should my belt match my shoes', /belt/]] as [string, RegExp][]) {
+    const a = localAnswer(q, ctx);
+    expect(a.content, q).toMatch(re);
+    expect(a.outfits ?? [], q).toHaveLength(0);
+  }
+});

@@ -91,6 +91,7 @@ export function told(question: string, ctx: AssistantContext, history: Assistant
     case 'wash':
       return { ...base, content: `I’ll dress you without the ${list(names)} until ${they} ready again. Just tell me when.`, actions: [out], followUps: /dirty|smelly|filthy/.test(q) ? [`How do I clean my ${names[0]}?`] : undefined };
     case 'shrunk':
+      if (/shr[au]nk/.test(q) && /sweater|knit|wool|cardigan|jumper|cashmere/i.test(names.join(' '))) return { ...base, content: `It may not be lost. Soak it for 30 minutes in lukewarm water with a spoon of hair conditioner, press the water out in a towel, then gently stretch it to size and dry it flat. Until then I can leave ${them} out.`, actions: [out, remove] };
       return { ...base, content: `A tailor can often take clothes in, but rarely let them out. If the ${list(names)} won’t work, take ${them} out so I stop picking ${them}.`, actions: [remove, out] };
     default:
       return { ...base, content: `Fair enough. I can stop picking the ${list(names)}, or you can let ${them} go.`, actions: [{ ...out, label: `Stop picking ${them}` }, remove] };
