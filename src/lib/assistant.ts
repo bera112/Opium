@@ -386,7 +386,7 @@ const aOr = (w: string) => `${/s$/.test(w) && !/dress$/.test(w) ? '' : /^[aeiou]
 const tintOf = (w: string) => (PALETTE.find((p) => w.includes(p.name.toLowerCase())) ?? PALETTE.find((p) => p.name === familyOf(colorsIn(w)[0])?.[0]))?.hex ?? '#8a8a8a';
 
 /** How an answer starts when there's nothing special to say: the picture below names the pieces. */
-const LEAD = ['Here’s what I’d wear. ', 'I’d go with this. ', 'This is the one. '];
+const LEAD = ['Here’s what I’d wear. ', 'I’d go with this. ', 'This is the one. ', 'Start with this. ', 'My vote goes to this. ', 'Try this. '];
 
 /** "The camel wool coat, cream knit and indigo jeans, with the chelsea boots. Tonal color story." */
 export function describe(o: ScoredOutfit, brief = false, skip?: RegExp): string {

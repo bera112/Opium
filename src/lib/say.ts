@@ -11,17 +11,17 @@ const SAY: [RegExp, string[]][] = [
   [/^Cohesive casual/, ['It’s easy to wear all day', 'It’s relaxed without looking lazy', 'It’s simple in a good way', 'You won’t think about it once it’s on']],
   [/^Mostly (.+)/, ['It’s mostly $1']],
   [/^A touch of (.+)/, ['The $1 gives it some life', 'The bit of $1 is what people will notice']],
-  [/^(Forest|Burgundy|Navy|Olive|Brown|Rust|Indigo|Teal|Sage)(?: green)? as the statement/i, ['The $1 is a quiet bit of color', 'Just enough color in the $1']],
+  [/^(Forest|Burgundy|Navy|Olive|Brown|Rust|Indigo|Teal|Sage)(?: green)? as the statement/i, ['The $1 is a quiet bit of color', 'Just enough color in the $1', 'The $1 stands in for black and looks softer', 'The $1 keeps it from being all neutrals']],
   [/^(.+) as the statement/, ['The $1 does the talking', 'All eyes go to the $1']],
   [/^Neutral palette/, ['The colors all go together', 'The colors are calm and easy to mix', 'Nothing in it fights for attention', 'You could swap any piece and it would still work']],
-  [/^Matching (.+) leather/, ['The $1 leather matches', 'Matching $1 leather ties it together', 'The $1 leather shows up twice, on purpose']],
+  [/^Matching (.+) leather/, ['The $1 leather matches', 'Matching $1 leather ties it together', 'The $1 leather shows up twice, on purpose', 'Two pieces in $1 leather is all the matching it needs', 'The $1 leather makes it look thought through']],
   [/^Shoes echo the (.+)/, ['The shoes pick up the color of the $1', 'The shoes match the $1']],
   [/^Shirt and tie/, ['The tie makes it look planned', 'The tie finishes it']],
   [/^One print: (.+)/, ['The $1 get to stand out', 'The $1 give it some character']],
   [/^Tonal/, ['It’s all shades of one color']],
   [/^Analogous/, ['The colors sit close to each other']],
   [/^Complementary/, ['The colors bring each other out']],
-  [/^Layered/, ['It’s layered for the cold']],
+  [/^Layered/, ['It’s layered for the cold', 'Take a layer off inside and you still have an outfit', 'The layers do the warming, so nothing has to be bulky']],
   [/^Crisp/, ['The light and dark set each other off']],
 ];
 export function plainly(reason: string, n = 0): string {
@@ -65,7 +65,7 @@ export function remark(items: Item[]): string | undefined {
   const say: string[] = [];
   const trousers = bottom && (bottom.shape === 'jeans' || bottom.shape === 'trousers') ? bottom : undefined;
   if (trousers?.shape === 'jeans' && shoes) {
-    if (shoes.shape === 'boots') say.push('The boots give the jeans some weight', 'Boots make the jeans look sharper', 'Turn the jeans up once so the boots show');
+    if (shoes.shape === 'boots') say.push('The boots give the jeans some weight', 'Boots make the jeans look sharper', 'Turn the jeans up once so the boots show', 'Let the jeans sit just on top of the boots');
     if (shoes.shape === 'dressShoes' || shoes.shape === 'heels') say.push(`The ${noun(shoes)} dress up the jeans`);
   }
   if (trousers?.shape === 'trousers' && shoes?.shape === 'sneakers' && !trousers.styles.includes('sporty')) say.push(`The sneakers keep the ${noun(trousers)} relaxed`, `Let a little ankle show between the ${noun(trousers)} and the sneakers`);
@@ -75,7 +75,9 @@ export function remark(items: Item[]): string | undefined {
   if (layer && (top || dress)) {
     const under = (top ?? dress)!;
     if (layer.shape === 'coat' && WARM.includes(hue(layer)) && COOL.includes(hue(under))) say.push(`The ${noun(layer) === 'coat' ? `${hue(layer).toLowerCase()} coat` : noun(layer)} warms up the ${hue(under).toLowerCase()}`);
-    if (layer.shape === 'coat' && under.shape === 'knit') say.push('A sweater under a coat is warm without looking bulky', 'Leave the coat open so the sweater shows', 'Inside, take the coat off and it still looks finished');
+    if (layer.shape === 'coat' && under.shape === 'knit') say.push('A sweater under a coat is warm without looking bulky', 'Leave the coat open so the sweater shows', 'Inside, take the coat off and it still looks finished', 'The coat does the dressing up, the sweater does the warming');
+    if (layer.shape === 'coat' && (under.shape === 'shirt' || under.shape === 'blouse')) say.push(`The ${noun(under)} collar inside the coat frames your face`, 'Button the coat halfway and let the collar show');
+    if (layer.shape === 'coat' && under.category === 'dress') say.push('Close the coat when the hem peeks out below it, leave it open when it doesn’t');
     if (layer.shape === 'coat' && under.shape === 'tee') say.push('The coat makes a plain tee look like a plan', 'Tuck the front of the tee in and leave the coat open');
     if (layer.shape === 'coat' && under.shape === 'hoodie') say.push('The hoodie takes the stiffness out of the coat', 'Pull the hood out over the coat collar');
     if (layer.shape === 'blazer' && under.shape === 'tee') say.push('The tee loosens up the blazer');
@@ -95,7 +97,10 @@ export function remark(items: Item[]): string | undefined {
   const scarf = items.find((i) => /\bhijab|\bscarf\b/i.test(i.name));
   const partner = scarf && [top, dress, bottom, layer].find((i) => i && hue(i) === hue(scarf));
   if (scarf && partner) say.push(`The ${/hijab/i.test(scarf.name) ? 'hijab' : 'scarf'} picks up the ${noun(partner)}`);
-  if (top?.shape === 'knit' && trousers?.shape === 'jeans') say.push('A good sweater and jeans never needs explaining', 'Push the sleeves up a little so it looks less stiff');
+  if (top?.shape === 'knit' && trousers?.shape === 'jeans') say.push('A good sweater and jeans never needs explaining', 'Push the sleeves up a little so it looks less stiff', 'Tuck just the front of the sweater in, so the waist shows');
+  if (top?.shape === 'knit' && trousers?.shape === 'trousers') say.push(`A sweater with ${noun(trousers)} is dressed up without a jacket`);
+  if (top?.shape === 'tee' && trousers?.shape === 'trousers') say.push(`Tuck the tee in and the ${noun(trousers)} do the rest`, 'A plain tee is what keeps this easy');
+  if (top?.shape === 'tee' && trousers?.shape === 'jeans') say.push('A tee and jeans is all about the fit, so keep the shoulders neat', 'Roll the tee sleeves once if they feel long');
   if (top?.shape === 'shirt' && trousers?.shape === 'jeans') say.push('The shirt sharpens the jeans, the jeans relax the shirt', 'Roll the sleeves twice and leave the top button open');
   if ((top?.shape === 'shirt' || top?.shape === 'blouse') && !/polo|overshirt|flannel|linen/i.test(top.name) && trousers?.shape === 'trousers') say.push(`Tuck the ${noun(top)} in and it looks twice as sharp`, `${noun(top) === 'blouse' ? 'Tuck the blouse in loosely' : 'Leave the top button open'} and it stays easy`);
   const fresh = say.filter((x) => !told.includes(x.toLowerCase()));
