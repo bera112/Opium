@@ -254,7 +254,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|zoom|video call|new year/, 'smart'],
   [/gym|\brun\b|running|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
   [/street|concert|\bgrunge|\bedgy\b|festival|skate/, 'street'],
-  [/\bbeach|\bpool\b|\bbbq\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
+  [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bzoo\b|\bmuseum\b|\bcoffee\b(?! ?stain)|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
 ];
 
 /** When the closet has nothing for an occasion, the next closest thing to try. */
@@ -541,6 +541,8 @@ function thread(question: string, history: AssistantTurn[], closet: Item[]) {
     const answered = history[n + 1]?.role === 'assistant' && !!history[n + 1].outfits?.length;
     const w = wishIn(t.content, closet);
     const change = w.any && !NEW_ASK.test(t.content.toLowerCase());
+    // "Why this one?" in between doesn't change the subject.
+    if (!change && !answered && /^(but )?why\b/.test(t.content.toLowerCase())) continue;
     // The talk moved on to something without outfits: there is nothing to change.
     if (!change && !answered) break;
     wishes.unshift(w);
@@ -728,6 +730,18 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const top = me.palette.slice(0, 3).map((p) => p.name.toLowerCase());
     return { ...base, content: `${me.styleName}. Your closet is mostly ${list(top)}.`, followUps: ['What should I wear today?', 'What am I not wearing?'] };
   }
+  const wore = diary(q, ctx, base);
+  if (wore) return wore;
+  if (/^(please )?(add|save|put) (?!(it|this|that|some|more|another|a (hat|coat|jacket|layer|bag|scarf|belt)\b(?! to my)))(a |an |my |the )?[a-z' -]+( to my (closet|wardrobe))?[\s!.]*$/.test(q) && WORDS.some(([re]) => re.test(q)) && !/\b(outfit|look|with)\b/.test(q))
+    return { ...base, content: 'Tap + to add it. A photo is best, or type its name and I’ll draw it for you.', actions: [{ type: 'go', label: 'Open my closet', to: 'closet' }] };
+  if (/\b(dark|light|night) (mode|theme)\b/.test(q)) return { ...base, content: 'That’s in Settings, the gear at the top right. Pick Dark, Light or Automatic.' };
+  if (/\b(are you|is this|you) (an? )?(real|ai|robot|bot|human|person|chat ?gpt|claude)\b/.test(q))
+    return { ...base, content: 'I’m Hanger, the stylist in this app. Not a person, but I know every piece in your closet.', followUps: ['What should I wear today?', 'What’s my style?'] };
+  if (/\bjoke\b|make me laugh/.test(q)) return { ...base, content: 'Why did the jeans break up with the belt? It was always holding them back. Now, what are we wearing?', followUps: ['What should I wear today?'] };
+  if (/\b(love you|you'?re (the best|great|amazing|awesome|good)|good job|well done)\b/.test(q)) return { ...base, content: 'You make it easy. Good clothes.' };
+  if (/\b(how do i look|do i look (good|ok|okay|nice))\b/.test(q)) return { ...base, content: 'I can’t see you, but tell me what you have on, like “rate jeans and a grey sweater”, and I’ll tell you what I think.' };
+  if (/\b(outfit|clothes|something|wear|dress|style)\b.*\bfor my (son|daughter|kids?|baby|toddler|girlfriend|boyfriend|wife|husband|mom|mum|dad|brother|sister|friend|partner|roommate)\b(?! ?'?s)(?!.*\b(wedding|party|birthday|graduation|dinner)\b)/.test(q))
+    return { ...base, content: 'I only know your closet, not theirs. Tell me what you’re wearing it to and I’ll dress you to match.', followUps: ['What should I wear today?'] };
   if (/^(you'?re|youre|you are|u r|ur) (so |really )?(dumb|stupid|bad|useless|wrong|trash|ass)|^(that|this)('s| is|s)? (is )?(bad|ugly|trash|awful|terrible)/.test(q))
     return { ...base, content: 'Fair. Tell me what’s off, like “no boots” or “more relaxed”, and I’ll do better.', followUps: last?.length ? ['Something else'] : ['What should I wear today?'] };
   if (last?.length && /^(actually |ok |just |please )*(keep|save|pick|choose|go with|i'?ll take|take|wear) (the )?(first|1st|top) ?(one|outfit|look)?[\s!.]*$/.test(q)) {
@@ -739,6 +753,44 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/\btrend(s|y|ing)?\b|\bin style\b|\bin fashion\b/.test(q))
     return { ...base, content: 'I can’t follow trends without the AI connection. What never dates: clothes that fit, two or three colors, and one piece you love.', followUps: ['What should I wear today?'] };
   return undefined;
+}
+
+/** "What did I wear yesterday?", "When did I last wear my boots?" Answered from what they logged. */
+function diary(q: string, ctx: AssistantContext, base: AssistantTurn): AssistantTurn | undefined {
+  const when = /\bwhen (did|was the last time) i (last )?w(ear|ore)\b|\blast time i wore\b/.test(q);
+  if (!when && !/\bwhat (did|have) i (wear|wore|worn|had on|have on)\b|\bwhat i wore\b/.test(q)) return undefined;
+  const log = [...(ctx.wearLog ?? [])].filter((e) => e.itemIds.length && e.day <= dayKey()).sort((a, b) => b.day.localeCompare(a.day));
+  const none = (content: string): AssistantTurn => ({ ...base, content: `${content} Tap Wear this when you put an outfit on and I’ll remember it.`, followUps: ['What should I wear today?'] });
+  const said = (day: string) => {
+    const ago = Math.round((new Date(`${dayKey()}T12:00`).getTime() - new Date(`${day}T12:00`).getTime()) / 86400000);
+    return ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago < 7 ? new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' }) : new Date(`${day}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  };
+  if (when) {
+    const kind = meant(q, ctx.wardrobe);
+    const mine = kind ? ctx.wardrobe.filter(kind.hit) : [];
+    if (!mine.length) return undefined;
+    const hit = log.find((e) => mine.some((i) => e.itemIds.includes(i.id)));
+    const it = hit ? mine.find((i) => hit.itemIds.includes(i.id))! : mine[0];
+    const one = it.name.toLowerCase();
+    if (!hit) return none(`You haven’t logged your ${one} yet.`);
+    return { ...base, content: `${said(hit.day)}, with this.`, outfits: [{ title: said(hit.day), itemIds: hit.itemIds }], followUps: [`What goes with my ${one}?`] };
+  }
+  const back = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return dayKey(d);
+  };
+  const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const named = names.findIndex((n) => q.includes(n));
+  const day = /\byesterday\b/.test(q) ? back(1) : /\btoday\b/.test(q) ? back(0) : named >= 0 ? back((new Date().getDay() - named + 7) % 7 || 7) : undefined;
+  if (day) {
+    const hit = log.find((e) => e.day === day);
+    if (!hit) return none(`Nothing logged for ${lower(said(day)).replace(/^[a-z]+day$/, (d) => (d === 'today' || d === 'yesterday' ? d : d.charAt(0).toUpperCase() + d.slice(1)))}.`);
+    return { ...base, content: `${said(day)} you wore this.`, outfits: [{ title: said(day), itemIds: hit.itemIds }], followUps: ['Something else'] };
+  }
+  if (!log.length) return none('Nothing logged yet.');
+  const some = log.slice(0, 3);
+  return { ...base, content: some.length > 1 ? `The last ${NUMBER[some.length]} days you logged.` : 'The last one you logged.', outfits: some.map((e) => ({ title: said(e.day), itemIds: e.itemIds })), followUps: ['What should I wear today?'] };
 }
 
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -1030,7 +1082,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     };
   }
 
-  if (!/\bwear\b/.test(q) && /pack|trip|travel|holiday|vacation|getaway|flying|flight/.test(q)) {
+  if (!/\bwear\b/.test(q) && (/\b(going|go|flying|off|headed|heading) to\b/.test(q) && (tripDays(q) ?? 0) > 1 && !/work|school|gym/.test(q) || /pack|trip|travel|holiday|vacation|getaway|flying|flight/.test(q))) {
     const days = tripDays(q);
     const place = placeIn(question);
     const occ = OCCASIONS.find(([re]) => re.test(q))?.[1];
@@ -1088,15 +1140,17 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
 
   const occasion = occasionIn(first.rest);
   const mood = MOODS.find(([re]) => re.test(q))?.[1];
-  const wearish = occasion || mood || scene.season || scene.rain || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|tomorrow|style me|fit\b|put together|goe?s? with|pair with/.test(q);
+  const wearish = occasion || mood || scene.season || scene.rain || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|tomorrow|style me|fit\b|put together|goe?s? with|pair with|\bsurprise me|\b(you|u) (choose|pick|decide)|(pick|choose|decide) for me|\bwhatever\b|\b(idk|i don.?t know|no idea|not sure)\b|\bdealer.?s choice|^(anything|something|go|start|random)[\s!.]*$/.test(q);
   if (!wearish)
     return {
       ...base,
-      content: 'I can’t answer that one without the AI connection. I can still pick outfits, plan your week or pack for a trip.',
+      content: 'That one’s beyond me. Tell me where you’re going, name a piece you want to wear, or ask how to get a stain out.',
       followUps: ['What should I wear today?', 'Plan my week'],
     };
   // The two days to leave the jeans at home.
   if (/new year|\bgala\b|first day (?:at|of) (?:a |my |the )?(?:new )?(?:work|job)/.test(q) && !first.dress) first.dress = 1;
+  // Clothes that may get dirty.
+  if (/\bmoving\b|\bpaint(ing)?\b|\bgarden|\bcamping\b|\bchores?\b|\bcleaning (the )?(house|garage)/.test(q) && !first.dress) first.dress = -1;
   const { looks, relaxed } = looksFor(pool, occasion, seed, first, [], [], scene);
   if (/hurry|\blate\b|minutes/.test(q)) looks.sort((a, b) => a.items.length - b.items.length);
   const day = weekdayIn(q);

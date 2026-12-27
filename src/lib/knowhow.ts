@@ -16,6 +16,12 @@ const FACTS: [RegExp, string][] = [
   [/\bgrass\b.*stain|stain.*\bgrass\b|\bmud\b/, 'Let mud dry and brush it off first. Then work in liquid detergent, leave it 15 minutes and wash. Grass marks respond well to a little white vinegar before the detergent.'],
   [/(makeup|lipstick|foundation).*(stain|on my|out of|off)|(stain|got).*(makeup|lipstick|foundation)/, 'Dab with micellar water or dish soap on a clean cloth, working from the edge in. Rinse with cool water, then wash as usual.'],
   [/\bstain|\bspill/, 'Blot it, rinse with cold water from the back, and dab in a little dish soap. Wash as usual, but don’t tumble dry until it’s gone: heat sets stains.'],
+  // What went wrong in the wash.
+  [/(jeans|denim|pants|trousers|chinos).*shr[aiu]nk|shr[aiu]nk.*(jeans|denim|pants|trousers|chinos)/, 'Soak them in lukewarm water for 15 minutes, press the water out, and pull gently at the waist and legs while they’re damp. Or put them on damp and wear them for an hour. You can win back a little, not a whole size.'],
+  [/(sweater|wool|knit|jumper|cardigan).*shr[aiu]nk|shr[aiu]nk.*(sweater|wool|knit|jumper|cardigan)/, 'Soak it for 30 minutes in lukewarm water with a spoon of hair conditioner. Press out the water, stretch it gently to size on a towel and let it dry flat. It works best on a sweater that only shrank a little.'],
+  [/(shirt|tee|top|it|dress|hoodie|clothes).*\bshr[aiu]nk/, 'Soak it for 30 minutes in lukewarm water with a spoon of hair conditioner, press out the water, stretch it gently and dry it flat. Next time: cold wash, no dryer.'],
+  [/\b(bled|bleed|ran|turned|dyed)\b.*\b(pink|blue|grey|gray|wash|color)/, 'Don’t dry it. Wash it again right away with detergent and a color catcher sheet, or soak it overnight in cool water with oxygen bleach if the label allows.'],
+  [/\b(hole|rip|ripped|tear|torn|button (fell|came|is|popped)|missing button|zipper|broken zip)/, 'A small hole or a lost button is ten minutes with a needle and matching thread. For a zipper, a lining or a knit you love, a tailor usually costs less than replacing it.'],
   // Washing by material.
   [/(wash|clean|\bcare\b|dry|shrink|shrunk).*(wool|cashmere|sweater|knit|jumper)|(wool|cashmere|sweater|knit).*(wash|clean|\bcare\b|shrink|shrunk)/, 'Wash it rarely: airing it out is often enough. When it needs it, wash by hand in cool water with wool detergent, press the water out in a towel without wringing, and dry it flat. Heat and spinning are what shrink wool.'],
   [/(wash|clean|\bcare\b).*(jeans|denim)|(jeans|denim).*(wash|clean|\bcare\b|fad)/, 'Every five to ten wears is plenty. Turn them inside out, wash cold and hang them to dry. That keeps the color and the shape.'],
@@ -33,12 +39,23 @@ const FACTS: [RegExp, string][] = [
   [/(how|when).*(wash|clean) (my |the )?(clothes|laundry)|laundry (tip|help)/, 'Separate darks from lights, wash cold, turn things inside out, and hang anything you love instead of drying it. Cold water is enough for most clothes and keeps the colors.'],
   [/(store|storing|storage|fold|put away).*(sweater|knit|wool|jumper|cashmere|clothes|coat)|\bmoths?\b/, 'Wash or air it first, since moths go for worn wool. Fold knits instead of hanging them so they don’t stretch, and keep them in a closed bag or box with cedar.'],
   // How to wear it.
-  [/\bcuff|\broll (up )?(my |the )?(jeans|pants|trousers|sleeves)/, 'One or two narrow turns, about an inch each, ending just above the ankle bone. Slim jeans take a thin cuff, straight jeans can take a wider one. Show a little ankle or a clean sock, not a stack of fabric.'],
+  [/\b(roll|cuff|fold|push)\w*( up)?( my| the)?( shirt)? sleeves?|sleeves?.*\broll/, 'Unbutton the cuff, fold it back once to its own width, then once or twice more to just below the elbow. Loose and a little uneven looks better than tight and perfect.'],
+  [/\bcuff|\broll (up )?(my |the )?(jeans|pants|trousers)/, 'One or two narrow turns, about an inch each, ending just above the ankle bone. Slim jeans take a thin cuff, straight jeans can take a wider one. Show a little ankle or a clean sock, not a stack of fabric.'],
   [/\btuck/, 'Tuck shirts in with trousers and for anything smart. With jeans, a tee looks good tucked in just at the front. Leave anything with a straight, short hem out.'],
   [/(brown|black) (shoes|belt).*(brown|black) (belt|shoes)|match.*(belt|shoes).*(belt|shoes)/, 'Match your belt to your shoes when you’re dressed up: brown with brown, black with black. With jeans and sneakers nobody is checking.'],
   [/denim (on|with) denim|double denim|jean jacket.*jeans|denim jacket.*(with|and) (my )?jeans/, 'Yes, as long as the two blues are clearly different, like a light jacket with dark jeans. A plain tee between them keeps it calm.'],
   [/(sneakers|trainers).*\bsuit\b|\bsuit\b.*(sneakers|trainers)/, 'Yes, if they’re plain, clean leather ones, and the trousers end right at the shoe. Keep it for relaxed offices, dinners and parties. For an interview, a funeral or a formal wedding, wear leather shoes.'],
   [/socks.*(loafers|sandals)|(loafers|sandals).*socks/, 'No-show socks with loafers in warm weather, fine dark or ribbed socks when it’s cold. Socks with sandals only work if they look like you meant it: thick, plain and clean.'],
+  [/\btie a tie\b|\btie (my|the|a) (tie|necktie)|\btie knot/, 'Wide end on the right, a foot lower. Cross it over the narrow end, wrap it behind, bring it across the front again, up through the neck loop from behind, then down through the front loop. Slide it up. The tip should touch your belt.'],
+  [/\bsocks?\b.*\b(match|color|colour|wear|with|show)|(match|which|what).*\bsocks?\b/, 'Match socks to your trousers, not your shoes, and the leg looks longer. With sneakers, plain white or grey is always right. Bright ones are fun when everything else is quiet.'],
+  [/\bbelt\b.*(sneakers|trainers)|(sneakers|trainers).*\bbelt\b|\b(do i need|should i wear) .*\bbelt\b/, 'Only if your trousers need one or your top is tucked in. With sneakers, a plain canvas or matte leather belt works. If the top covers it, skip it.'],
+  // Shape and size.
+  [/\bi'?m (kinda |pretty |really |very |so )?(short|petite)\b|\b(short|petite) (guy|girl|man|woman|people|person|men|women)\b/, 'Keep the line long: one color from waist to shoe, trousers at your natural waist, a hem that just touches the shoe. Shorter jackets and tucked tops help. Skip big cuffs and very long coats.'],
+  [/\bi'?m (kinda |pretty |really |very |so |too )?(skinny|thin|slim)\b|\bi'?m .*\b(and|but) (skinny|thin|slim)\b|\b(skinny|thin) (guy|girl|man|woman)\b/, 'Layers and texture add shape: a tee under an overshirt, thick knits, corduroy, denim. Choose straight legs over skinny ones, and keep tops close to the shoulders, not baggy everywhere.'],
+  [/\bi'?m (kinda |pretty |really |very |so |too )?(tall)\b|\btall (guy|girl|man|woman)\b/, 'Break up the line: different colors on top and bottom, a belt, layers that end at different points. Make sure sleeves reach the wrist and trousers reach the shoe. Long coats look great on you.'],
+  [/\b(plus size|curvy|big belly|hide (my )?(belly|stomach|tummy)|belly|love handles)\b/, 'Wear your real size: tight pulls and loose hides nothing. An open layer over a plain top, a firm fabric and trousers at the waist do the most. Then wear the color you love.'],
+  [/(jeans|pants|trousers|sleeves|dress|skirt)\b.*\btoo long\b/, 'A tailor can shorten that for the price of a lunch. Bring the shoes you’ll wear with it. Until then, one clean cuff does the job.'],
+  [/(jeans|pants|trousers)\b.*\btoo short\b/, 'Make it look meant: a bare ankle or a good sock with low sneakers or loafers. With boots, the gap disappears. Some hems can also be let down an inch.'],
   // How it should fit.
   [/(how|where).*(blazer|suit|jacket|coat).*\bfit\b/, 'The shoulder seam ends where your shoulder does, and it closes without pulling into an X. Sleeves stop at the wrist bone, so a little shirt shows. A coat needs room for a sweater under it.'],
   [/(how|where).*(jeans|pants|trousers|chinos).*\bfit\b/, 'They stay up without a belt and you can slip two fingers in at the waist. No pulling across the front, and the hem just touches the shoe.'],
@@ -54,7 +71,7 @@ const FACTS: [RegExp, string][] = [
   [/colou?rs? (suit|look good on|for) (me|my)|my colou?rs?\b|\bundertone/, 'Hold a pure white and a cream top under your chin in daylight. If white makes your face brighter, go for cool colors like navy, grey and cobalt. If cream does, go for warm ones like camel, olive and rust. If both work, wear what you like.'],
   [/look (taller|slimmer|thinner)/, 'One color from top to bottom makes the longest line. Add trousers that sit at the waist, a hem that just touches the shoe and a top that isn’t too long.'],
   [/look (expensive|rich|classy|put together|more polished)/, 'Fit first: a cheap shirt that fits beats an expensive one that doesn’t. Then keep to two or three calm colors, steam out the creases, clean your shoes, and leave off anything with a big logo.'],
-  [/what size|which size|\bmy size\b/, 'Check the shoulder first: the seam should sit where your shoulder ends. Everything else can be altered, shoulders can’t. If you’re between sizes, go up for knits and coats.'],
+  [/what size|which size|\bmy size\b/, 'Check the shoulder first: the seam should sit where your shoulder ends. Everything else can be altered, shoulders can’t. For a real number, measure your chest and waist and use the store’s size chart. If you’re between sizes, go up for knits and coats.'],
 ];
 
 const PAIRS: Record<string, string> = {
@@ -88,6 +105,6 @@ export function knowHow(question: string): string | undefined {
   if (/\bblack\b.*\bwedding/.test(q) && /\b(ok|okay|can|rude|bad|allowed|fine|should)\b/.test(q)) return 'Yes, black is fine at most weddings now. Keep it festive with a good shoe or some color, and check with the couple if their family is traditional.';
   if (/\bwhite\b.*\bwedding/.test(q) && /\b(ok|okay|can|rude|bad|allowed|fine|should)\b/.test(q)) return 'Leave white, cream and anything close to it for the couple, unless the invitation says otherwise. A white shirt under something else is fine.';
   // "My coat is at the cleaners, what should I wear?" is about an outfit.
-  if (/\b(should|can|could|do|to) i? ?wear\b(?!.*\b(with|together)\b)|\boutfits?\b/.test(q)) return undefined;
+  if (/\b(should|can|could|do|to) i? ?wear\b(?!.*\b(with|together)\b)|\boutfits?\b/.test(q) && !/\bi'?m .*\b(short|petite|skinny|thin|slim|tall)\b/.test(q)) return undefined;
   return FACTS.find(([re]) => re.test(q))?.[1] ?? pairing(q);
 }

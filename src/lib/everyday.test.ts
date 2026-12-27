@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { localAnswer, type AssistantContext, type AssistantTurn } from './assistant';
 import { CATALOG } from './data';
+import { dayKey } from './outfits';
 import { STARTER } from './store';
 
 const wardrobe = STARTER.wardrobe;
@@ -39,4 +40,23 @@ it('answers about the closet itself', () => {
   expect(talk('how many outfits can i make').content).toMatch(/outfits from \d+ pieces/);
   expect(talk('whats my style').content).toMatch(/mostly/);
   expect(talk('what should i buy with 50 dollars').picks!.every((p) => by.get(p.itemId)!.price! <= 50)).toBe(true);
+});
+
+it('keeps the thread after a why, and remembers what was worn', () => {
+  expect(talk('what should i wear today', 'why this one', 'what else').outfits!.length).toBeGreaterThan(0);
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const wore = [wardrobe[0].id, wardrobe[5].id];
+  const mine = { ...ctx, wearLog: [{ day: dayKey(y), itemIds: wore }] };
+  expect(localAnswer('what did i wear yesterday', mine).outfits![0].itemIds).toEqual(wore);
+  expect(localAnswer(`when did i last wear my ${wardrobe[0].name.toLowerCase()}`, mine).content).toMatch(/^Yesterday/);
+  expect(talk('what did i wear yesterday').outfits).toBeUndefined();
+});
+
+it('knows sleeves from hems, and a request to add from a request to dress', () => {
+  expect(talk('how to roll sleeves').content).toMatch(/elbow/);
+  expect(talk('how to cuff jeans').content).toMatch(/ankle/);
+  expect(talk('add a red dress').outfits).toBeUndefined();
+  expect(talk('i need a black belt').picks).toBeDefined();
+  expect(talk('surprise me').outfits!.length).toBeGreaterThan(0);
 });
