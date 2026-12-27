@@ -23,7 +23,8 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
     // Room is left at the sides and on top, so it still stands on the shelf.
     svg.current!.setAttribute('viewBox', `${b.x + b.width / 2 - w / 2} ${b.y + b.height + 0.5 - h} ${w} ${h}`);
   }, [shape, tight, name]);
-  const { parts, seams = [], folds = [], faded = [], buttons = [] } = drawingOf(shape, name);
+  const { parts, seams = [], folds = [], faded = [], buttons = [], tall } = drawingOf(shape, name);
+  const pair = SHAPES[shape].category === 'shoes';
   const print: Print | undefined = printOf(name);
   const { l } = hexToHsl(color);
   // Shadows barely show on black, so there the light does the work; on white it's the other way round.
@@ -44,6 +45,10 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
         <stop offset="1" stopColor="#000" stopOpacity="0.1" />
       </linearGradient>
       {print && <PrintPattern id={`${id}p`} print={print} color={color} shape={shape} />}
+      {/* Shoes come in pairs: the other one stands a little behind. */}
+      {pair && <use href={`#${id}o`} transform="translate(9 -7.5)" />}
+      {pair && parts.flatMap((p, n) => [4.5, 2.6].map((w) => <path key={`b${n}-${w}`} d={p.d} fill="none" stroke="#000" strokeOpacity={0.07} strokeWidth={w} />))}
+      <g id={`${id}o`} transform={tall ? `translate(0 ${50 * (1 - tall)}) scale(1 ${tall})` : undefined}>
       {parts.map((p, n) => {
         const fill = p.fill ?? (p.tone ? shade(color, dark && p.tone > 0 ? p.tone * 1.4 : p.tone) : color);
         const one = (
@@ -71,6 +76,7 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
       {buttons.map(([x, y]) => (
         <circle key={`${x}-${y}`} cx={x} cy={y} r={1.05} fill={shade(color, l > 0.5 ? -0.22 : 0.24)} stroke="#000" strokeOpacity={0.25} strokeWidth={0.3} />
       ))}
+      </g>
     </svg>
   );
 }

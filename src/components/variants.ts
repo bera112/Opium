@@ -81,7 +81,7 @@ const tall: Drawing = {
   folds: ['M35 18 Q35 44 38 66', 'M44 56 Q38 62 31 63', 'M54 66 Q50 74 53 82'],
 };
 /** Chelsea and ankle boots pull on: no laces, a stretch panel at the side. */
-const chelsea: Drawing = { ...D.boots, parts: [...D.boots.parts, { d: 'M36.4 31 L46 30.4 Q46.4 44 44 55 Q38 55 36.6 46 Z', tone: -0.12, flat: true }], seams: ['M25.6 70 Q56 71.6 86.4 70'] };
+const chelsea: Drawing = { ...D.boots, parts: [...D.boots.parts.slice(1, 3), D.boots.parts[5], { d: 'M34 29.6 Q38 31 42.6 30.4 Q43.4 44 42 54.4 Q38 55.6 35.6 53 Q36 40 34 29.6 Z', tone: -0.14, flat: true }], seams: ['M25.6 70 Q56 71.6 88.6 70'] };
 
 const backpack: Drawing = {
   parts: [{ d: 'M42 14 Q42 6 50 6 Q58 6 58 14 L55 14 Q55 9 50 9 Q45 9 45 14 Z', tone: -0.1, flat: true }, { d: 'M50 12 Q78 12 78 38 L80 84 Q79 91 72 91.4 L28 91.4 Q21 91 20 84 L22 38 Q22 12 50 12 Z' }, { d: 'M29 56 Q50 59 71 56 L72.4 82 Q71 85.6 67 86 L33 86 Q29 85.6 27.6 82 Z', tone: 0.04 }],

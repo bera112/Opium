@@ -25,6 +25,8 @@ export interface Drawing {
   buttons?: [number, number][];
   /** Small things keep some air around them: how wide a sheet they are shown on. */
   span?: number;
+  /** How tall it is against how it was drawn: a tee is nearly as wide as it is long. */
+  tall?: number;
 }
 
 const LONG = 'M36 14 Q27 16 24 26 Q17 48 11 74 Q15 77.5 20.5 77 Q27 60 34 45 Z';
@@ -41,6 +43,7 @@ const LEGS = 'M31.5 8 Q50 10 68.5 8 Q72.5 24 72 46 Q72 72 70 95 Q62.5 96.4 55 95
 
 export const DRAWINGS: Record<Shape, Drawing> = {
   tee: {
+    tall: 0.82,
     parts: [
       { d: 'M36 13.5 Q30 14.5 26 18 Q17 27 11 38.5 Q15.5 43.5 22.5 45.5 Q27 38 34 33 Z', both: true, tone: -0.02 },
       { d: TORSO },
@@ -51,6 +54,7 @@ export const DRAWINGS: Record<Shape, Drawing> = {
     folds: ['M35 32 Q42 44 40 66', 'M65 32 Q58 44 60 66', 'M36 78 Q46 74 52 62'],
   },
   shirt: {
+    tall: 0.9,
     parts: [
       { d: LONG, both: true, tone: -0.02 },
       { d: LONG_CUFF, both: true, tone: 0.02 },
@@ -64,6 +68,7 @@ export const DRAWINGS: Record<Shape, Drawing> = {
     buttons: [[50, 29], [50, 41], [50, 53], [50, 65], [50, 77]],
   },
   blouse: {
+    tall: 0.88,
     parts: [
       { d: 'M37 14 Q26 15 22 28 Q14 46 15 66 Q20 71.5 27 69 Q31 54 35 44 Z', both: true, tone: -0.02 },
       { d: 'M14.8 64 Q20 69 27.4 66.8 L26.8 73 Q20 75 15 71 Z', both: true, tone: 0.03 },
@@ -74,6 +79,7 @@ export const DRAWINGS: Record<Shape, Drawing> = {
     folds: ['M42 24 Q39 54 37 88', 'M58 24 Q61 54 63 88', 'M50 46 Q49 68 50 90', 'M27 28 Q21 46 21 64', 'M73 28 Q79 46 79 64'],
   },
   cardigan: {
+    tall: 0.9,
     parts: [
       { d: 'M38 13 Q50 10 62 13 Q60 30 51 46 L49 46 Q40 30 38 13 Z', tone: -0.18, flat: true },
       { d: LONG, both: true, tone: -0.02 },
@@ -94,6 +100,7 @@ export const DRAWINGS: Record<Shape, Drawing> = {
     folds: ['M43 28 Q42 34 43 40', 'M57 28 Q58 34 57 40', 'M41 48 Q37 70 38 93', 'M59 48 Q63 70 62 93', 'M50 50 Q50 54 50 58'],
   },
   knit: {
+    tall: 0.87,
     parts: [
       { d: LONG, both: true, tone: -0.02 },
       { d: LONG_CUFF, both: true, tone: -0.06 },
@@ -106,6 +113,7 @@ export const DRAWINGS: Record<Shape, Drawing> = {
     folds: [...SIDE_FOLDS, ...SLEEVE_FOLDS, 'M44 80 Q50 72 50 58'],
   },
   hoodie: {
+    tall: 0.88,
     parts: [
       { d: 'M36 17 Q27 18 24 28 Q17 50 11 74 Q15 77.5 20.5 77 Q27 62 34 47 Z', both: true, tone: -0.02 },
       { d: LONG_CUFF, both: true, tone: -0.06 },
@@ -119,6 +127,7 @@ export const DRAWINGS: Record<Shape, Drawing> = {
     folds: ['M36 36 Q40 48 38 58', 'M64 36 Q60 48 62 58', ...SLEEVE_FOLDS],
   },
   jacket: {
+    tall: 0.88,
     parts: [
       { d: 'M36 14 Q27 16 24 26 Q17 48 12 72 Q16 75.5 21.5 75 Q28 60 34 45 Z', both: true, tone: -0.02 },
       { d: 'M12.8 68.6 Q17 72 23 71.6 L21.5 77 Q16 77.6 11.6 74.6 Z', both: true, tone: 0.03 },
@@ -196,23 +205,26 @@ export const DRAWINGS: Record<Shape, Drawing> = {
   },
   sneakers: {
     parts: [
-      { d: 'M13 43 Q21 47 29 41 Q33 40.4 37 43 Q46 53 60 56 Q80 57 88 64 Q90 68 89.6 72 L11 72 Q10 56 13 43 Z' },
-      { d: 'M12.6 45 Q20 49 27.6 44 Q25 58 27 72 L11 72 Q10.2 57 12.6 45 Z', tone: -0.05 },
-      { d: 'M71 57.4 Q83 59 88 64 Q90 68 89.6 72 L68 72 Q67 63 71 57.4 Z', tone: 0.02 },
-      { d: 'M9.6 70.4 Q50 73 90.6 69.4 Q92.6 74 90 78 Q50 80 11 78.6 Q8.4 75 9.6 70.4 Z', fill: '#f1efe9' },
+      { d: 'M31 48 Q31.6 38.4 38.6 37.4 Q43.6 38.4 47 47.6 L44 53 Z', tone: -0.06 },
+      { d: 'M12.4 45.6 Q12 42 15 42.4 Q23 48.4 32.6 45.4 Q38 44.6 43 48.4 Q52 55 64 56.8 Q80 58.4 87.4 63 Q91.4 66 91 71.6 L11 72.6 Q9.6 57 12.4 45.6 Z' },
+      { d: 'M12.4 45.6 Q12 42 15 42.4 Q18 44.8 21.4 46 Q20 58 21.4 72.4 L11 72.6 Q9.6 57 12.4 45.6 Z', tone: -0.09 },
+      { d: 'M32.6 45.4 Q38 44.6 43 48.4 Q52 55 64 56.8 Q66.4 59 63.6 61.4 Q48 61.4 37.4 53 Q33 49.6 32.6 45.4 Z', tone: 0.05 },
+      { d: 'M9.8 69.8 Q34 72 60 70.8 Q80 69.8 91.6 66.6 Q94.4 69.8 92.8 73.4 Q90.6 77.6 84 77.8 L16 78.6 Q9.8 78.4 9 74.4 Q8.8 71.4 9.8 69.8 Z', fill: '#f4f2ec' },
     ],
-    seams: ['M36 50 L43 44.6', 'M40.6 53.4 L47.4 48.4', 'M45.6 56.4 L52 51.8', 'M51 58.6 L56.6 54.4', 'M32 46 Q38 58 54 62 Q61 63 67 61', 'M10.4 74.6 Q50 77 91 73.6'],
-    folds: ['M66 60 Q68 65 67 70'],
+    seams: ['M37.6 49.6 L46.8 44.8', 'M42 53.2 L51 48.6', 'M47.2 56.2 L55.6 52.2', 'M53 58.4 L60.6 55', 'M72 57.8 Q66.6 63 68.6 70', 'M9.6 74 Q50 76.4 92.6 71.4'],
+    folds: ['M28 52 Q32 60 30 68'],
   },
   boots: {
     parts: [
-      { d: 'M28 28 Q39 31.4 51 28 Q51.6 40 55 47 Q65 53.6 77 56.4 Q86 59.4 86.4 68 L86 74 L26 74 Q28.6 52 28 28 Z' },
-      { d: 'M28 28 Q39 31.4 51 28 L51.2 31.6 Q39 35 28 31.6 Z', tone: -0.08, flat: true },
-      { d: 'M68 53.8 Q84 56.6 86.4 68 L86 74 L66 74 Q62 63 68 53.8 Z', tone: 0.03 },
-      { d: 'M25 72.6 L87 72.6 Q88 76 86.6 78 L45 78 L43.6 82 L25 82 Q24 77 25 72.6 Z', fill: '#2b211c' },
+      { d: 'M36 27 Q40 21.6 47 22.4 Q51.4 23.6 51.6 29 Q51.4 38 52 46 L46 42 Z', tone: -0.1 },
+      { d: 'M27 24.6 Q28.4 22.8 31 24 Q36 27 41 26.6 Q45.4 27.4 46.4 31 Q47 41 52.6 48.6 Q60 55.4 73 57.2 Q84.6 59.4 88 65.6 Q89.4 69 88.6 74 L25.4 74 Q29.6 50 27 24.6 Z' },
+      { d: 'M27 24.6 Q28.4 22.8 31 24 Q36 27 41 26.6 L41.2 30.4 Q34 31 27.4 28.4 Z', tone: -0.1, flat: true },
+      { d: 'M27.6 52 Q35 55 41.6 74 L25.4 74 Q27.4 62.6 27.6 52 Z', tone: -0.07 },
+      { d: 'M71 56.8 Q84.6 59.4 88 65.6 Q89.4 69 88.6 74 L68 74 Q65.6 63.6 71 56.8 Z', tone: 0.04 },
+      { d: 'M24.6 72.8 Q56 74 89.2 72.6 Q90.6 75.4 89 77.8 L45.4 78 L44 82 L25 82 Q23.8 77 24.6 72.8 Z', fill: '#2b211c' },
     ],
-    seams: ['M44 36 L52 36', 'M44.6 41 L53 40.6', 'M46 46 L55 45', 'M48.6 50.6 L58.4 49', 'M42 33.6 Q43 52 54 60 Q58 63 57 72', 'M25.6 70 Q56 71.6 86.4 70'],
-    folds: ['M34 38 Q36 54 34 70', 'M54 50 Q52 58 54 68'],
+    seams: ['M44.4 33.4 L51 31.6', 'M45 38.8 L51.4 37', 'M46.6 44.2 L52.8 42', 'M49.4 48.8 L55.6 46.4', 'M53.8 52.6 L60 50.4', 'M40.6 31 Q41 47 48 54.6 Q55 60.6 66 61.6'],
+    folds: ['M34 36 Q37 52 35 66'],
   },
   dressShoes: {
     parts: [
