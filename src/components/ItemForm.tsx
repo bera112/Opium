@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Item, Season, Shape, Style } from '../types';
 import { CATEGORIES, CATEGORY_LABEL, SEASONS, SHAPES, STYLES } from '../types';
 import { DEFAULT_STYLES, stylesFor } from '../lib/styles';
-import { PALETTE, colorName, pieceName } from '../lib/colors';
+import { PALETTE, colorName, metalName, pieceName } from '../lib/colors';
 import { sits } from '../lib/board';
 import { readLink } from '../lib/link';
 import { colorIn, notClothes, shapeIn } from '../lib/names';
@@ -99,7 +99,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
     if (kind && !shapeTouched) setShape(kind);
     if (!touchedStyles) setStyles(stylesFor(kind && !shapeTouched ? kind : shape, text));
     const hue = colorIn(text);
-    if (!colorTouched && !image && (hue || kind === 'jeans')) setColor(hue ?? colorIn('denim')!);
+    if (!colorTouched && !image && (hue || kind === 'jeans' || kind === 'jewelry')) setColor(hue ?? colorIn(kind === 'jeans' ? 'denim' : 'gold')!);
   }
 
   /** A store's link often spells out the piece, and always the store. */
@@ -231,13 +231,13 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
             <summary>
               <i style={{ background: color }} />
               <span>
-                {colorName(color)}, {styles.length ? styles.join(', ').replace(/, (\w+)$/, ' and $1') : 'casual'}
+                {(shape === 'jewelry' ? metalName : colorName)(color)}, {styles.length ? styles.join(', ').replace(/, (\w+)$/, ' and $1') : 'casual'}
               </span>
               <Icon name="chevronDown" size={16} />
             </summary>
           <div className="field">
             <span>
-              Color <em className="muted">· {colorName(color)}</em>
+              Color <em className="muted">· {(shape === 'jewelry' ? metalName : colorName)(color)}</em>
             </span>
             <div className="swatches">
               {PALETTE.map((p) => (

@@ -194,11 +194,17 @@ export function mainColor(data: ArrayLike<number>, skipWhite = false): string | 
 }
 
 /** What to call a piece nobody has named yet: "Beige trousers", "Light jeans", "Black loafers". */
+/** Jewelry is gold and silver, not mustard and grey. */
+export function metalName(hex: string): string {
+  const color = colorName(hex);
+  return ({ Mustard: 'Gold', Yellow: 'Gold', Tan: 'Gold', Camel: 'Gold', Grey: 'Silver', White: 'Silver', Pink: 'Rose gold' } as Record<string, string>)[color] ?? color;
+}
+
 export function pieceName(hex: string, label: string): string {
   const color = colorName(hex);
   const kind = label.toLowerCase().split(' / ')[0];
   if (kind === 'jeans') return ({ 'Sky blue': 'Light jeans', 'Light denim': 'Light jeans', Denim: 'Blue jeans', Indigo: 'Dark blue jeans', Navy: 'Dark blue jeans' } as Record<string, string>)[color] ?? `${color} jeans`;
-  if (kind === 'jewelry' || kind === 'watch') return `${({ Mustard: 'Gold', Yellow: 'Gold', Tan: 'Gold', Camel: 'Gold', Grey: 'Silver', White: 'Silver', Pink: 'Rose gold' } as Record<string, string>)[color] ?? color} ${kind}`;
+  if (kind === 'jewelry') return `${metalName(hex)} ${kind}`;
   return `${color} ${kind}`;
 }
 
