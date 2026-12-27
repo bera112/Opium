@@ -3,7 +3,8 @@ import type { Item } from '../types';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { garmentLayer, loadImage } from './layers';
 import grain from '../assets/grain.webp';
-import { sortBySlot, scoreLabel } from './outfits';
+import { sits, wardrobeLayout } from './board';
+import { sortBySlot } from './outfits';
 import { IS_NATIVE, shareFile } from './native';
 
 type Downloads = { save(r: { filename: string; data: Blob }): Promise<unknown> };
@@ -37,73 +38,94 @@ export async function saveImage(src: string, filename = 'hanger.jpg', title = 'H
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/**
- * A 1080×1350 (4:5, the size social feeds show in full) flat-lay card of an outfit:
- * each piece cut out on a warm paper background, its name list, and the score.
- */
-export async function renderOutfitCard(items: Item[], score: number, title?: string): Promise<string> {
+/** The hook a piece hangs from, as drawn in the app: a 30×34 drawing, with clips for trousers. */
+function drawHook(g: CanvasRenderingContext2D, cx: number, y: number, h: number, clips: boolean, color: string) {
+  g.save();
+  g.translate(cx - (h * 15) / 34, y);
+  g.scale(h / 34, h / 34);
+  g.strokeStyle = color;
+  g.lineWidth = 2.4;
+  g.lineCap = g.lineJoin = 'round';
+  g.stroke(new Path2D(`M15 ${clips ? 25 : 34}V21c0-3.5 6-4 6-10a6 6 0 0 0-12 0`));
+  if (clips) g.stroke(new Path2D('M0 25h30M3 24v10M27 24v10'));
+  g.restore();
+}
+
+/** A 1080×1350 picture (4:5, the size social feeds show in full) of the outfit hanging in the wardrobe, in the theme you use. */
+export async function renderOutfitCard(items: Item[], title?: string): Promise<string> {
   const W = 1080;
   const H = 1350;
+  const light = document.documentElement.dataset.theme === 'light';
+  const ink = light ? '#0f2e2a' : '#ffffff';
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#f5f2ed';
+  g.fillStyle = light ? '#c3e3dd' : '#1f5c54';
   g.fillRect(0, 0, W, H);
+  const [boards] = await Promise.all([loadImage(grain).catch(() => null), document.fonts?.load('700 40px Unbounded').catch(() => null)]);
+  if (boards) {
+    const h = W * (boards.height / boards.width);
+    for (let y = 0; y < H; y += h) g.drawImage(boards, 0, y, W, h);
+  }
 
-  const pieces = sortBySlot(items);
-  const cols = pieces.length <= 4 ? 2 : 3;
-  const rows = Math.ceil(pieces.length / cols);
-  const top = 150;
-  const areaH = 860;
-  const cellW = (W - 120) / cols;
-  const cellH = areaH / rows;
-  for (let n = 0; n < pieces.length; n++) {
-    const { canvas } = await garmentLayer(pieces[n]);
-    // A lone piece on the last row spans the full width instead of leaving a hole.
-    const lastAlone = n === pieces.length - 1 && pieces.length % cols === 1 && pieces.length > 1;
-    const w = lastAlone ? cellW * cols : cellW;
-    const cx = lastAlone ? W / 2 : 60 + (n % cols) * cellW + cellW / 2;
-    const cy = top + Math.floor(n / cols) * cellH + cellH / 2;
-    g.fillStyle = '#ebe5dc';
-    const pad = 12;
-    g.beginPath();
-    g.roundRect(cx - w / 2 + pad, cy - cellH / 2 + pad, w - pad * 2, cellH - pad * 2, 28);
-    g.fill();
-    const s = Math.min((w - 90) / canvas.width, (cellH - 90) / canvas.height, (cellW - 60) / canvas.width);
+  // The look takes the top; its name and ours share the strip below.
+  const top = 24;
+  const tall = 1176;
+  const left = 34;
+  const wide = W - 2 * left;
+  const { boxes, rails, shelves } = wardrobeLayout(items);
+  const at = (y: number) => top + (y / 100) * tall;
+  const shade = (blur: number, dy: number, a: number) => Object.assign(g, { shadowColor: `rgba(6,26,24,${a})`, shadowBlur: blur, shadowOffsetY: dy });
+  const bar = (x: number, y: number, w: number, h: number, stops: [number, string][]) => {
+    const fill = g.createLinearGradient(0, y, 0, y + h);
+    for (const [k, color] of stops) fill.addColorStop(k, color);
     g.save();
-    g.shadowColor = 'rgba(0,0,0,0.16)';
-    g.shadowBlur = 18;
-    g.shadowOffsetY = 8;
-    g.drawImage(canvas, cx - (canvas.width * s) / 2, cy - (canvas.height * s) / 2, canvas.width * s, canvas.height * s);
+    shade(20, 12, 0.3);
+    g.fillStyle = fill;
+    g.fillRect(x, y, w, h);
+    g.restore();
+  };
+  for (const r of rails) bar(0, at(r.y), r.w === 100 ? W : left + (r.w / 100) * wide, 15, light ? [[0, '#ffffff'], [0.55, '#a9bab8'], [1, '#6d8280']] : [[0, '#f4f8f7'], [0.55, '#b4c3c1'], [1, '#7f9391']]);
+  for (const y of shelves) bar(left + 0.49 * wide, at(y), W, 28, light ? [[0, '#ffffff'], [0.27, '#ffffff'], [0.28, '#a9cdc7'], [1, '#a9cdc7']] : [[0, '#6fa8a0'], [0.27, '#6fa8a0'], [0.28, '#3f7f77'], [1, '#3f7f77']]);
+
+  for (const p of sortBySlot(items).sort((a, b) => (boxes[a.category]?.z ?? 0) - (boxes[b.category]?.z ?? 0))) {
+    const b = boxes[p.category];
+    if (!b) continue;
+    const { canvas } = await garmentLayer(p);
+    const stands = sits(p);
+    const drop = stands ? 0 : 44;
+    const [bx, by, bw, bh] = [left + (b.x / 100) * wide, at(b.y) + drop, (b.w / 100) * wide, (b.h / 100) * tall - drop];
+    const s = Math.min(bw / canvas.width, bh / canvas.height);
+    const [w, h] = [canvas.width * s, canvas.height * s];
+    if (!stands) drawHook(g, bx + bw / 2, by - drop - 8, drop + 16, p.category === 'bottom', light ? '#7f9391' : '#d5dfdd');
+    g.save();
+    shade(30, 14, 0.38);
+    g.drawImage(canvas, bx + (bw - w) / 2, stands ? by + bh - h + 3 : by, w, h);
     g.restore();
   }
 
-  g.fillStyle = '#191714';
-  g.font = '600 64px "Iowan Old Style", Palatino, Georgia, serif';
-  g.fillText(title || scoreLabel(score) + ' outfit', 60, 105);
-  g.font = '600 30px -apple-system, "Segoe UI", Roboto, sans-serif';
-  g.fillStyle = '#a9502b';
-  g.fillText(`${Math.round(score * 100)} / 100`, W - 60 - g.measureText(`${Math.round(score * 100)} / 100`).width, 100);
-
-  g.fillStyle = '#3a352f';
-  g.font = '400 30px -apple-system, "Segoe UI", Roboto, sans-serif';
-  let y = top + areaH + 70;
-  for (const p of pieces) {
-    if (y > H - 90) break;
-    g.fillText(p.name, 60, y);
-    y += 44;
+  g.fillStyle = ink;
+  g.textBaseline = 'alphabetic';
+  const font = (px: number) => `700 ${px}px Unbounded, -apple-system, "Segoe UI", sans-serif`;
+  g.font = font(30);
+  const mark = g.measureText('Hanger').width;
+  g.globalAlpha = title ? 0.75 : 1;
+  g.fillText('Hanger', title ? W - 60 - mark : (W - mark) / 2, H - 62);
+  g.globalAlpha = 1;
+  if (title) {
+    let px = 44;
+    const room = W - 180 - mark;
+    for (g.font = font(px); px > 26 && g.measureText(title).width > room; ) g.font = font((px -= 2));
+    let text = title;
+    while (text.length > 4 && g.measureText(text).width > room) text = `${text.replace(/…$/, '').slice(0, -1).trimEnd()}…`;
+    g.fillText(text, 60, H - 60);
   }
-  g.fillStyle = '#7b736a';
-  g.font = '700 24px "Iowan Old Style", Palatino, Georgia, serif';
-  const mark = 'HANGER';
-  g.fillText(mark, W - 60 - g.measureText(mark).width, H - 50);
   return c.toDataURL('image/jpeg', 0.92);
 }
 
-export async function shareOutfit(items: Item[], score: number, title?: string) {
-  const img = await renderOutfitCard(items, score, title);
-  await saveImage(img, 'hanger-outfit.jpg', 'My outfit');
+export async function shareOutfit(items: Item[], title?: string) {
+  await saveImage(await renderOutfitCard(items, title), 'hanger-outfit.jpg', title ?? 'My outfit');
 }
 
 export interface BoardPiece {
@@ -146,8 +168,9 @@ export async function renderBoard(pieces: BoardPiece[], bg: string, wood = false
     g.restore();
   }
   g.fillStyle = dark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
-  g.font = '700 24px -apple-system, "Segoe UI", Roboto, sans-serif';
-  const mark = 'HANGER';
+  await document.fonts?.load('700 24px Unbounded').catch(() => null);
+  g.font = '700 24px Unbounded, -apple-system, "Segoe UI", sans-serif';
+  const mark = 'Hanger';
   g.fillText(mark, W - 48 - g.measureText(mark).width, H - 40);
   return c.toDataURL('image/jpeg', 0.92);
 }

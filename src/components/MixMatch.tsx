@@ -172,7 +172,7 @@ export function MixMatch({ wardrobe, owned, savedKeys, onSave, onTryOn, onIdeas 
             items={[
               ...missing.map((r) => ({ label: `Add ${r.id === 'outer' ? 'a jacket' : r.id === 'acc' ? 'an accessory' : r.label.toLowerCase()}`, icon: 'plus' as const, run: () => setSlot(r.id) })),
               { label: 'Style it', icon: 'person', run: () => onTryOn(items), disabled: !complete },
-              { label: 'Save as image', icon: 'share', run: () => shareOutfit(items, score), disabled: !complete },
+              { label: 'Save as image', icon: 'share', run: () => shareOutfit(items), disabled: !complete },
               ...(onIdeas ? [{ label: 'Ready-made ideas', icon: 'sparkle' as const, run: onIdeas }] : []),
             ]}
           />

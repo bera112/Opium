@@ -319,12 +319,6 @@ function combosWith(item: Item, pool: Item[]): number {
 /** "12 new outfits", and past a hundred just "100+", since nobody counts that far. */
 export const countOutfits = (n: number, word = 'outfit') => `${n > 100 ? '100+' : n} ${word}${n === 1 ? '' : 's'}`;
 
-export function scoreLabel(score: number): string {
-  if (score >= 0.9) return 'Excellent';
-  if (score >= 0.82) return 'Great';
-  if (score >= 0.72) return 'Good';
-  return 'Fair';
-}
 
 export function currentSeason(): Season {
   const m = new Date().getMonth();

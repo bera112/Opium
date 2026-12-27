@@ -72,7 +72,7 @@ export function SavedLooks({ outfits: all, owned, resolve, onTryOn, onWear, onRe
                   items={[
                     { label: o.worn ? `Wore it today (${o.worn}×)` : 'Wore it today', icon: 'check', run: () => onWear(o) },
                     { label: 'Style it', icon: 'person', run: () => onTryOn(its) },
-                    { label: 'Save as image', icon: 'share', run: () => shareOutfit(its, o.score) },
+                    { label: 'Save as image', icon: 'share', run: () => shareOutfit(its, o.name) },
                     { label: 'Remove', icon: 'trash', run: () => onRemove(o.id) },
                   ]}
                 />
