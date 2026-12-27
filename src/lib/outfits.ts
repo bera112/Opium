@@ -263,7 +263,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
       (occasion === 'any' || suitsStyle(i, occasion)));
 
   // Photos used to be saved for all four seasons: a coat in July and shorts in January still stay home.
-  const off = (i: Item) => i.seasons.length === 4 && ((season === 'summer' && ['coat', 'gloves', 'beanie', 'hoodie', 'knit'].includes(i.shape)) || (season === 'winter' && (i.shape === 'sandals' || /\b(?:crop(?:ped)? (?:top|tee|tank)|bralette|tube top)\b/i.test(i.name) || (i.shape === 'shorts' && occasion !== 'sporty')))) && !worn(i) && (i.category === 'outerwear' || i.category === 'accessory' || pool.some((o) => o !== i && o.category === i.category && o.shape !== i.shape));
+  const off = (i: Item) => i.seasons.length === 4 && ((season === 'summer' && ['coat', 'gloves', 'beanie', 'hoodie', 'knit', 'boots'].includes(i.shape)) || (season === 'winter' && (i.shape === 'sandals' || /\b(?:crop(?:ped)? (?:top|tee|tank)|bralette|tube top)\b/i.test(i.name) || (i.shape === 'shorts' && occasion !== 'sporty')))) && !worn(i) && (i.category === 'outerwear' || i.category === 'accessory' || pool.some((o) => o !== i && o.category === i.category && o.shape !== i.shape));
 
   const seen = new Set<string>();
   const all: Item[] = [];
