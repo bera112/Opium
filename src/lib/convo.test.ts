@@ -220,3 +220,8 @@ it('does not find "sport" in passport, "active" in attractive or "formal" in inf
     expect(t.content, q).not.toMatch(/sports|full formal/);
   }
 });
+
+it('answers everyday clothes questions a person would look up', () => {
+  for (const [q, re] of [['gum on pants', /freezer/], ['makeup on collar', /dish soap/], ['how to waterproof boots', /wax/], ['is it bad to repeat outfits', /^Repeat away/], ['what length should a tie be', /buckle/]] as const)
+    expect(talk(q)[0].content, q).toMatch(re);
+});
