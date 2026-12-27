@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../types';
 import { rowsOf } from '../components/Rails';
-import { wardrobeLayout } from './board';
+import { boardPlaces, wardrobeLayout, type Box } from './board';
 
 const make = (id: string, category: Item['category'], shape: Item['shape']) => ({ id, category, shape }) as Item;
 const tee = make('tee', 'top', 'tee');
@@ -26,6 +26,22 @@ describe('wardrobe', () => {
       for (const i of look.filter((x) => x.category !== 'shoes')) {
         const b = boxes[i.category]!;
         expect(rails.some((r) => r.y === b.y && r.w >= b.x + b.w)).toBe(true);
+      }
+    }
+  });
+  it('gives several extras their own spots, on a rail or a shelf that is there', () => {
+    const tie = make('tie', 'accessory', 'tie');
+    const watch = make('watch', 'accessory', 'watch');
+    const coat = make('coat', 'outerwear', 'coat');
+    const apart = (a: Box, b: Box) => a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y || b.y + b.h <= a.y;
+    for (const look of [[tee, jeans, boots, tie, watch, cap], [dress, boots, tie, watch], [dress, coat, boots, bag, watch], [tee, jeans, watch, cap], [coat, tee, jeans, boots, tie, bag]]) {
+      const { places, rails, shelves } = wardrobeLayout(look);
+      const extras = look.filter((i) => i.category === 'accessory');
+      for (const set of [places, boardPlaces(look)]) extras.forEach((a, n) => extras.slice(n + 1).forEach((b) => expect(apart(set[a.id], set[b.id]), `${a.id} ${b.id}`).toBe(true)));
+      for (const i of extras) {
+        const b = places[i.id];
+        const held = ['cap', 'watch'].includes(i.id) ? shelves.includes(b.y + b.h) : rails.some((r) => r.y === b.y && (r.x ?? 0) <= b.x && (r.x ?? 0) + r.w >= b.x + b.w);
+        expect(held, `${i.id} in ${look.map((x) => x.id)}`).toBe(true);
       }
     }
   });

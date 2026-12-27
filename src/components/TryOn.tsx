@@ -8,7 +8,7 @@ import { aiTryOn, NotConfigured } from '../lib/ai';
 import { processPhoto } from '../lib/image';
 import { renderBoard, saveImage } from '../lib/share';
 import { IS_ARTIFACT } from '../lib/platform';
-import { boardLayout, SPOTLIGHT } from '../lib/board';
+import { boardPlaces, MOST_EXTRAS, SPOTLIGHT } from '../lib/board';
 import { SpotRings } from './OutfitBoard';
 import { ItemArt } from './GarmentArt';
 import { Icon } from './Icon';
@@ -55,7 +55,11 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   const drag = useRef<{ id: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
 
   const cats = useMemo(() => new Set(items.map((i) => i.category)), [items]);
-  const boxes = useMemo(() => boardLayout(cats), [cats]);
+  const places = useMemo(() => boardPlaces(items), [items]);
+  const extras = items.filter((i) => i.category === 'accessory');
+  /** The piece on stage. With several extras it is the one tapped, or the newest. */
+  const [tapped, setTapped] = useState<string | null>(null);
+  const main = open ? (items.find((i) => i.category === open && i.id === tapped) ?? [...items].reverse().find((i) => i.category === open)) : undefined;
   const score = useMemo(() => scoreOutfit(items), [items]);
   const cost = total(items.filter((i) => !owned.has(i.id)));
   const hasDress = cats.has('dress');
@@ -74,6 +78,15 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   };
 
   const swap = (item: Item) => {
+    // Extras add up: a tie and a watch and a belt. A second belt takes the first one's place.
+    if (item.category === 'accessory') {
+      const on = items.some((i) => i.id === item.id);
+      const others = extras.filter((i) => (on ? i.id !== item.id : i.shape !== item.shape)).slice(on ? 0 : 1 - MOST_EXTRAS);
+      change([...items.filter((i) => i.category !== 'accessory'), ...others, ...(on ? [] : [item])]);
+      setTapped(on ? null : item.id);
+      setSay(on ? `Took off ${item.name}` : `Added ${item.name}`);
+      return;
+    }
     let next = items.filter((i) => i.category !== item.category);
     if (item.category === 'dress') next = next.filter((i) => i.category !== 'top' && i.category !== 'bottom');
     if (item.category === 'top' || item.category === 'bottom') next = next.filter((i) => i.category !== 'dress');
@@ -81,8 +94,9 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     setSay(`Swapped to ${item.name}`);
   };
   const remove = (c: Category) => {
-    change(items.filter((i) => i.category !== c));
-    setOpen(null);
+    change(items.filter((i) => (c === 'accessory' ? i.id !== main?.id : i.category !== c)));
+    setTapped(null);
+    if (c !== 'accessory' || extras.length < 2) setOpen(null);
   };
   const toggleLock = (c: Category) =>
     setLocked((l) => {
@@ -138,7 +152,12 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
   const up = (it: Item) => {
     const d = drag.current;
     drag.current = null;
-    if (d && !d.moved) setOpen(open === it.category ? null : it.category);
+    if (d && !d.moved) tapPiece(it);
+  };
+
+  const tapPiece = (it: Item) => {
+    setOpen(main?.id === it.id ? null : it.category);
+    setTapped(it.id);
   };
 
   async function onPhoto(file?: File) {
@@ -174,7 +193,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
     const ratio = stage.current ? stage.current.offsetHeight / stage.current.offsetWidth : undefined;
     try {
       const pieces = items.flatMap((it) => {
-        const b = boxes[it.category];
+        const b = places[it.id];
         const o = offsets[it.id] ?? { dx: 0, dy: 0 };
         return b ? [{ item: it, x: b.x + o.dx, y: b.y + o.dy, w: b.w, h: b.h, z: b.z }] : [];
       });
@@ -211,15 +230,15 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
       <div ref={stage} data-noswipe className={`board board-${board}`} style={{ background: washFor(bg) }} aria-label={`Outfit: ${items.map((i) => i.name).join(', ')}`} onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
         {items.length === 0 && <p className="board-empty">Add a piece below.</p>}
         {items.map((it) => {
-          const main = open === it.category;
-          const b = main ? SPOTLIGHT : boxes[it.category];
+          const on = main?.id === it.id;
+          const b = on ? SPOTLIGHT : places[it.id];
           if (!b) return null;
-          const o = (!main && offsets[it.id]) || { dx: 0, dy: 0 };
+          const o = (!on && offsets[it.id]) || { dx: 0, dy: 0 };
           return (
             <button
               key={it.id}
-              className={`board-piece ${open === it.category ? 'on' : ''}`}
-              style={{ left: `${b.x + o.dx}%`, top: `${b.y + o.dy}%`, width: `${b.w}%`, height: `${b.h}%`, zIndex: open === it.category ? 9 : b.z }}
+              className={`board-piece ${on ? 'on' : ''}`}
+              style={{ left: `${b.x + o.dx}%`, top: `${b.y + o.dy}%`, width: `${b.w}%`, height: `${b.h}%`, zIndex: on ? 9 : b.z }}
               onPointerDown={(e) => down(e, it)}
               onPointerMove={move}
               onPointerUp={() => up(it)}
@@ -227,12 +246,12 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  setOpen(open === it.category ? null : it.category);
+                  tapPiece(it);
                 }
               }}
               aria-label={`${it.name}. Tap to change, drag to move.`}
             >
-              {main && <SpotRings />}
+              {on && <SpotRings />}
               <ItemArt item={it} className="board-art" laid />
               {locked.has(it.category) && (
                 <span className="board-lock" aria-hidden>
@@ -269,7 +288,7 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
                   <Icon name="lock" size={10} />
                 </span>
               )}
-              <span className="fit-label">{SHORT[c]}</span>
+              <span className="fit-label">{c === 'accessory' && extras.length > 1 ? `${extras.length} extras` : SHORT[c]}</span>
             </button>
           );
         })}
@@ -285,7 +304,8 @@ export function TryOn({ initial, candidates, owned, body, aiAvailable, onBody, o
 
       {open && (
         <div className="fit-swap" key={open}>
-          {items.some((i) => i.category === open) && <b className="fit-name">{items.find((i) => i.category === open)!.name}</b>}
+          {main ? <b className="fit-name">{main.name}</b> : null}
+          {open === 'accessory' && extras.length < MOST_EXTRAS && options.length > 1 && <p className="muted tiny fit-hint">{extras.length ? 'Tap another to wear both' : 'Pick up to three'}</p>}
           {swapStrip}
           {items.some((i) => i.category === open) && (
             <div className="fit-swap-actions">

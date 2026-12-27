@@ -43,7 +43,7 @@ export const SpotRings = () => (
 
 /** One outfit hanging on its rails as a whole look. */
 export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, active, locked, owned, wide, stage, cheer }: Props) {
-  const { boxes, rails, shelves } = wardrobeLayout(items);
+  const { places, rails, shelves } = wardrobeLayout(items);
   const main = active && items.find((i) => i.category === active);
   const mainSits = !!main && sits(main);
   const root = useRef<HTMLElement>(null);
@@ -72,7 +72,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
   const rods = (
     <>
       {rails.map((r, n) => (
-        <i key={r.y} className={`rod ${main && (n || mainSits) ? 'away' : ''}`} style={{ top: `${r.y}%`, width: `${r.w}%` }} aria-hidden="true" />
+        <i key={r.y} className={`rod ${main && (n || mainSits) ? 'away' : ''}`} style={{ top: `${r.y}%`, left: `${r.x ?? 0}%`, width: `${r.w}%` }} aria-hidden="true" />
       ))}
       {shelves.map((y, n) => (
         <i key={`s${n}`} className={`shelf ${main ? 'away' : ''}`} style={{ top: `${y}%`, left: '49%' }} aria-hidden="true" />
@@ -82,7 +82,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
   );
   const body = items.map((i) => {
     // The piece you picked comes to the middle and is the main thing.
-    const b = active === i.category ? (sits(i) ? SPOTLIGHT_SHELF : { ...SPOTLIGHT, y: rails[0].y }) : boxes[i.category];
+    const b = active === i.category ? (sits(i) ? SPOTLIGHT_SHELF : { ...SPOTLIGHT, y: rails[0].y }) : places[i.id];
     if (!b) return null;
     const Piece = onPiece ? 'button' : 'div';
     return (
@@ -97,7 +97,7 @@ export function OutfitBoard({ items, onPiece, onSwap, onNext, onLook, onRest, ac
         title={i.name}
       >
         {active === i.category && <SpotRings />}
-        <ItemArt item={i} className="look-art" stored={sits(i) ? 'shelf' : active !== i.category && boxes[i.category]!.y === 50 ? undefined : 'rail'} />
+        <ItemArt item={i} className="look-art" stored={sits(i) ? 'shelf' : 'rail'} />
         {locked?.(i.category) && (
           <span className="look-lock">
             <Icon name="lock" size={12} />

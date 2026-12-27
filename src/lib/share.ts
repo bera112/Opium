@@ -74,7 +74,7 @@ export async function renderOutfitCard(items: Item[], title?: string): Promise<s
   const tall = 1176;
   const left = 34;
   const wide = W - 2 * left;
-  const { boxes, rails, shelves } = wardrobeLayout(items);
+  const { places, rails, shelves } = wardrobeLayout(items);
   const at = (y: number) => top + (y / 100) * tall;
   const shade = (blur: number, dy: number, a: number) => Object.assign(g, { shadowColor: `rgba(6,26,24,${a})`, shadowBlur: blur, shadowOffsetY: dy });
   const bar = (x: number, y: number, w: number, h: number, stops: [number, string][]) => {
@@ -86,11 +86,11 @@ export async function renderOutfitCard(items: Item[], title?: string): Promise<s
     g.fillRect(x, y, w, h);
     g.restore();
   };
-  for (const r of rails) bar(0, at(r.y), r.w === 100 ? W : left + (r.w / 100) * wide, 15, light ? [[0, '#ffffff'], [0.55, '#a9bab8'], [1, '#6d8280']] : [[0, '#f4f8f7'], [0.55, '#b4c3c1'], [1, '#7f9391']]);
+  for (const r of rails) bar(r.x ? left + (r.x / 100) * wide : 0, at(r.y), r.w === 100 || r.x ? W : left + (r.w / 100) * wide, 15, light ? [[0, '#ffffff'], [0.55, '#a9bab8'], [1, '#6d8280']] : [[0, '#f4f8f7'], [0.55, '#b4c3c1'], [1, '#7f9391']]);
   for (const y of shelves) bar(left + 0.49 * wide, at(y), W, 28, light ? [[0, '#ffffff'], [0.27, '#ffffff'], [0.28, '#a9cdc7'], [1, '#a9cdc7']] : [[0, '#6fa8a0'], [0.27, '#6fa8a0'], [0.28, '#3f7f77'], [1, '#3f7f77']]);
 
-  for (const p of sortBySlot(items).sort((a, b) => (boxes[a.category]?.z ?? 0) - (boxes[b.category]?.z ?? 0))) {
-    const b = boxes[p.category];
+  for (const p of sortBySlot(items).sort((a, b) => (places[a.id]?.z ?? 0) - (places[b.id]?.z ?? 0))) {
+    const b = places[p.id];
     if (!b) continue;
     const { canvas } = await garmentLayer(p);
     const stands = sits(p);

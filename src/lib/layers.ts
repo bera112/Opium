@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Item } from '../types';
 import { GarmentSvg } from '../components/GarmentArt';
 import { relayed } from './ai';
+import { drawingOf } from '../components/variants';
 import { cropToContent, cutOut } from './cutout';
 import { storeCut } from './storeCut';
 
@@ -63,7 +64,14 @@ async function illustration(item: Item): Promise<HTMLCanvasElement> {
   c.width = 400;
   c.height = 400;
   c.getContext('2d')!.drawImage(img, 0, 0, 400, 400);
-  return cropToContent(c);
+  const cut = cropToContent(c);
+  // A ring stays small next to a coat.
+  const span = 4 * (drawingOf(item.shape, item.name).span ?? 0);
+  if (cut.width >= span || cut.height >= span) return cut;
+  const roomy = document.createElement('canvas');
+  roomy.width = roomy.height = span;
+  roomy.getContext('2d')!.drawImage(cut, (span - cut.width) / 2, span - cut.height);
+  return roomy;
 }
 
 const layerCache = new Map<string, Promise<Layer>>();
