@@ -2021,10 +2021,13 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     }
     // "What am I missing?" is about holes, not about the piece with the biggest number.
     const asksGaps = /\bmissing\b|\bgaps?\b|\bessentials?\b|\bbasics\b|\bwhat do i (still |really )?need\b|\bcomplete my\b/.test(q);
+    // Heels and blouses are a guess for someone whose closet has nothing like them, so the rest goes first.
+    const dressier: Shape[] = ['heels', 'flats', 'skirt', 'dress', 'blouse', 'jumpsuit'];
+    const guess = (i: Item) => dressier.includes(i.shape) && !ctx.wardrobe.some((o) => dressier.includes(o.shape));
     const gaps = asksGaps && budget == null ? gapsIn(ctx.wardrobe, sceneIn(q).season).slice(0, 3) : [];
     if (gaps.length) {
       const ranked = shopPicks({ ...ctx }, ctx.shop.length);
-      const found = gaps.map((g) => ranked.find((p) => g.hit(p.item))).filter((p, n, l): p is RecPick => !!p && l.indexOf(p) === n);
+      const found = gaps.map((g) => ranked.find((p) => g.hit(p.item) && !guess(p.item)) ?? ranked.find((p) => g.hit(p.item))).filter((p, n, l): p is RecPick => !!p && l.indexOf(p) === n);
       const what = list(gaps.map((g) => g.say));
       return {
         ...base,
@@ -2041,7 +2044,11 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     const against = when === 'winter' || when === 'fall' ? 'summer' : when === 'summer' ? 'winter' : undefined;
     if (when) picks = shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, ctx.shop.length).filter((p) => p.item.seasons.includes(when) && !(against && p.item.seasons.includes(against))).slice(0, value ? 24 : 3);
     if (budget != null) picks = picks.filter((p) => priceValue(p.item) != null && priceValue(p.item)! <= budget);
-    if (value) picks = [...picks].filter((p) => p.outfits).sort((a, b) => (priceValue(a.item) ?? 999) / Math.max(1, a.outfits) - (priceValue(b.item) ?? 999) / Math.max(1, b.outfits)).slice(0, 3);
+    // A hat goes with everything, but it isn't what $100 is for: clothes and shoes count for more than extras.
+    const worth = (p: RecPick) => ((priceValue(p.item) ?? 999) ** 0.6) / Math.max(1, p.outfits * (p.item.category === 'accessory' ? 0.25 : 1));
+    const lacks = value ? gapsIn(ctx.wardrobe, when) : [];
+    const need = (p: RecPick) => (lacks.findIndex((g) => g.hit(p.item)) + 1 || 99);
+    if (value) picks = picks.filter((p) => p.outfits).sort((a, b) => Number(guess(a.item)) - Number(guess(b.item)) || need(a) - need(b) || worth(a) - worth(b)).filter((p, n, l) => l.findIndex((x) => x.item.shape === p.item.shape) === n).slice(0, 3);
     const top = picks[0];
     return {
       ...base,
@@ -2050,7 +2057,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
           ? `Nothing in Shop under ${money0(budget)} adds much to your closet yet.`
           : 'Nothing here beats what you already own.'
         : value && top && priceValue(top.item) != null
-          ? `Best value${budget != null ? ` under ${money0(budget)}` : ''}: the ${top.item.name.toLowerCase()} adds ${countOutfits(top.outfits)} for ${money0(priceValue(top.item)!)}.`
+          ? `Best value${budget != null ? ` under ${money0(budget)}` : ''}: the ${top.item.name.toLowerCase()} ${many(top.item.name) ? 'add' : 'adds'} ${countOutfits(top.outfits)} for ${money0(priceValue(top.item)!)}${lacks.some((g) => g.hit(top.item)) ? `, and you don’t own ${lacks.find((g) => g.hit(top.item))!.say} yet` : ''}.`
           : asksGaps && budget == null
             ? `Nothing big is missing${when ? ` for ${when}` : ''}. These would add the most outfits.`
             : 'These add the most outfits to what you own.',
