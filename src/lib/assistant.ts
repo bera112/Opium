@@ -303,13 +303,13 @@ export function clean(raw: Record<string, unknown>, ctx: AssistantContext): Assi
 // ---------- On-device brain (no AI connection) ----------
 
 const OCCASIONS: [RegExp, Style][] = [
-  [/\bpick(?:ing)? (?:up )?(?:my |the |our )?(?:kids?|son|daughter|children)\b(?: up)?|\bschool pick ?up\b|\bnew year'?s day\b|\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b|\b(?:book|chess|garden|drama|car) club\b|\brun(?:ning)? (?:some |a few |my )?errands?\b|\bspa(?: day)?\b|\btail ?gat|\b(?:poker|bingo|movie|trivia|taco|pizza) night\b|\bhospital\b(?! gala)|\btailor(?:'?s)?$|\bst\.? patrick|\bcinco de mayo\b|\bmardi gras\b|\bcute but\b|\bconfident\b/, 'casual'],
+  [/\bwork(?:ing)? (?:from|at) home\b|\bwfh\b|\bhome office\b|\b(?:kid|child|toddler|son|daughter|niece|nephew)'?s?'? (?:\d+(?:st|nd|rd|th) )?(?:birthday|party|play ?date)\b|\bwatch party\b|\bplay ?date\b|\bpick(?:ing)? (?:up )?(?:my |the |our )?(?:kids?|son|daughter|children)\b(?: up)?|\bschool pick ?up\b|\bnew year'?s day\b|\bsuper ?bowl\b|\bpool party\b|\bgame night\b|\bhouse ?warming\b|\b(?:store|errand|coffee|food|grocery|donut|target|costco|school) run\b|\b(?:book|chess|garden|drama|car) club\b|\brun(?:ning)? (?:some |a few |my )?errands?\b|\bspa(?: day)?\b|\btail ?gat|\b(?:poker|bingo|movie|trivia|taco|pizza) night\b|\bhospital\b(?! gala)|\btailor(?:'?s)?$|\bst\.? patrick|\bcinco de mayo\b|\bmardi gras\b|\bcute but\b|\bconfident\b/, 'casual'],
   [/\bnikk?ah\b|\bwalima\b|\bquincea|\b(?:bar|bat) mitzvah\b/, 'formal'],
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
   [/\bbachelorette\b|\bhen (?:do|party|night)\b|\bbachelor party\b|\bstag (?:do|party|night)\b|\bjury\b|\bgalentine|\brecital\b|\bschool play\b|\bmatinee\b|\b(?:look|feel) (?:more )?(?:powerful|in charge|important|like a boss)\b|\bboss (?:lady|babe|outfit|look)\b/, 'smart'],
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
-  [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
+  [/\boff-?site\b|\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
   [/\beid\b|\biftar\b|\bramadan\b|\bsuhoor\b|\bhanukkah\b|\bpassover\b|\bdiwali\b|\bseder\b|\blunar new year\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
   [MOURNING, 'formal'],
@@ -512,7 +512,7 @@ function varied(ranked: { o: ScoredOutfit; r: number }[], n: number, accessories
 /** Looks for an occasion, relaxing step by step (formal → smart → anything) so there is always an answer. */
 /** "I live in Boston", "set my city to New York": the city, spelled properly. */
 export function cityIn(question: string): string | undefined {
-  const m = /^(?:(?:hey|hi|ok|okay|and|so|well|btw)[, ]+)*(?:i(?:['’]?m| am)? (?:live|living|based|located|staying) in|(?:my|the) (?:city|town|location) is|(?:set|change|update|make) (?:my |the )?(?:city|location|weather|town) to|use (?:the )?weather (?:in|for|from)|i(?:['’]m| am) from) (?:the )?([\p{L}][\p{L}'’. -]{1,40}?)(?: (?:now|btw|by the way|city))?[!.]*$/iu.exec(question.trim());
+  const m = /^(?:(?:hey|hi|ok|okay|and|so|well|btw)[, ]+)*(?:i(?:['’]?m| am)? (?:live|living|based|located|staying) in|i(?:['’]?ve)? (?:just |recently )?moved to|(?:my|the) (?:city|town|location) is|(?:set|change|update|make) (?:my |the )?(?:city|location|weather|town) to|use (?:the )?weather (?:in|for|from)|i(?:['’]m| am) from) (?:the )?([\p{L}][\p{L}'’. -]{1,40}?)(?: (?:now|btw|by the way|city))?[!.]*$/iu.exec(question.trim());
   if (!m || shapeIn(m[1]) || /\b(?:tonight|today|work|home|bed|school|college|denim|black|grey|gray|white|navy|beige|color|neutrals|athleisure|fear|my|a|an|jeans|sweats|leggings|house|apartment|dorm|place|climate|area|suburbs|country|city|town|and|but|where|with|clothes|cold|hot|warm|rainy|humid)\b/i.test(m[1])) return undefined;
   return m[1].trim().replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 }
@@ -1083,7 +1083,7 @@ const money0 = (n: number) => money(n, displayCurrency());
 /** Small questions about the conversation itself. */
 function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: AssistantTurn): AssistantTurn | undefined {
   const last = [...history].reverse().find((t) => t.outfits?.length)?.outfits?.[0].itemIds.map(ctx.lookup).filter((i): i is Item => !!i);
-  if (/^(what|how) (can|do|else can) you (do|help|work)|^(can you |please )*help( me)?[\s!?.]*$|^what are you|^who are you/.test(q))
+  if (/^(what|how) (can|do|else can) you (do|help|work)|^(?:hi|hey|hello)?[, ]*i'?m new(?: here)?\b|^(can you |please )*help( me)?[\s!?.]*$|^what are you|^who are you/.test(q))
     return { ...base, content: 'I dress you from your own closet: for today, a date, a job interview or the snow. Ask what goes with a piece, what to buy next or how to get a stain out. You can also just tell me things: “I bought a navy blazer”, “my jeans are in the wash”, “save it”, “plan it for Friday”.', followUps: ['What should I wear today?', 'Plan my week'] };
   if (last?.length && /^(but )?why\b|\bwhy (this|that|these|those|did you)/.test(q)) {
     const { reasons } = scoreOutfit(last, currentSeason());
