@@ -27,8 +27,9 @@ export function boardLayout(cats: Set<Category>): Partial<Record<Category, Box>>
   };
 }
 
-/** Shoes, hats and belts sit on a shelf. Everything else, bags and scarves too, hangs from the rail. */
-export const sits = (i: Pick<Item, 'category' | 'shape'>) => i.category === 'shoes' || ['cap', 'beanie', 'belt'].includes(i.shape);
+/** Shoes, hats, belts and clutches sit on a shelf. Everything else, bags and scarves too, hangs from the rail. */
+export const isClutch = (name = '') => /\bclutch|\bpouch\b|\bwallet\b/i.test(name);
+export const sits = (i: Pick<Item, 'category' | 'shape'> & { name?: string }) => i.category === 'shoes' || ['cap', 'beanie', 'belt'].includes(i.shape) || (i.shape === 'bag' && isClutch(i.name));
 
 export interface Wardrobe {
   boxes: Partial<Record<Category, Box>>;

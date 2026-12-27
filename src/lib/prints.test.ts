@@ -19,3 +19,11 @@ it('lets one print stand out and keeps two apart', () => {
   expect(one.delta).toBe(plain.delta);
   expect(two.delta).toBeLessThan(plain.delta - 0.05);
 });
+
+it('draws a kind the way its name says', async () => {
+  const { drawingOf } = await import('../components/variants');
+  const { DRAWINGS } = await import('../components/drawings');
+  expect(drawingOf('tee', 'White tee')).toBe(DRAWINGS.tee);
+  expect(drawingOf('jacket', 'Denim jacket')).toBe(DRAWINGS.jacket);
+  for (const [shape, name] of [['tee', 'Tank top'], ['shirt', 'Navy polo'], ['knit', 'Turtleneck'], ['trousers', 'Black leggings'], ['dress', 'Slip dress'], ['boots', 'Knee-high boots'], ['bag', 'Backpack'], ['cap', 'Straw hat']] as [Shape, string][]) expect(drawingOf(shape, name), name).not.toBe(DRAWINGS[shape]);
+});

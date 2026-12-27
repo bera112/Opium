@@ -2,16 +2,14 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 're
 import type { Item, Shape } from '../types';
 import { relayed } from '../lib/ai';
 import { hexToHsl, shade } from '../lib/colors';
-import { DRAWINGS } from './drawings';
+import { drawingOf } from './variants';
 import { PrintPattern } from './prints';
 import { type Print, printOf } from '../lib/prints';
+import { isClutch } from '../lib/board';
 import { inCatalog, useStoreCut } from '../lib/storeCut';
 
 const SHOES = new Set<Shape>(['sneakers', 'boots', 'dressShoes', 'heels', 'flats', 'sandals']);
 const STANDS = (shape: Shape) => shape === 'cap' || shape === 'beanie' || shape === 'belt' || SHOES.has(shape);
-
-/** Only a jean jacket has chest pockets and buttons; every other one closes with a zip. */
-const zipped = { ...DRAWINGS.jacket, parts: DRAWINGS.jacket.parts.filter((_, n) => n !== 5), seams: ['M50.7 20 L50.7 84.6', 'M49.3 20 L49.3 84.6', 'M36 58 L41 67', 'M64 58 L59 67'], buttons: [] as [number, number][] };
 
 /** A piece without a photo: drawn in its own color, with light from the front. */
 export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { shape: Shape; color: string; size?: string | number; tight?: boolean; name?: string }) {
@@ -21,8 +19,8 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
   useLayoutEffect(() => {
     const b = tight && svg.current?.getBBox();
     if (b && b.width) svg.current!.setAttribute('viewBox', `${b.x - 0.5} ${b.y - 0.5} ${b.width + 1} ${b.height + 1}`);
-  }, [shape, tight]);
-  const { parts, seams = [], folds = [], faded = [], buttons = [] } = shape === 'jacket' && !/denim|jean|trucker/i.test(name) ? zipped : DRAWINGS[shape];
+  }, [shape, tight, name]);
+  const { parts, seams = [], folds = [], faded = [], buttons = [] } = drawingOf(shape, name);
   const print: Print | undefined = printOf(name);
   const { l } = hexToHsl(color);
   // Shadows barely show on black, so there the light does the work; on white it's the other way round.
@@ -30,7 +28,7 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
   const ink = dark ? '#fff' : '#000';
   const edge = dark ? 0.2 : l > 0.85 ? 0.2 : 0.26;
   return (
-    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight ? (STANDS(shape) ? 'xMidYMax meet' : 'xMidYMin meet') : undefined} width={size} height={size} role="img" aria-hidden="true">
+    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight ? (STANDS(shape) || isClutch(name) ? 'xMidYMax meet' : 'xMidYMin meet') : undefined} width={size} height={size} role="img" aria-hidden="true">
       <linearGradient id={`${id}s`}>
         <stop offset="0" stopColor="#000" stopOpacity={dark ? 0.3 : 0.17} />
         <stop offset="0.24" stopColor="#000" stopOpacity="0.02" />
