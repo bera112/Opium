@@ -280,3 +280,13 @@ export async function keepStorePhoto(url: string): Promise<string | undefined> {
     return undefined;
   }
 }
+
+/** A smaller copy that keeps its clear background, for keeping in a chat. */
+export async function smaller(dataUrl: string, max: number): Promise<string> {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const c = drawn(img, max);
+  const webp = c.toDataURL('image/webp', 0.8);
+  return webp.startsWith('data:image/webp') ? webp : png8Url(c).catch(() => c.toDataURL('image/png'));
+}

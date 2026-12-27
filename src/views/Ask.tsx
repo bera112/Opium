@@ -3,7 +3,8 @@ import type { Item } from '../types';
 import { askAssistant, hanging, localAnswer, type AssistantAction, type AssistantContext, type AssistantTurn } from '../lib/assistant';
 import { NotConfigured } from '../lib/ai';
 import { scoreOutfit, sortBySlot, stillNeeds } from '../lib/outfits';
-import { processPhoto } from '../lib/image';
+import { PIECE, processPhoto, processPieces, smaller } from '../lib/image';
+import { FIND, photoAnswer, photoFollowUp, seenItem } from '../lib/seen';
 import { price } from '../lib/money';
 import { shopClicked, shopLink } from '../lib/buy';
 import { ItemArt } from '../components/GarmentArt';
@@ -40,7 +41,7 @@ interface Props {
   onSaveOutfit: (items: Item[], score: number, reasons: string[]) => void;
   onToggleWish: (item: Item) => void;
   /** Runs a button the assistant offered. Store searches resolve to results shown in the chat. */
-  onAction: (a: AssistantAction, photo?: string) => Promise<Item[] | void>;
+  onAction: (a: AssistantAction, photo?: string[]) => Promise<Item[] | void>;
   onPhotos: (files: File[]) => void;
   onManual: () => void;
   /** Today's outfit, shown above the suggestions. */
@@ -88,9 +89,9 @@ export function Ask(p: Props) {
     return () => setAiBusy(false);
   }, [busy]);
   const [error, setError] = useState<string>();
-  const [photo, setPhoto] = useState<{ full: string; thumb: string }>();
+  const [photo, setPhoto] = useState<{ full: string; thumb: string; file?: File }>();
   /** The last photo sent, kept in memory so "Add to my closet" can use it. */
-  const lastPhoto = useRef<string>();
+  const lastPhoto = useRef<{ full: string; at: number }>();
   const [running, setRunning] = useState<string>();
   /** The question box has focus: show ideas for what to ask instead of today's outfit. */
   const [asking, setAsking] = useState(false);
@@ -161,8 +162,22 @@ export function Ask(p: Props) {
     'Pack for a weekend away',
   ].slice(0, ctx.wardrobe.length < 3 ? 0 : 3);
 
+  /** Without AI, a photo is read by the phone's own clothes recognizer. */
+  async function onDevice(question: string, shot?: { full: string; file?: File }): Promise<AssistantTurn> {
+    if (shot?.file) {
+      try {
+        const found = (await processPieces(shot.file, PIECE)).filter((f) => f.cutout && f.shapes?.length).slice(0, 5);
+        const seen = await Promise.all(found.map(async (f, n) => seenItem({ ...f, dataUrl: await smaller(f.dataUrl, 420) }, `${Date.now().toString(36)}${n}`)));
+        if (seen.length) return photoAnswer(question, ctx, seen);
+      } catch {
+        /* the plain answer below still helps */
+      }
+    }
+    return (shot ? undefined : photoFollowUp(question, ctx, turns)) ?? localAnswer(question, ctx, shot?.full, turns);
+  }
+
   async function send(q: string) {
-    const question = q.trim() || (photo ? 'Find this, or something like it, and tell me how I’d wear it with my clothes.' : '');
+    const question = q.trim() || (photo ? FIND : '');
     if (!question || busy) return;
     const shot = photo;
     const mine: AssistantTurn = { role: 'user', content: question, image: shot?.thumb, at: Date.now() };
@@ -170,7 +185,7 @@ export function Ask(p: Props) {
     p.setTurns(history);
     setText('');
     setPhoto(undefined);
-    if (shot) lastPhoto.current = shot.full;
+    if (shot) lastPhoto.current = { full: shot.full, at: mine.at! };
     setBusy(true);
     // On a phone, put the keyboard away so it doesn't cover the answer.
     if (window.matchMedia?.('(pointer: coarse)').matches) input.current?.blur();
@@ -184,9 +199,9 @@ export function Ask(p: Props) {
       else if (p.ai) {
         stop.current = new AbortController();
         answer = await askAssistant(ctx, history, shot?.full, setLive, stop.current.signal);
-      } else answer = localAnswer(question, ctx, shot?.full, turns);
+      } else answer = await onDevice(question, shot);
     } catch (e) {
-      if (e instanceof NotConfigured) answer = localAnswer(question, ctx, shot?.full, turns);
+      if (e instanceof NotConfigured) answer = await onDevice(question, shot);
       else {
         setError((e as Error).message);
         p.setTurns(turns);
@@ -213,7 +228,7 @@ export function Ask(p: Props) {
     if (search && ctx.canSearch) {
       setRunning(`${done.length - 1}:search`);
       try {
-        const results = await p.onAction(search, lastPhoto.current);
+        const results = await p.onAction(search, shotFor(history, done.length - 1));
         if (results?.length) {
           done = done.map((t, n) => (n === done.length - 1 ? { ...t, results, actions: t.actions?.filter((a) => a !== search) } : t));
           p.setTurns(done);
@@ -224,11 +239,19 @@ export function Ask(p: Props) {
     }
   }
 
+  /** The photo an answer is about: as you sent it, or the pieces cut out of it once the app was closed in between. */
+  function shotFor(list: AssistantTurn[], answer: number): string[] | undefined {
+    const asked = list.slice(0, answer).reverse().find((t) => t.role === 'user' && t.image);
+    if (!asked) return undefined;
+    if (lastPhoto.current && lastPhoto.current.at === asked.at) return [lastPhoto.current.full];
+    return turns[answer]?.seen?.flatMap((i) => i.image ?? []) ?? (asked.image ? [asked.image] : undefined);
+  }
+
   async function act(a: AssistantAction, turnIndex: number) {
     const key = `${turnIndex}:${a.label}`;
     setRunning(key);
     try {
-      const results = await p.onAction(a, lastPhoto.current);
+      const results = await p.onAction(a, shotFor(turns, turnIndex));
       if (results?.length) p.setTurns(turns.map((t, n) => (n === turnIndex ? { ...t, results } : t)));
       // Done once is enough.
       if (a.type === 'save' || a.type === 'away' || a.type === 'remove' || (a.type === 'wear' && a.day)) p.setTurns(turns.map((t, n) => (n === turnIndex ? { ...t, actions: a.type === 'save' ? t.actions?.filter((x) => x !== a) : undefined } : t)));
@@ -245,7 +268,7 @@ export function Ask(p: Props) {
     if (!files[0]) return;
     try {
       const [full, thumb] = await Promise.all([processPhoto(files[0], 1100), processPhoto(files[0], 240)]);
-      setPhoto({ full: full.dataUrl, thumb: thumb.dataUrl });
+      setPhoto({ full: full.dataUrl, thumb: thumb.dataUrl, file: files[0] });
       input.current?.focus();
     } catch {
       setError('That photo couldn’t be opened. Try another one.');

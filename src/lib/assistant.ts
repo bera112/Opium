@@ -54,6 +54,8 @@ export interface AssistantTurn {
   picks?: { itemId: string; reason: string }[];
   /** Things they own, to look at: "show me my shoes", what to pack. */
   pieces?: string[];
+  /** What was recognized in the photo you sent, so its outfits can be shown. */
+  seen?: Item[];
   actions?: AssistantAction[];
   followUps?: string[];
   /** Store search results shown under this answer. */

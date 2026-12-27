@@ -15,6 +15,7 @@ import { matchBrowserBar } from './lib/wall';
 import { waiting } from './lib/move';
 import { pieceFrom } from './lib/owned';
 import { EMPTY, freshCloset, STARTER, uid, useStore } from './lib/store';
+import { isSeen } from './lib/seen';
 import { Modal } from './components/Modal';
 import { ItemForm } from './components/ItemForm';
 import { ItemDetail } from './components/ItemDetail';
@@ -198,9 +199,9 @@ export default function App() {
   const wished = useMemo(() => new Set(state.wishlist.map((i) => i.id)), [state.wishlist]);
   const lookup = useMemo(() => {
     const m = new Map<string, Item>();
-    for (const i of [...CATALOG, ...state.finds, ...state.wishlist, ...state.wardrobe]) m.set(i.id, i);
+    for (const i of [...CATALOG, ...(state.chat ?? []).flatMap((t) => t.seen ?? []), ...state.finds, ...state.wishlist, ...state.wardrobe]) m.set(i.id, i);
     return m;
-  }, [state.wardrobe, state.wishlist, state.finds]);
+  }, [state.wardrobe, state.wishlist, state.finds, state.chat]);
   const find = useCallback((id: string) => lookup.get(id), [lookup]);
   const tryCandidates = useMemo(() => {
     const seen = new Set<string>();
@@ -323,6 +324,8 @@ export default function App() {
   const saveOutfit = (items: Item[], score: number, reasons: string[], occasion: Style | 'any' = 'any') => {
     // On a main look the orb does the celebrating.
     if (!document.querySelector('main .look.staged')) celebrate(document.activeElement);
+    // An outfit around something you only photographed: keep that piece on the wishlist, or the outfit would lose it.
+    for (const i of items) if (isSeen(i.id) && !wished.has(i.id)) dispatch({ type: 'wish', item: i });
     dispatch({ type: 'saveOutfit', outfit: { id: uid('fit'), itemIds: items.map((i) => i.id), score, reasons, occasion, savedAt: Date.now(), worn: 0 } });
     flash('Outfit saved', undefined, {
       label: 'See saved',
@@ -396,7 +399,7 @@ export default function App() {
     timer = window.setTimeout(next, 4000);
     return () => window.clearTimeout(timer);
   }, [state.wardrobe]);
-  const runAction = async (a: AssistantAction, photo?: string): Promise<Item[] | void> => {
+  const runAction = async (a: AssistantAction, photos?: string[]): Promise<Item[] | void> => {
     const items = (ids: string[]) => ids.map((id) => lookup.get(id)).filter((i): i is Item => !!i);
     switch (a.type) {
       case 'tryOn':
@@ -425,7 +428,7 @@ export default function App() {
           },
         });
       case 'addToCloset':
-        if (photo) return setModal({ kind: 'bulk', files: [new File([dataUrlToBlob(photo)], 'photo.jpg', { type: 'image/jpeg' })] });
+        if (photos?.length) return setModal({ kind: 'bulk', files: photos.map((x, n) => new File([dataUrlToBlob(x)], `photo-${n}`, { type: x.slice(5, x.indexOf(';')) })) });
         return setModal({ kind: 'add' });
       case 'own': {
         const pieces = a.names.map((n) => pieceFrom(n, uid('own'))).filter((i): i is Item => !!i);
