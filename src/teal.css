@@ -188,7 +188,7 @@ header.top, header.top.on-ask, .words-bar { background: var(--grain), var(--bg);
 /* A trip day: five pieces fit side by side. */
 .pack-day { gap: 8px; }
 .pack-day .day-n { flex: 0 0 62px; min-width: 0; }
-.pack-day .day-pieces { display: grid; grid-template-columns: repeat(5, minmax(0, 44px)); gap: 6px; overflow: visible; flex: 1; min-width: 0; }
+.pack-day .day-pieces { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 44px); gap: 5px; overflow: visible; flex: 1; min-width: 0; }
 .pack-day .day-pieces button { width: 100%; min-width: 0; }
 .pack-day .day-pieces .art.mini { width: 100%; height: auto; aspect-ratio: 1; }
 

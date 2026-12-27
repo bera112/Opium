@@ -35,6 +35,12 @@ const MAX_FULL = 16;
  * first occasion, then keep adding the piece that covers the most still-uncovered days, until
  * every day has its own outfit. Carry-on keeps it tight; checked luggage allows more variety.
  */
+const HEAD = ['beanie', 'cap'];
+const kindOfExtra = (i: Item) => (HEAD.includes(i.shape) ? 'hat' : i.shape);
+/** What a suitcase is better off with, all else equal. */
+const handy = (i: Item, season: Season | 'any') =>
+  i.shape === 'sunglasses' ? (season === 'summer' || season === 'spring' ? 3 : 0) : i.shape === 'bag' ? 2 : ['beanie', 'scarf', 'gloves'].includes(i.shape) ? (season === 'winter' ? 3 : 1) : 1;
+
 export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   const occasions: (Style | 'any')[] = o.occasions.length ? o.occasions : ['any'];
   const dayOcc = Array.from({ length: o.days }, (_, d) => occasions[d % occasions.length]);
@@ -133,19 +139,23 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
     next.items.forEach((i) => worn.set(i.id, (worn.get(i.id) ?? 0) + 1));
   }
 
-  // One accessory, only if it improves the days it's added to.
-  const accessories = wardrobe.filter((i) => i.category === 'accessory' && inSeason(i, o.season));
-  let bestAcc: { a: Item; days: number[] } | null = null;
-  for (const a of accessories) {
-    const helps = days
-      .map((day, n) => ({ n, ok: suits(a, day.occasion) && scoreOutfit([...day.items, a], o.season, day.occasion).score >= day.score - 0.01 }))
-      .filter((x) => x.ok)
-      .map((x) => x.n);
-    if (helps.length >= Math.ceil(days.length / 2) && (!bestAcc || helps.length > bestAcc.days.length)) bestAcc = { a, days: helps };
-  }
-  if (bestAcc && pieces.length < max + 1) {
-    for (const n of bestAcc.days) days[n] = { ...days[n], items: [...days[n].items, bestAcc.a] };
-    pieces.push(bestAcc.a);
+  // Two extras at most, of different kinds, each only on the days it improves.
+  const helped = wardrobe
+    .filter((i) => i.category === 'accessory' && inSeason(i, o.season))
+    .map((a) => ({
+      a,
+      days: days
+        .map((day, n) => ({ n, ok: suits(a, day.occasion) && scoreOutfit([...day.items, a], o.season, day.occasion).score >= day.score - 0.01 }))
+        .filter((x) => x.ok)
+        .map((x) => x.n),
+    }))
+    .filter((x) => x.days.length >= Math.ceil(days.length / 2))
+    .sort((x, y) => y.days.length - x.days.length || handy(y.a, o.season) - handy(x.a, o.season));
+  const extras: typeof helped = [];
+  for (const x of helped) if (extras.length < 2 && !extras.some((e) => kindOfExtra(e.a) === kindOfExtra(x.a)) && (extras.length || pieces.length < max + 1)) extras.push(x);
+  for (const x of extras) {
+    for (const n of x.days) days[n] = { ...days[n], items: [...days[n].items, x.a] };
+    pieces.push(x.a);
   }
 
   // Only pack what the days actually use.
