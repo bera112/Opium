@@ -93,6 +93,18 @@ export function nextLook<T extends { items: Item[]; score: number }>(pool: T[], 
   return best?.o;
 }
 
+/** Several looks in a row, each as different as it can be from the ones before it. */
+export function spread(pool: ScoredOutfit[], n: number): ScoredOutfit[] {
+  const out: ScoredOutfit[] = [];
+  let left = pool;
+  while (out.length < n && left.length) {
+    const next = nextLook(left, out.map((o) => o.items.map((i) => i.id))) ?? left[0];
+    out.push(next);
+    left = left.filter((o) => o !== next);
+  }
+  return out;
+}
+
 export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: Style | 'any'): { score: number; reasons: string[] } {
   const reasons: string[] = [];
   /** Things that pull the score down; shown first so the score explains itself. */

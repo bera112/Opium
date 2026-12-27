@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Item, Season, Style } from '../types';
 import { SEASONS, STYLES } from '../types';
-import { currentSeason, generateOutfits, stillNeeds } from '../lib/outfits';
+import { currentSeason, generateOutfits, spread, stillNeeds } from '../lib/outfits';
 import { ItemArt } from '../components/GarmentArt';
 import { OutfitCard } from '../components/OutfitCard';
 import { FirstPieces } from '../components/FirstPieces';
@@ -51,7 +51,7 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
 
   const extra = useMemo(() => wishlist.filter((w) => !owned.has(w.id)), [wishlist, owned]);
   const pool = useMemo(() => (mixWishlist ? [...wardrobe, ...extra] : wardrobe), [wardrobe, extra, mixWishlist]);
-  const outfits = useMemo(() => generateOutfits(pool, { occasion, season, lock, seed, limit: 6 }), [pool, occasion, season, lock, seed]);
+  const outfits = useMemo(() => spread(generateOutfits(pool, { occasion, season, lock, seed, limit: 40 }), 6), [pool, occasion, season, lock, seed]);
 
   const toggleLock = (item: Item) => {
     if (lock.some((l) => l.id === item.id)) setLock(lock.filter((l) => l.id !== item.id));

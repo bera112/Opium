@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
 import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
+import { firstDayOfWeek } from '../lib/week';
 import { OutfitCard } from './OutfitCard';
 import { reducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
@@ -29,7 +30,8 @@ interface Props {
 const MONTH = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 const LETTER = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' });
-const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }).format(new Date(2024, 0, 1 + i))); // Monday first
+const FIRST_DAY = firstDayOfWeek();
+const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }).format(new Date(2024, 0, FIRST_DAY + i)));
 
 const parse = (k: string) => {
   const [y, m, d] = k.split('-').map(Number);
@@ -53,7 +55,7 @@ export function Planner(p: Props) {
 
   const worn = useMemo(() => new Map(p.wearLog.map((e) => [e.day, e.itemIds])), [p.wearLog]);
   const cells = useMemo(() => {
-    const first = (month.getDay() + 6) % 7; // Monday-first offset
+    const first = (month.getDay() - FIRST_DAY + 7) % 7;
     const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     return [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => dayKey(new Date(month.getFullYear(), month.getMonth(), i + 1)))];
   }, [month]);
