@@ -32,10 +32,10 @@ const CALLED: [RegExp, Shape][] = [
   [/\bbeanies?\b|\bberets?\b|\bkufis?\b|\bturbans?\b|\bbalaclavas?\b|\bski masks?\b|\bdu-?rags?\b|\bear ?muffs?\b|\btoques?\b/g, 'beanie'],
   [/\bscar(?:f|ves)\b|\bhijabs?\b|\bshawls?\b|\bpashminas?\b|\bbandanas?\b|\bkeffiyehs?\b|\bkhimars?\b|\bniqabs?\b|\bdupattas?\b|\bshemaghs?\b|\bg?hutras?\b|\bghutras?\b|\bhead ?scar(?:f|ves)\b/g, 'scarf'],
   [/\bbelts?\b/g, 'belt'],
-  [/\b(?:neck|bow|bolo) ?ties?\b|\bties?\b(?![- ]?dye)|\bcravats?\b/g, 'tie'],
+  [/\b(?:neck|bow|bolo) ?ties?\b|\bties?\b(?![- ]?dye| ?(?:clip|bar|pin))|\bcravats?\b/g, 'tie'],
   [/\bsun ?glasses\b|\bshades\b|\beye ?glasses\b|\bglasses\b|\bray[- ]?bans?\b|\baviators?\b|\bwayfarers?\b/g, 'sunglasses'],
   [/\bwatch(?:es)?\b|\brolex\b|\bg[- ]?shock\b|\bcasio\b/g, 'watch'],
-  [/\bnecklaces?\b|\bbracelets?\b|\bbangles?\b|\bear ?rings?\b|\brings?\b|\bjewel(?:le)?ry\b|\bpendants?\b|\bchokers?\b|\bchains?\b|\bhoops\b|\bpearls\b|\bbrooch(?:es)?\b|\banklets?\b|\bcuff ?links?\b|\bstuds\b/g, 'jewelry'],
+  [/\bnecklaces?\b|\btie ?(?:clip|bar|pin)s?\b|\bbracelets?\b|\bbangles?\b|\bear ?rings?\b|\brings?\b|\bjewel(?:le)?ry\b|\bpendants?\b|\bchokers?\b|\bchains?\b|\bhoops\b|\bpearls\b|\bbrooch(?:es)?\b|\banklets?\b|\bcuff ?links?\b|\bstuds\b/g, 'jewelry'],
   [/\bgloves?\b|\bmittens?\b/g, 'gloves'],
 ];
 
@@ -60,9 +60,28 @@ const SHADES: [RegExp, string][] = [
   [/\b(?:light|pale|faded) blue (?=(?:[a-z-]+ )*(?:jeans?|denim|jacket)\b)/, 'light denim'],
   [/\b(?:light|baby|pale|powder) blue\b/, 'sky blue'], [/\b(?:royal|electric) blue\b/, 'cobalt'], [/\b(?:dark|midnight) blue\b/, 'navy'], [/\blight[- ]wash\b/, 'light denim'], [/\bdark[- ]wash\b/, 'indigo'],
   [/\bchocolate\b|\bespresso\b/, 'brown'], [/\bcognac\b/, 'tan'], [/\blemon\b/, 'yellow'],
+  [/\bbone\b/, 'cream'], [/\bchampagne\b/, 'beige'], [/\bslate\b/, 'charcoal'], [/\bmocha\b|\bcoffee\b|\btan leather\b/, 'brown'], [/\b(?:acid|stone|bleach)[- ]?wash(?:ed)?\b/, 'light denim'],
 ];
 
 const COLORS = PALETTE.map((p) => p.name.toLowerCase()).sort((a, b) => b.length - a.length);
+
+/** No color said, but some things nearly always come in one: a straw hat isn't black. */
+const MADE: [RegExp, string][] = [
+  [/\bstraw\b|\braffia\b|\bwicker\b|\bpanama\b|\bespadrilles?\b|\btrench\b|\bsafari\b|\bchinos?\b/, 'beige'],
+  [/\bpearls?\b|\bfisherman\b|\baran\b|\bcable[- ]?knit\b|\blinen (?:shirt|trousers|pants)\b/, 'cream'],
+  [/\bwedding (?:dress|gown)\b|\bbridal\b/, 'white'],
+  [/\b(?:leopard|cheetah)\b|\bshearling\b|\bteddy (?:coat|jacket)\b/, 'tan'],
+  [/\bcamo(?:uflage)?\b|\bbarbour\b|\bwax(?:ed)? jacket\b|\barmy\b|\bcargos?\b|\bparka\b/, 'olive'],
+  [/\bcorduroys?\b|\bcords\b|\btweed\b|\bbirkenstocks?\b|\bbirks\b|\bcowboy\b|\bsuede\b/, 'brown'],
+  [/\bdocs\b|\b(?:doc|dr\.?) martens?\b|\bcombat\b|\bchelsea\b|\brain boots\b/, 'black'],
+  [/\bpeacoat\b|\bpea coat\b|\bswim ?trunks?\b|\bboard ?shorts\b|\bbreton\b/, 'navy'],
+  [/\bflannel\b|\bkilt\b|\btartan\b|\blumberjack\b/, 'red'],
+  [/\bgym shorts\b|\bsweat ?pants\b|\bjoggers\b/, 'grey'],
+];
+export const usualColor = (name: string): string | undefined => {
+  const hit = MADE.find(([re]) => re.test(name.toLowerCase()));
+  return hit && PALETTE.find((p) => p.name.toLowerCase() === hit[1])?.hex;
+};
 
 /** The hex of the first color named, if any. */
 export function colorIn(name: string): string | undefined {

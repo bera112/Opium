@@ -14,7 +14,7 @@ import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, MOURNING, sceneIn, WORDS, climateOf, placeOf, type Meant, type Scene } from './words';
-import { offDuty, tooCasual, worn, stylesFor } from './styles';
+import { offDuty, purposeOf, type Purpose, tooCasual, worn, stylesFor } from './styles';
 import { gapsIn } from './gaps';
 import { carry, lastAsked, PRICE, tidy, writtenOut } from './talk';
 import { NotConfigured, post } from './ai';
@@ -530,7 +530,9 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     scene = { ...scene, ...sky };
     skyUsed = true;
   }
-  const season = scene.season ?? currentSeason();
+  // It's always gym season.
+  const season = scene.season ?? (scene.gym && occasion === 'sporty' ? 'any' : currentSeason());
+  const purposes: Purpose[] = [scene.rain || scene.snow ? 'wet' : undefined, scene.swim ? 'swim' : undefined, scene.ski || scene.snow ? 'ski' : undefined, scene.gym ? 'gym' : undefined, scene.bride ? 'bride' : undefined].filter((p) => !!p) as Purpose[];
   const fancy = occasion === 'formal' || w.dress > 0;
   const dressed = fancy ? dressedUp(all) : all;
   // Nobody said how cold it is, but it's winter: leave the shorts at home, unless it's for the gym.
@@ -545,7 +547,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
   for (const step of steps) {
     const must = w.swap ?? (pool.some((i) => i.category === 'shoes') ? 'shoes' : undefined);
     const gen = (o: GenerateOptions) =>
-      generateOutfits(pool, { occasion: step, lock, limit: Infinity, seed, diverse: false, ...o }).filter((x) => !must || x.items.some((i) => i.category === must));
+      generateOutfits(pool, { occasion: step, lock, limit: Infinity, seed, diverse: false, purposes, ...o }).filter((x) => !must || x.items.some((i) => i.category === must));
     let found = gen({ season, nearSeason: fancy || w.warm !== 0 || scene.rain });
     if (!found.length) found = gen({});
     if (w.other) found = found.filter((o) => !before.has(o.key));
@@ -576,6 +578,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     if (!found.length) continue;
     const ranked = found.map((o, n) => {
       let r = o.score + 0.06 * (1 - n / found.length);
+      if (purposes.length) r += 0.15 * o.items.filter((i) => purposes.includes(purposeOf(i)!)).length;
       if (scene.taste) r += 0.5 * tasteOf(scene.taste, o.items);
       if (scene.color) r += (scene.color.all ? 2.5 : 0.9) * share(o, scene.color);
       if (scene.color && !scene.color.all && o.items.some(scene.color.hit)) r += 0.2;

@@ -66,7 +66,7 @@ h3 { font-weight: 600; }
 .art.hung { --drop: 20px; }
 .sway { position: absolute; inset: 0; transform-origin: 50% 3px; }
 .art.hung .sway > img, .art.hung .sway > svg:not(.hook) { position: absolute; inset: var(--drop) 0 auto; width: 100%; height: calc(100% - var(--drop)); padding: 0 3%; object-fit: contain; object-position: 50% 0; }
-/* Shorts are half a pair of trousers, so they hang half as low beside them. */
+/* Shorts and minis are half as long, so they hang half as low beside the rest. */
 .art.hung.brief:not(.big) .sway > img, .art.hung.brief:not(.big) .sway > svg:not(.hook) { height: calc((100% - var(--drop)) * 0.7); }
 .art.hung.photo { overflow: visible; }
 .art.hung.photo .sway > img { object-fit: cover; padding: 0; border-radius: 14px; }

@@ -14,6 +14,18 @@ export const DEFAULT_STYLES: Record<Shape, Style[]> = {
 /** Worn every day, whatever the weather or the occasion: never a winter extra. */
 export const worn = (i: { name: string; category?: string }) => (!i.category || i.category === 'accessory') && /\bhijab|\bkhimar|\bniqab|\bhead ?scar|\bturban/i.test(i.name);
 
+/** Pieces made for one thing. They wait for it: nobody wears a wedding dress to the office or rain boots to dinner. */
+export type Purpose = 'bride' | 'wet' | 'sun' | 'swim' | 'ski' | 'gym';
+const PURPOSE: [RegExp, Purpose][] = [
+  [/\bwedding (?:dress|gown)\b|\bbridal\b/i, 'bride'],
+  [/\brain ?boots?\b|\bwellies\b|\bwellingtons?\b|\bwaders\b/i, 'wet'],
+  [/\bstraw\b|\bsun ?hat\b|\bpanama hat\b/i, 'sun'],
+  [/\bswim(?:ming)?\b|\bswim(?:wear|suit)\b|\bboard ?shorts\b|\btrunks\b|\brash ?guard\b|\bcover[- ]?up\b/i, 'swim'],
+  [/\bski\b|\bsnowboard(?:ing)?\b|\bsnow ?(?:pants|suit|boots)\b/i, 'ski'],
+  [/\b(?:gym|running|basketball|training|compression|cycling|bike|biker|workout|athletic) (?:shorts|leggings|tights|tank|top)\b|\bsports bra\b/i, 'gym'],
+];
+export const purposeOf = (i: { name: string }): Purpose | undefined => PURPOSE.find(([re]) => re.test(i.name))?.[1];
+
 const SPORTY = /\btrack ?(?:pants?|suit|top|jacket)|\bjoggers?\b|\bsweat ?pants?\b|\bleggings?\b|\bgym\b|\brunning\b|\brunners?\b|\btraining\b|\bathletic|\bsports?\b|\byoga\b|\bjersey (?:top|shorts)|\bbasketball\b|\bfootball\b|\bsoccer\b|\btennis\b|\bworkout\b|\bcycling\b|\bbike shorts\b|\bcompression\b/;
 /** By type: the first name that fits decides. */
 const BY_NAME: Partial<Record<Shape, [RegExp, Style[]][]>> = {

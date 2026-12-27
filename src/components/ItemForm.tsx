@@ -5,7 +5,7 @@ import { DEFAULT_STYLES, stylesFor } from '../lib/styles';
 import { PALETTE, colorName, metalName, pieceName } from '../lib/colors';
 import { sits } from '../lib/board';
 import { readLink } from '../lib/link';
-import { colorIn, notClothes, shapeIn } from '../lib/names';
+import { colorIn, notClothes, shapeIn, usualColor } from '../lib/names';
 import { lines, listIn, pieceFrom } from '../lib/owned';
 import { PIECE, processPhoto } from '../lib/image';
 import { uid } from '../lib/store';
@@ -106,7 +106,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, onSubmitAll
     const kind = shapeIn(text);
     if (kind && !shapeTouched) setShape(kind);
     if (!touchedStyles) setStyles(stylesFor(kind && !shapeTouched ? kind : shape, text));
-    const hue = colorIn(text);
+    const hue = colorIn(text) ?? usualColor(text);
     if (!colorTouched && !image && (hue || kind === 'jeans' || kind === 'jewelry')) setColor(hue ?? colorIn(kind === 'jeans' ? 'denim' : 'gold')!);
   }
 

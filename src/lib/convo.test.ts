@@ -151,3 +151,13 @@ it('answers what you own to the letter', () => {
   const beach = talk('beach wedding')[0].outfits!.flatMap((o) => o.itemIds.map((id) => by.get(id)!.shape));
   expect(beach).not.toContain('heels');
 });
+
+it('keeps pieces made for one thing until that thing', () => {
+  const mine = 'white linen shirt, black tee, blue swim trunks, black jeans, straw hat, white sneakers, black loafers, rain boots, wedding dress, black skirt, navy coat, grey hoodie, gym shorts'.split(', ').map((n, k) => pieceFrom(n, `p${k}`)!);
+  const names = new Map(mine.map((i) => [i.id, i.name]));
+  const all = (q: string) => localAnswer(q, { ...ctx, wardrobe: mine, lookup: (id: string) => mine.find((i) => i.id === id) } as AssistantContext).outfits!.map((o) => o.itemIds.map((id) => names.get(id)).join());
+  for (const q of ['what should i wear today', 'dinner tonight', 'office', 'wedding guest', 'plan my week']) expect(all(q).join(' / '), q).not.toMatch(/Wedding dress|Rain boots|swim|Straw|Gym/);
+  expect(all('rainy day').join()).toMatch(/Rain boots/);
+  expect(all('beach day')[0]).toMatch(/swim trunks/);
+  expect(all('gym')[0]).toMatch(/Gym shorts/);
+});

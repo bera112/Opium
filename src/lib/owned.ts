@@ -1,5 +1,5 @@
 import { SEASONS, SHAPES, type Item, type Season, type Shape } from '../types';
-import { colorIn, notClothes, shapeIn } from './names';
+import { colorIn, notClothes, shapeIn, usualColor } from './names';
 import { colorName } from './colors';
 import { similarOwned } from './outfits';
 import { stylesFor, worn } from './styles';
@@ -104,7 +104,7 @@ export function pieceFrom(said: string, id: string, now = Date.now()): Item | un
   const name = single(said);
   const shape = shapeIn(name);
   if (!shape) return undefined;
-  const color = colorIn(name) ?? colorIn(USUAL[shape] ?? 'black')!;
+  const color = colorIn(name) ?? usualColor(name) ?? colorIn(USUAL[shape] ?? 'black')!;
   const seasons: Season[] = worn({ name }) ? [...SEASONS] : COLD.includes(shape) ? ['fall', 'winter'] : WARM.includes(shape) ? ['spring', 'summer'] : [...SEASONS];
   return { id, name: name.charAt(0).toUpperCase() + name.slice(1), shape, category: SHAPES[shape].category, color, styles: stylesFor(shape, name), seasons, addedAt: now };
 }

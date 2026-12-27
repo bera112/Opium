@@ -1,4 +1,4 @@
-import { worn } from './styles';
+import { purposeOf, worn, type Purpose } from './styles';
 import type { Category, Item, Season, Shape, Style } from '../types';
 import { STYLES } from '../types';
 import { craft } from './craft';
@@ -24,6 +24,8 @@ export interface GenerateOptions {
   nearSeason?: boolean;
   /** The most combinations to try; a big closet has far more, so it tries a random share. */
   tries?: number;
+  /** What the day is for, so rain boots come out in the rain and trunks at the beach. */
+  purposes?: Purpose[];
   /** Drop near-duplicate outfits so results feel varied. Default true. */
   diverse?: boolean;
 }
@@ -240,8 +242,17 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
 }
 
 export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
-  const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false, tries = MAX_COMBOS } = opts;
+  const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false, tries = MAX_COMBOS, purposes = [] } = opts;
   const lockIds = new Set(lock.map((i) => i.id));
+  // A straw hat needs sun, gym shorts a gym. When they're the only shoes or trousers there are, they'll do.
+  const everyday = new Set(pool.filter((i) => !purposeOf(i)).map((i) => i.category));
+  const waits = (i: Item) => {
+    const p = purposeOf(i);
+    if (!p || purposes.includes(p)) return false;
+    if (p === 'sun') return season === 'fall' || season === 'winter' || purposes.includes('gym') || purposes.includes('wet');
+    if (p === 'gym' && (occasion === 'sporty' || season === 'summer')) return false;
+    return p === 'bride' || everyday.has(i.category) || i.category === 'accessory' || i.category === 'outerwear';
+  };
   // No winter coat: a fall one over a sweater beats going out without.
   const coatless = season === 'winter' && !pool.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes('winter')));
   const fits = (i: Item) =>
@@ -253,7 +264,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   const seen = new Set<string>();
   const all: Item[] = [];
   for (const i of [...lock, ...pool]) {
-    if (seen.has(i.id) || !fits(i)) continue;
+    if (seen.has(i.id) || !fits(i) || (!lockIds.has(i.id) && waits(i))) continue;
     seen.add(i.id);
     all.push(i);
   }
@@ -440,8 +451,9 @@ function pickIdea(wardrobe: Item[], offset: number, weather: { season: Season; n
   const mine = new Map(wardrobe.map((i) => [i.id, i]));
   if ((weather?.needsLayer ?? season === 'winter') && !wardrobe.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes(season))))
     wardrobe = wardrobe.map((i) => (i.category === 'outerwear' ? { ...i, seasons: [...i.seasons, season] } : i));
-  let pool = generateOutfits(wardrobe, { season, seed, limit: 30 });
-  if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 30 });
+  const purposes: Purpose[] = weather?.wet ? ['wet'] : [];
+  let pool = generateOutfits(wardrobe, { season, seed, limit: 30, purposes });
+  if (!pool.length) pool = generateOutfits(wardrobe, { seed, limit: 30, purposes });
   const now = Date.now();
   // Every day favours a few different pieces, so the best-scoring jeans don't win all week.
   const mood = (i: Item) => mulberry32([...i.id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, seed))();

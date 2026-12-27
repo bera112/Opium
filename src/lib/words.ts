@@ -125,6 +125,10 @@ export interface Scene {
   cool?: boolean;
   /** At home or on camera: no coat needed. */
   indoors?: boolean;
+  /** On the sand or in the water, on the slopes, or getting married yourself. */
+  swim?: boolean;
+  ski?: boolean;
+  bride?: boolean;
   /** Weddings, parties, a night out: dress up and have fun with it. */
   festive?: boolean;
   /** Pieces in the asked color; `word` is how to say it, `all` when it should be head to toe. */
@@ -175,6 +179,9 @@ export function sceneIn(question: string): Scene {
   if (/\bsnow|\bblizzard|\bicy\b/.test(q)) scene.snow = true;
   if (/\bfreezing\b(?! rain)|\bbelow zero\b|\bsub-?zero\b|\bfrostbite|\barctic\b|\b(?:ice|snow)[- ]?(?:skat|board)|\bski(?:ing)?\b|\bsledding\b/.test(q)) scene.frozen = true;
   if (/\brain(?:y|ing|s)?\b(?! ?(?:coat|jacket|boot))|\bpouring|\bstorm|\bdrizzl/.test(q)) scene.rain = true;
+  if (/\bbeach\b(?! wedding)|\bpool\b|\bswim|\bwater ?park\b|\blake (?:day|house)\b|\bsnorkel|\bsurf/.test(q)) scene.swim = true;
+  if (/\bski(?:ing)?\b|\bsnowboard|\bsledding\b|\bsnow (?:day|tubing)\b|\bsnowball\b/.test(q)) scene.ski = true;
+  if (/\bmy (?:own )?wedding\b|\bi'?m (?:getting married|the bride)\b/.test(q)) scene.bride = true;
   if (/\bwindy?\b|\bbreezy\b|\bgusty\b/.test(q)) scene.wind = true;
   if (/\bwedding|\bcocktail|\bpart(y|ies)\b|\bprom\b|\bgala\b|\bgraduation|\bgoing out\b|\bnight out\b|\bclub(bing)?\b|\bnew year|\bbirthday|\bopera\b|\bsymphony\b|\bballet\b(?! flats?)|\bphilharmonic\b|\bbroadway\b/.test(q)) scene.festive = true;
   if (/\bgym\b|\bworkout|\byoga|\bpilates|\bspin class|\bbasketball|\bdance/.test(q)) scene.gym = true;

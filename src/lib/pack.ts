@@ -1,7 +1,7 @@
 import { worn as everyDay } from './styles';
 import type { Category, Item, Season, Style } from '../types';
 import { GOOD, allYear, generateOutfits, scoreOutfit, type ScoredOutfit } from './outfits';
-import { rightFor } from './styles';
+import { purposeOf, rightFor, type Purpose } from './styles';
 
 export interface PackOptions {
   days: number;
@@ -53,6 +53,11 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   // In season if possible; a winter trip with only summer shoes still needs shoes.
   const heavy = (i: Item) => ['knit', 'hoodie', 'cardigan', 'coat'].includes(i.shape);
   const lighter = o.season === 'summer' && wardrobe.some((i) => (i.category === 'top' && !heavy(i)) || i.category === 'dress');
+  // Trunks for a summer trip, ski clothes for a winter one; the rain boots and the wedding dress stay home.
+  const comes: Purpose[] = [...(o.season === 'summer' ? (['swim', 'sun', 'gym'] as const) : o.season === 'winter' ? (['ski'] as const) : (['sun'] as const)), ...(occasions.includes('sporty') ? (['gym'] as const) : [])];
+  const leaves = (i: Item) => !!purposeOf(i) && !comes.includes(purposeOf(i)!);
+  const kinds = new Set(wardrobe.filter((i) => !leaves(i)).map((i) => i.category));
+  wardrobe = wardrobe.filter((i) => !leaves(i) || (!kinds.has(i.category) && purposeOf(i) !== 'bride'));
   const clothes = wardrobe.filter((i) => i.category !== 'accessory' && !(lighter && heavy(i)));
   const ready = clothes.filter((i) => inSeason(i, o.season));
   const missing = (['shoes', 'top', 'bottom'] as const).filter((c) => !ready.some((i) => i.category === c) && !(c !== 'shoes' && ready.some((i) => i.category === 'dress')));
@@ -62,7 +67,7 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   const complete = (x: ScoredOutfit) => x.items.some((i) => i.category === 'shoes');
   const shod = own.some((i) => i.category === 'shoes');
   const all = (pieces: Item[], x: Style | 'any') =>
-    generateOutfits(pieces.filter((i) => right.get(x)!.has(i.id)), { season: o.season, nearSeason: missing.length > 0, includeAccessories: false, diverse: false, limit: Infinity }).filter((y) => !shod || complete(y));
+    generateOutfits(pieces.filter((i) => right.get(x)!.has(i.id)), { season: o.season, nearSeason: missing.length > 0, purposes: ['wet', 'sun', 'swim', 'ski', 'gym'], includeAccessories: false, diverse: false, limit: Infinity }).filter((y) => !shod || complete(y));
   // Good outfits only, or the best this closet can do.
   const floor = new Map([...need.keys()].map((x) => [x, Math.min(GOOD - 0.04, (all(pool, x)[0]?.score ?? 0) - 0.07)]));
   const outfitsFor = (pieces: Item[], x: Style | 'any', give = 0) => all(pieces, x).filter((y) => y.score >= floor.get(x)! - give);
