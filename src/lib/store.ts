@@ -378,7 +378,9 @@ function load(): State {
       // Older saves predate the product photos: pick them up for the sample and shop pieces.
       const withPhoto = (i: Item): Item => {
         const photo = photoFields(i.id);
-        return !i.image && photo ? { ...i, ...photo } : i;
+        // A photo of theirs stays; a store's photo follows the address the app knows now.
+        const stale = !i.image || (/^https:/.test(i.image) && i.image !== photo?.image);
+        return photo && stale ? { ...i, ...photo } : i;
       };
       saved.wardrobe = saved.wardrobe.map(withPhoto);
       saved.wishlist = saved.wishlist.map(withPhoto);
