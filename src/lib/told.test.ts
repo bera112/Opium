@@ -196,3 +196,12 @@ it('surprises with a different outfit from the usual one', async () => {
   expect(localAnswer('roast my closet', ctx).content).toMatch(/wear most of it/);
   expect(localAnswer('que me pongo hoy', ctx).outfits?.length).toBeGreaterThan(0);
 });
+
+it('understands where you live, and nothing that only sounds like it', async () => {
+  const { cityIn } = await import('./assistant');
+  expect(cityIn('i live in boston')).toBe('Boston');
+  expect(cityIn('I’m based in new york city')).toBe('New York');
+  expect(cityIn('my city is são paulo')).toBe('São Paulo');
+  expect(cityIn('set my city to Istanbul.')).toBe('Istanbul');
+  for (const q of ['i live in jeans', 'i live in a cold place', 'what do people wear in boston', 'i live in my sweats', 'i am staying in tonight', 'im from work']) expect(cityIn(q), q).toBeUndefined();
+});

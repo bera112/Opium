@@ -1,4 +1,4 @@
-import { forecastFor, weatherAvailable, type Forecast } from './lib/weather';
+import { findPlace, forecastFor, weatherAvailable, type Forecast } from './lib/weather';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Orb } from './components/Orb';
 import { Launch } from './components/Launch';
@@ -436,6 +436,11 @@ export default function App() {
         const pieces = a.names.map((n) => pieceFrom(n, uid('own'))).filter((i): i is Item => !!i);
         dispatch({ type: 'addItems', items: pieces });
         return;
+      }
+      case 'city': {
+        const [place] = await findPlace(a.city);
+        if (!place) throw new Error(`I couldn’t find ${a.city}. Try the nearest bigger city.`);
+        return dispatch({ type: 'prefs', prefs: { weatherPlace: place } });
       }
       case 'search': {
         const found = await searchStores({ query: a.query, wardrobe: state.wardrobe, settings: state.findsSettings });

@@ -41,6 +41,8 @@ export type AssistantAction =
   | { type: 'search'; label: string; query: string }
   | { type: 'addToCloset'; label: string }
   | { type: 'own'; label: string; names: string[] }
+  /** Follow the weather in this city from now on. */
+  | { type: 'city'; label: string; city: string }
   | { type: 'go'; label: string; to: 'closet' | 'outfits' | 'shop' | 'planner' | 'pack' | 'style' | 'finds'; pack?: { days?: number; occasions?: Style[] } };
 
 export interface AssistantTurn {
@@ -474,6 +476,13 @@ function varied(ranked: { o: ScoredOutfit; r: number }[], n: number, accessories
 }
 
 /** Looks for an occasion, relaxing step by step (formal → smart → anything) so there is always an answer. */
+/** "I live in Boston", "set my city to New York": the city, spelled properly. */
+export function cityIn(question: string): string | undefined {
+  const m = /^(?:(?:hey|hi|ok|okay|and|so|well|btw)[, ]+)*(?:i(?:['’]?m| am)? (?:live|living|based|located|staying) in|(?:my|the) (?:city|town|location) is|(?:set|change|update|make) (?:my |the )?(?:city|location|weather|town) to|use (?:the )?weather (?:in|for|from)|i(?:['’]m| am) from) (?:the )?([\p{L}][\p{L}'’. -]{1,40}?)(?: (?:now|btw|by the way|city))?[!.]*$/iu.exec(question.trim());
+  if (!m || shapeIn(m[1]) || /\b(?:tonight|today|work|home|bed|school|college|denim|black|grey|gray|white|navy|beige|color|neutrals|athleisure|fear|my|a|an|jeans|sweats|leggings|house|apartment|dorm|place|climate|area|suburbs|country|city|town|and|but|where|with|clothes|cold|hot|warm|rainy|humid)\b/i.test(m[1])) return undefined;
+  return m[1].trim().replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+}
+
 /** Today's forecast, for outfits meant for today. Set for each question; whether an outfit used it is `skyUsed`. */
 let sky: Scene | undefined;
 let skyUsed = false;
@@ -1100,7 +1109,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const now = ctx.forecast?.[then ?? dayKey()];
     return now
       ? { ...base, content: `${inWords(now)} ${then ? (/tomorrow/.test(q) ? 'tomorrow' : `on ${new Date(`${then}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`) : 'today'}, down to ${temp(now.low)}. ${dressFor(now).tip}.`, followUps: ['What should I wear today?'] }
-      : { ...base, content: `Tell me how it is, like “50 degrees and rainy”, and I’ll dress you for it.${weatherAvailable ? ' Or add your city in Settings and I’ll check every day.' : ''}` };
+      : { ...base, content: `Tell me how it is, like “50 degrees and rainy”, and I’ll dress you for it.${weatherAvailable ? ' Or tell me your city, like “I live in Boston”, and I’ll check every day.' : ''}` };
   }
   if (/\btrend(s|y|ing)?\b|\bin style\b|\bin fashion\b/.test(q))
     return { ...base, content: 'I can’t follow trends without the AI connection. What never dates: clothes that fit, two or three colors, and one piece you love.', followUps: ['What should I wear today?'] };
@@ -1390,6 +1399,8 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
 }
 
 function answerTo(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
+  const town = weatherAvailable && !photo ? cityIn(question) : undefined;
+  if (town) return { role: 'assistant', at: Date.now(), source: 'device', content: 'Then I can dress you for the real weather there. Only the city name gets looked up.', actions: [{ type: 'city', label: `Use ${town}`, city: town }] };
   question = tidy(question);
   alreadySaid(history.filter((t) => t.role === 'assistant').slice(-5).map((t) => t.content));
   const hang = photo ? undefined : hanging(question, ctx, history);
