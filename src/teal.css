@@ -344,9 +344,9 @@ html.kb .app::after { display: none; }
 .chat-rail.item-grid.stage > .item-card { margin-bottom: 26px; }
 .chat-rail .sub.adds { white-space: normal; }
 /* The + menu dims the whole screen; the fade under a header would shine through it. */
-.words-bar::after, header.top.on-ask::after { transition: opacity 0.15s; }
-header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after { opacity: 0; }
-.packed-count { white-space: nowrap; }
+header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after { display: none; }
+.packed-count { white-space: normal; min-width: 0; }
+.pack-sum > :last-child { flex: none; }
 
 /* The Outfits row is short enough to always fit, so it never scrolls; longer rows fade out on both sides. */
 .words { margin-left: calc(var(--pad) * -1); padding-left: var(--pad); scroll-padding-left: var(--pad); -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--pad), #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--pad), #000 calc(100% - 40px), transparent); }
