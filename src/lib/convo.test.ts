@@ -118,3 +118,13 @@ it('dresses people for everyday lives', () => {
   for (const q of ['kids birthday party', 'my kids birthday is saturday', 'i work from home', 'team offsite', 'i want new shoes', 'i want a jacket', 'going to see the band', 'i turn 40 next month']) expect(talk(q)[0].content, q).not.toMatch(/beyond me/);
   expect(talk('what should my 12 year old wear to a party')[0].outfits ?? []).toHaveLength(0);
 });
+
+it('takes slang, and never the thing someone can’t wear', () => {
+  for (const q of ['need drip for the first day back', 'whats the move for a kickback', 'hey whats up', 'ugh', 'im 16', 'its like 70 out', 'whats on sale', 'i run hot', 'where are my saved outfits']) expect(talk(q)[0].content, q).not.toMatch(/beyond me/);
+  for (const q of ['i cant wear wool', 'im allergic to wool']) {
+    const a = talk(q)[0];
+    expect(a.outfits?.length, q).toBeTruthy();
+    expect(JSON.stringify(a.outfits), q).not.toMatch(/coat/);
+    expect(a.content, q).toMatch(/label/);
+  }
+});

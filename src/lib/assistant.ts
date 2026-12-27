@@ -319,7 +319,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\bred carpet\b/, 'formal'],
   [/wedding|formal|interview|gala|black tie|ceremony|graduation|\bprom\b/, 'formal'],
   [/\b(?:her|his|their|the) (?:parents|family|mom|mum|dad|folks)\b|\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|\bsexy\b|\bhot girl\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\bsteak ?house\b|\bbistro\b|\brooftop\b|\bspeakeasy\b|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
-  [/gym|\brun\b|\brunning\b(?! (?:late|low|out|around|behind|errands))|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
+  [/gym(?! then| and then)|(?<!\bi )\brun\b|\bhoop(?:ing|s)\b(?! earring)|\brunning\b(?! (?:late|low|out|around|behind|errands))|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
   [/street|concert|\b(?:nba|nfl|mlb|nhl|basketball|football|baseball|hockey|soccer) (?:game|match)\b|\bcourtside\b|\btail ?gat|\bgrunge|\bedgy\b|festival|\bskate ?(?:park|board)/, 'street'],
   [/\bbeach|\bpool\b|\bbbq\b|\bmoving\b|\bpaint(?:ing)?\b|\bgarden|\broad trip\b|\bcamping\b|\bfishing\b|\bhunting\b|\bbik(?:e|ing)\b|\bcycling\b|\bzoo\b|\bescape room\b|\bpaintball\b|\bboat\b|\bcruise\b|\btrain ride\b|\bshopping\b|\bvolunteer|\bsoccer mom\b|\b(?:baseball|football|basketball|hockey|soccer) (?:game|match)\b|\bstadium\b|\bmuseum\b|\bbowling\b|\bkaraoke\b|\btrivia\b|\barcade\b|\b(?:ice|roller)[- ]skat|\bsledding\b|\bski(?:ing|s)?\b|\bsnowboard|\bdentist\b|\bdoctor|\bcoffee\b(?! ?stain)|\b(?:farmers|flea|christmas) market\b|\bpark\b|\blibrary\b|\baquarium\b|\bmall\b|\bpumpkin patch\b|\bapple picking\b|\bboardwalk\b|\bmini ?golf\b|\blaser tag\b|\btheme park\b|\bdisney|\bbabysit|\bstudying\b|\bvet\b|\bhaircut\b|\bbarber\b|\bsleepover\b|\bhangout|\bhang(?:ing)? out\b|\bdog\b|barbecue|picnic|\bschool\b|\bclass\b|\bcollege\b|movie|errand|\bplane\b|\bcomfy|\bcomfortable|\bcozy|grocer|airport|lounge|\blunch|\bfamily\b|\bparents\b|grandma|visiting|\bcasual\b/, 'casual'],
   [/\bi'?m an? (?:\w+ )?(?:teacher|lawyer|attorney|accountant|banker|consultant|realtor|receptionist|manager|professor|assistant|doctor|paralegal|broker|journalist|librarian)\b/, 'smart'],
@@ -646,7 +646,7 @@ interface Wish {
 }
 const NO_WISH: Wish = { without: [], warm: 0, dress: 0, other: false, keep: [] };
 
-const LEAVE_OUT = /\b(?:without|(?:anything|everything) but|no|not|minus|lose|drop|skip|except|hate|instead of|take off|remove|ditch|don.?t (?:like|want|have)(?: to wear)?)\s+((?:(?!\bbut\b|\bwith\b|\bsomething\b)[^.,;!?])+)/g;
+const LEAVE_OUT = /\b(?:(?:can(?:'t|not| not)|won't|never|hate to|refuse to) (?:wear|stand|do)(?! a thing)|allergic to|allergy to|without|(?:anything|everything) but|no|not|minus|lose|drop|skip|except|hate|instead of|take off|remove|ditch|don.?t (?:like|want|have)(?: to wear)?)\s+((?:(?!\bbut\b|\bwith\b|\bsomething\b)[^.,;!?])+)/g;
 /** These start a new question even when they also carry a wish ("what should I wear to work, no jeans"). */
 const NEW_ASK = /\b(what|which) (should|can|could|do|shall|would|to|am|goes|have)\b|\bwear (to|for)\b|\bplan\b|\bpack(ing)?\b|\btrip\b|\bbuy\b|\bshop|\bcheap|\bways to wear\b|\bstyle my\b|\bbudget\b|\$\d|^(hi|hey|hello|thanks?)\b/;
 
@@ -1049,7 +1049,7 @@ const MOODS: [RegExp, string][] = [
   [/\bbloated\b|\bmy period\b|\bcramps\b/, 'Soft waist, nothing tight. '],
   [/\bconfident\b|\bconfidence\b/, 'Wear what you’d pick if nobody were looking. '],
   [/\bmy ex\b/, 'Wear what makes you stand up straight. '],
-  [/\bhurry|\b(i'?m|running|am) late\b|\b\d+ minutes\b|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
+  [/\bhurry|\b(i'?m|running|am) late\b|\bwoke up late\b|\boverslept\b|(?<!walk (?:for |about )?)\b\d+ min(?:ute)?s\b(?! (?:walk|drive|bike|run|in the|outside|to walk|away))|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
   [/\blook (so |really |too )?(fat|ugly|bad|awful|terrible)\b/, 'That’s the clothes, not you. This one is easy to feel good in. '],
   [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired(?! of)|insecure|awful|sick|meh)\b|\bchill(?:ing|in)?\b|\bat home\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick(?! of)|hungover)\b|\blazy day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
   [/\blike (?:an? )?(?!that|this|these|those|it\b|wearing\b|to\b)[a-z]+ [a-z]+$|\b(?:like|dress like) an? (?!that|this)[a-z]+$|\binspired by|\baesthetic\b|\b[a-z]+core\b/, 'I can’t copy a style without the AI connection, so this is the best of your own. '],
@@ -1646,6 +1646,11 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const next = photo || !heard || heard.outfits?.length || heard.picks?.length ? undefined : history.filter((t) => t.role === 'user').slice(-3).reverse().map((t) => nextFact(question, t.content)).find(Boolean);
   if (next) return { role: 'assistant', content: next === heard?.content ? 'Yes, just like that.' : next, source: 'device', at: Date.now() };
   let a = answerTo(question, ctx, photo, history);
+  // Only names are known here, not labels: a plain "crewneck sweater" could be wool.
+  if (a.outfits?.length && /\b(?:allerg\w* to|can'?t (?:wear|stand)|no|without) wool\b/i.test(typed)) {
+    const knit = a.outfits.flatMap((o) => o.itemIds).map(ctx.lookup).find((i) => i && (i.shape === 'knit' || i.shape === 'cardigan') && !/cotton|acrylic|cashmere|linen/i.test(i.name));
+    if (knit) a = { ...a, content: `${a.content} I only know the name of the ${knit.name.toLowerCase()}, so check its label for wool first.` };
+  }
   // Several sentences, and together they make no sense: the last one it knows is the one that counts.
   if (LOST.test(a.content)) {
     const said = question.split(/(?<=[.?!\n])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
@@ -1804,8 +1809,14 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     };
   }
 
-  if (/^(hi+|hiya|hey+|hello|yo|good (morning|afternoon|evening))( there| hanger)?[\s!.?]*$/.test(q))
+  if (/^(hi+|hiya|hey+|hello|yo|sup|good (morning|afternoon|evening))( there| hanger)?[ ,]*(what'?s (up|good)|wassup|sup|how are you( doing)?|how'?s it going)?[\s!.?]*$/.test(q))
     return { ...base, content: 'Hi! What are you getting dressed for?', followUps: ['What should I wear today?', 'Plan my week'] };
+  if (/^(?:lol|lmao|lmfao|haha+|hehe+|rofl|💀|😂)[\s!.]*$/.test(q)) return { ...base, content: 'I try. What are we wearing?', followUps: ['What should I wear today?', 'Surprise me'] };
+  if (/^(?:hm+|um+|uh+|ugh+|meh|idk|i don'?t know|nah|nope|no|not really|\?+|well)[\s!.?]*$/.test(q) && !history.length) return { ...base, content: 'Not sure? Start with where you’re going, or let me pick something for today.', followUps: ['What should I wear today?', 'Surprise me'] };
+  if (/^what(?:'?s| is| day is)? (?:the )?(?:day|date|time|today'?s date)?\b.*\b(?:day|date|time) (?:is it|today)?\b/.test(q) && !/\bwear|night\b/.test(q)) {
+    const now = new Date();
+    return { ...base, content: /\btime\b/.test(q) ? `It’s ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Need something to wear?` : `It’s ${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}. Need something to wear?`, followUps: ['What should I wear today?'] };
+  }
   if (/^(?:you(?:'re| are)? (?:suck|useless|dumb|stupid|bad|terrible|trash|the worst|not helpful)|(?:fuck|screw) (?:you|this|off)|shut up|this (?:app )?(?:sucks|is (?:useless|dumb|stupid|trash|garbage|bad))|i hate (?:you|this app)|that'?s (?:wrong|dumb|stupid|not helpful))[\s!.]*$/.test(q)) return { ...base, content: 'Fair enough. Tell me what was off: the color, the fit, too dressy, too plain. Or name one piece you want to wear and I’ll build around it.' };
   if (/^((perfect|great|nice|ok(ay)?|cool|awesome|love it|amazing|good)[\s,!.]*)*(thanks?( you| u)?( so much| a lot)?|thx|ty|cheers)[\s!.]*$/.test(q)) return { ...base, content: 'Anytime.' };
   if (/^(?:(?:ok(?:ay)?|no|nah|hmm+|eh|well|actually|nvm)[\s,!.]*)*(?:maybe (?:later|another time|not|tomorrow)|not (?:now|today|right now|yet)|never ?mind|nvm|forget (?:it|about it)|i'?ll (?:think about it|see|pass)|let me think(?: about it)?|no thanks?(?: you)?)[\s!.]*$/.test(q)) return { ...base, content: 'No rush. I’m here when you’re getting dressed.', followUps: ['What should I wear today?'] };
@@ -2199,7 +2210,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   const usual = /\bbored (?:of|with)\b|\b(?:sick|tired) of\b|\bsame (?:thing|outfit|clothes)\b/.test(q);
   const often = usual ? [...looksFor(pool, occasion, 0, first, [], [], scene).looks.slice(0, 1).map((o) => o.items.map((i) => i.id)), ...(ctx.wearLog ?? []).slice(0, 5).map((e) => e.itemIds)] : [];
   const { looks, relaxed } = looksFor(pool, occasion, seed, usual ? { ...first, other: true } : first, [], often, scene);
-  if (/hurry|\blate\b|minutes/.test(q)) looks.sort((a, b) => a.items.length - b.items.length);
+  if (/hurry|\blate\b|minutes/.test(q) && !/minutes (?:in|outside|to|walk)|rain|snow/.test(q)) looks.sort((a, b) => a.items.length - b.items.length);
   const day = weekdayIn(q);
   const pick = looks[0]?.items.map((i) => i.id) ?? [];
   const note = /\bblack tie\b/.test(q) ? '' : shortOf(occasion, relaxed);
