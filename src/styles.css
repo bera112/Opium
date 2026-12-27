@@ -993,9 +993,6 @@ main.enter-right-1 { animation: enter-right-b 0.3s var(--ease, ease); }
 .modal { transition: transform 0.3s var(--ease, ease), opacity 0.3s; }
 .modal.dragging { transition: none; }
 
-/* Push-over drawer: the page moves aside with it */
-.app { transition: transform 0.4s var(--ease, ease), filter 0.4s; }
-html.drawer-open .app { transform: translateX(min(30vw, 120px)); filter: brightness(0.8); }
 
 /* Collapsing title (phones) */
 .mini-title { display: none; }

@@ -40,8 +40,6 @@ export function ChatDrawer({ open, chats, current, onClose, onOpen, onDelete, on
   useEffect(() => {
     // Closed: hidden from taps, keyboard and screen readers while it slides away.
     if (layer.current) layer.current.inert = !open;
-    // The page slides over with the drawer instead of sitting still under it.
-    document.documentElement.classList.toggle('drawer-open', open);
     if (!open) {
       setQuery('');
       setSearching(false);
@@ -62,8 +60,6 @@ export function ChatDrawer({ open, chats, current, onClose, onOpen, onDelete, on
       opener?.focus?.({ preventScroll: true });
     };
   }, [open, onClose]);
-
-  useEffect(() => () => document.documentElement.classList.remove('drawer-open'), []);
 
   useEffect(() => {
     if (searching) search.current?.focus();

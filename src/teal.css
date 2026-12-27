@@ -339,3 +339,6 @@ html.kb .app::after { display: none; }
 .chat-rail .adds { font-size: 0.8125rem; }
 .chat-rail.item-grid.stage > .item-card { margin-bottom: 26px; }
 .chat-rail .sub.adds { white-space: normal; }
+/* The + menu dims the whole screen; the fade under a header would shine through it. */
+.words-bar::after, header.top.on-ask::after { transition: opacity 0.15s; }
+header.top.on-ask:has(.grow-menu)::after, .app:has(.grow-menu) .words-bar::after { opacity: 0; }
