@@ -33,10 +33,41 @@ const FILLER = /\b(my|the|a|an|some|one|ones|it|them|those|instead|ones?|please|
 
 const worth = (i?: Item) => (i && priceValue(i)) ?? Infinity;
 
+/** Thumbs are fast. The usual slips and shorthand, set right before anything is read. */
+const SLIPS: [RegExp, string][] = [
+  [/\b(?:waht|wht|whta|wat|wut)\b/gi, 'what'],
+  [/\b(?:shud|shuld|shoud|sould|shoudl|shld)\b/gi, 'should'],
+  [/\b(?:waer|wera|weear|wer)\b/gi, 'wear'],
+  [/\b(?:outift|outfti|oufit|outfir|outfut|otufit|outfitt|ootd|ootn|ootf)\b/gi, 'outfit'],
+  [/\b(?:drip|swag)\b/gi, 'outfit'],
+  [/\bwerk\b/gi, 'work'],
+  [/\b(?:smth|sth|sumthing|somthing|somehting)\b/gi, 'something'],
+  [/\br\b(?= (?:u|you|these|they|my)\b)|(?<=\b(?:what|how|who|where) )r\b/gi, 'are'],
+  [/\bu\b/gi, 'you'],
+  [/\b(?:2day|tday|todya|toady)\b/gi, 'today'],
+  [/\b(?:tmrw|tmr|tmw|2moro|tomorow|tommorow|tommorrow|tomorro|tomorrrow)\b/gi, 'tomorrow'],
+  [/\b(?:2nite|tonite|tonigth|2night)\b/gi, 'tonight'],
+  [/\b(?:jaket|jackt|jakcet)\b/gi, 'jacket'],
+  [/\b(?:sweter|sweather|swaeter)\b/gi, 'sweater'],
+  [/\b(?:shose|sheos|shoos)\b/gi, 'shoes'],
+  [/\b(?:snekers|sneekers|snikers)\b/gi, 'sneakers'],
+  [/\b(?:intervew|inteview|interveiw|intervie)\b/gi, 'interview'],
+  [/\b(?:weding|weddding|wedd)\b/gi, 'wedding'],
+  [/\b(?:birtday|bday|b-day|birhtday)\b/gi, 'birthday'],
+  [/\b(?:pls|plz|plss)\b/gi, 'please'],
+  [/\b(?:resturant|restaraunt|restraunt|restauraunt)\b/gi, 'restaurant'],
+  [/\b(?:skool|scool)\b/gi, 'school'],
+];
+export const tidy = (question: string) => SLIPS.reduce((q, [re, right]) => q.replace(re, right), question);
+
+/** "In July", "and it's cold", "it's outside": more about the same plan, not a new one. */
+const ABOUT_IT = /^(?:(?:and|but|also|oh|wait|well|actually|what if|ok|if|so) )*(?:(?:it'?s|it is|it'?ll be|it will be|it might be|it gets|we'?re|i'?ll be|i'?m) )?(?:(?:going to|gonna|be|really|very|so|super|kinda|pretty|a bit|quite|get) )*(?:cold|hot|warm|freezing|chilly|windy|humid|rain\w*|snow\w*|outside|outdoors?|inside|indoors?|in (?:the )?(?:winter|summer|spring|fall|autumn|january|february|march|april|may|june|july|august|september|october|november|december|morning|evening|afternoon)|at night|during the day|-?\d+ degrees|(?:at|on) the beach|on a boat|on grass)(?: (?:out|outside|though?|today|there|too|as well|tonight|that day))*$/;
+
 /** The whole question a short follow-up stands for, or nothing when it stands on its own. */
 export function carry(question: string, before: string, had: Had): string | undefined {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
   const prev = before.toLowerCase().replace(/[?!]+$/g, '').trim();
+  if (had.outfits && ABOUT_IT.test(q)) return `${prev}, ${q.replace(/^(?:(?:and|but|also|oh|wait|well|actually|ok|so) )+/, '').replace(/^(cold|hot|warm|chilly|windy|humid)\b/, 'it’s $1')}`;
   const bare = prev.replace(/\b(under|below|less than|up to|max) [$£€₺¥₹₩]?\d+( dollars| bucks)?/g, '').replace(/\s+/g, ' ').trim();
   if (had.picks) {
     if (/^(any |show me |got |something |anything )?(cheaper|less expensive|more affordable|too expensive|too pricey|lower price)( ones?| options?| than that| stuff)?$/.test(q)) return `${bare} under ${Math.max(1, Math.ceil(had.low ?? 50) - 1)}`;
@@ -75,4 +106,9 @@ export function lastAsked(history: Said[], lookup: (id: string) => Item | undefi
   }
   if (had.low === Infinity) had.low = undefined;
   return { asked, had };
+}
+
+/** The same talk with every short follow-up written out, so a later "warmer" still knows it was about the interview. */
+export function writtenOut<T extends Said>(history: T[], lookup: (id: string) => Item | undefined): T[] {
+  return history.map((t, n) => (t.role === 'user' ? { ...t, content: lastAsked(history.slice(0, n + 1).map((x) => ({ ...x, content: tidy(x.content) })), lookup).asked ?? t.content } : t));
 }

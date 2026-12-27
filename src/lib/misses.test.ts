@@ -102,3 +102,26 @@ it('takes any place you can name, and knows what an evening asks for', () => {
   expect(localAnswer('whats in my closet', ctx).content).toMatch(/^16 pieces: five tops/);
   expect(localAnswer('im going to cry', ctx).outfits ?? []).toHaveLength(0);
 });
+
+describe('a talk that goes on', () => {
+  const talk = (...said: string[]) => {
+    const history: ReturnType<typeof localAnswer>[] = [];
+    let last = localAnswer(said[0], ctx);
+    for (const [n, q] of said.entries()) {
+      last = localAnswer(q, ctx, undefined, history);
+      history.push({ role: 'user', content: q, at: n } as (typeof history)[number], last);
+    }
+    return last.outfits!.map((o) => o.itemIds.map((id) => ctx.lookup(id)!.shape));
+  };
+  it('keeps the occasion when the weather comes up later', () => {
+    expect(talk('wedding', 'its outside', 'in july').flat()).not.toContain('shorts');
+    expect(talk('job interview', 'in the morning', 'warmer')[0]).not.toContain('jeans');
+  });
+  it('means it when someone says all black', () => {
+    const o = localAnswer('all black', ctx).outfits![0].itemIds.map((id) => ctx.lookup(id)!);
+    expect(o.every((i) => /black/i.test(i.name))).toBe(true);
+  });
+  it('reads past typos', () => {
+    for (const q of ['waht should i waer', 'outift for werk', 'ootd']) expect(localAnswer(q, ctx).outfits?.length, q).toBeGreaterThan(0);
+  });
+});

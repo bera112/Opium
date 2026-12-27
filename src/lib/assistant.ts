@@ -10,7 +10,7 @@ import { planTrip } from './pack';
 import { familyOf, colorsIn, meant, sceneIn, WORDS, type Meant, type Scene } from './words';
 import { DEFAULT_STYLES, offDuty, tooCasual } from './styles';
 import { gapsIn } from './gaps';
-import { carry, lastAsked } from './talk';
+import { carry, lastAsked, tidy, writtenOut } from './talk';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
 import { countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
@@ -477,7 +477,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
     if (!found.length) continue;
     const ranked = found.map((o, n) => {
       let r = o.score + 0.06 * (1 - n / found.length);
-      if (scene.color) r += 0.9 * share(o, scene.color);
+      if (scene.color) r += (scene.color.all ? 2.5 : 0.9) * share(o, scene.color);
       if (scene.season === 'summer' && w.warm <= 0) r -= 0.06 * warmth(o.items);
       if (scene.snow) r += 0.05 * warmth(o.items);
       if (step === 'any' && (occasion === 'smart' || occasion === 'formal')) r -= o.items.reduce((n, i) => n + tooCasual(i), 0);
@@ -632,7 +632,8 @@ function thread(question: string, history: AssistantTurn[], closet: Item[]) {
   const keep = [...new Map(wishes.flatMap((w) => w.keep).map((i) => [i.category, i])).values()].filter((i) => !left.some((x) => x.hit(i)) && i.category !== now.swap);
   const latest = [...history].reverse().find((t) => t.outfits?.length)!.outfits![0].itemIds;
   // The weather or color from the first question still counts, unless they just gave another.
-  const said = [start, ...history.filter((t) => t.role === 'user').slice(-wishes.length).map((t) => t.content), question].map(sceneIn);
+  // ("With white shoes" is about the shoes, so the outfit stays the color it was.)
+  const said = [start, ...history.filter((t) => t.role === 'user').slice(-wishes.length).map((t) => t.content), ...(now.keep.length ? [] : [question])].map(sceneIn);
   const scene: Scene = Object.assign({}, ...said.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v))));
   return { start, scene, now, latest, shown, wish: { without: left, warm: last('warm'), dress: last('dress'), other: now.other, swap: now.swap, keep } as Wish };
 }
@@ -787,7 +788,7 @@ const MOODS: [RegExp, string][] = [
   [/\bmosque\b|\bmasjid\b|\bjumm?u?'?ah\b/, 'Covered, loose and comfortable is best, with shoes that come off easily. '],
   [/\bbored (?:of|with) (?:my|all|everything)|\b(?:sick|tired|exhausted) of (?:my|wearing|the same)|\bsame (?:thing|outfit|clothes) (?:every|all)/, 'Here’s a mix you may not have tried. '],
   [/\bblack tie\b/, 'Black tie means a tuxedo or a long dress; you can rent one. From your closet, this comes closest. '],
-  [/\bnothing to wear\b/, 'You have more than it feels like. '],
+  [/\bnothing to wear\b|\bhate (?:all )?(?:my|these) (?:clothes|closet|wardrobe|outfits)\b/, 'You have more than it feels like. '],
   [/\bzoom\b|\bvideo call/, 'Only the top half shows, so that’s where it counts. '],
 ];
 
@@ -796,7 +797,7 @@ const money0 = (n: number) => money(n, displayCurrency());
 /** Small questions about the conversation itself. */
 function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: AssistantTurn): AssistantTurn | undefined {
   const last = [...history].reverse().find((t) => t.outfits?.length)?.outfits?.[0].itemIds.map(ctx.lookup).filter((i): i is Item => !!i);
-  if (/^(what|how) (can|do|else can) you (do|help|work)|^help( me)?[\s!?.]*$|^what are you|^who are you/.test(q))
+  if (/^(what|how) (can|do|else can) you (do|help|work)|^(can you |please )*help( me)?[\s!?.]*$|^what are you|^who are you/.test(q))
     return { ...base, content: 'I dress you from your own closet: for today, a date, a job interview or the snow. Ask what goes with a piece, whether something suits the occasion, what to buy next, or how to get a stain out.', followUps: ['What should I wear today?', 'Plan my week'] };
   if (last?.length && /^(but )?why\b|\bwhy (this|that|these|those|did you)/.test(q)) {
     const { reasons } = scoreOutfit(last, currentSeason());
@@ -906,7 +907,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
   if (/^(you'?re|youre|you are|u r|ur) (so |really )?(dumb|stupid|bad|useless|wrong|trash|ass)|^(that|this)('s| is|s)? (is )?(bad|ugly|trash|awful|terrible)/.test(q))
     return { ...base, content: 'Fair. Tell me what’s off, like “no boots” or “more relaxed”, and I’ll do better.', followUps: last?.length ? ['Something else'] : ['What should I wear today?'] };
   const shownNow = [...history].reverse().find((t) => t.outfits?.length)?.outfits;
-  const choice = last?.length ? /^(?:actually |ok |okay |just |please |yes |yeah |and |can you |let'?s )*(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan) (?:it|this|that|(?:the )?(first|1st|top|second|2nd|third|3rd|last|middle))(?: ?(?:one|outfit|look|option))?(?: (?:for )?(today|tomorrow))?[\s!.]*$/.exec(q) : null;
+  const choice = last?.length ? /^(?:actually |ok |okay |just |please |yes |yeah |and |can you |let'?s )*(keep|save|pick|choose|go with|i'?ll take|i'?ll wear|i like|i love|take|wear|plan|ok|yes|yeah|okay) (?:it|this|that|(?:the )?(first|1st|top|second|2nd|third|3rd|last|middle))(?: ?(?:one|outfit|look|option))?(?: (?:for )?(today|tomorrow))?[\s!.]*$/.exec(q) : null;
   const nth = choice?.[2] ? { f: 0, '1': 0, t: 0, s: 1, '2': 1, m: 1, '3': 2, l: 99 }[/^third/.test(choice[2]) ? '3' : choice[2][0]] ?? 0 : 0;
   const chosen = choice && shownNow ? shownNow[Math.min(nth, shownNow.length - 1)].itemIds : undefined;
   if (choice && chosen && (choice[1] === 'plan' || choice[3] === 'tomorrow')) {
@@ -1127,6 +1128,12 @@ function aboutPicks(q: string, asked: string, ctx: AssistantContext, history: As
 }
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
+  question = tidy(question);
+  // Only the recent talk matters, and a long one would be slow to go over.
+  history = writtenOut(history.slice(-24), ctx.lookup);
+  // "And a hat?" about the outfit just shown: put one in.
+  const extra = history[history.length - 1]?.outfits?.length ? /^(?:and |maybe |plus |add )+(?:with )?(?:a |an |some )([a-z' -]+?)[\s?.!]*$/.exec(question.toLowerCase())?.[1] : undefined;
+  if (extra && meant(extra, ctx.wardrobe)) question = `with my ${extra}`;
   if (!photo && history.length) {
     const { asked, had } = lastAsked(history, ctx.lookup);
     const plain = question.toLowerCase().replace(/’/g, "'").replace(/[?!.,]+/g, ' ').trim();
@@ -1165,7 +1172,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
 
   // "And the day after?" Another outfit, for the next day.
-  const later = /^(?:and |ok |what about |how about )*(?:on |for )?(?:the )?(day after(?: that| tomorrow)?|next day|tomorrow|(?:sun|mon|tues|wednes|thurs|fri|satur)day)[\s?.!]*$/.exec(q)?.[1];
+  const later = /^(?:and |ok |what about |how about |change |swap |redo |switch |another for |something else for )*(?:on |for )?(?:the )?(day after(?: that| tomorrow)?|next day|tomorrow|(?:sun|mon|tues|wednes|thurs|fri|satur)day)[\s?.!]*$/.exec(q)?.[1];
   const shown = history.flatMap((t) => t.outfits?.map((o) => o.itemIds) ?? []);
   if (later && shown.length) {
     const asked = [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
