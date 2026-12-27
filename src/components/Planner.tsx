@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, SavedOutfit } from '../types';
-import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
+import { dayKey, hasChoice, sortBySlot, todaysOutfit } from '../lib/outfits';
 import { weekOf } from '../lib/ahead';
 import { firstDayOfWeek } from '../lib/week';
 import { OutfitCard } from './OutfitCard';
@@ -182,7 +182,7 @@ export function Planner(p: Props) {
           {look.length > 0 && (
             <div className="look-foot">
               <span>{status}</span>
-              {isIdea && (
+              {isIdea && hasChoice(p.wardrobe) && (
                 <button className="icon-btn" onClick={() => setIdea(idea + 1)} aria-label="Show another idea" title="Another">
                   <Icon name="shuffle" size={18} />
                 </button>

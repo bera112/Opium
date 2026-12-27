@@ -55,6 +55,8 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
 
   const inBag = plan?.pieces.filter((i) => packed.has(i.id)).length ?? 0;
   const clashes = plan ? plan.days.map((_, n) => addDays(start, n)).filter((k) => plans[k]?.length) : [];
+  // Three pieces make one outfit: say so once, not five times.
+  const same = !planning && !!plan && plan.days.length > 1 && new Set(plan.days.map((d) => d.items.map((i) => i.id).sort().join())).size === 1;
   const toggle = (s: Style) => onChange({ occasions: occasions.includes(s) ? occasions.filter((x) => x !== s) : [...occasions, s] });
   const byCat = (c: Category) => plan?.pieces.filter((i) => i.category === c) ?? [];
 
@@ -188,10 +190,10 @@ export function PackPlanner({ wardrobe, onOpen, onTryOn, state, onChange, onPlan
                 </form>
             </div>
               ) : null}
-            {plan.days.map((d, n) => (
+            {(same ? plan.days.slice(0, 1) : plan.days).map((d, n) => (
               <div key={n} className="pack-day">
                 <span className="day-n">
-                  Day {n + 1}
+                  {same ? 'Every day' : `Day ${n + 1}`}
                   <small>{planning ? LONG.format(new Date(addDays(start, n) + 'T12:00')) : d.occasion !== 'any' && occasions.length > 1 ? d.occasion : ''}</small>
                 </span>
                 <div className="day-pieces">
