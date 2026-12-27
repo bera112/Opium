@@ -118,6 +118,8 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:i (?:love|like) it|love it|perfect)[ ,]+(save|keep|wear|plan) it[!. ]*$/i, '$1 it'],
   [/^(?:do you think )(i have|i own|i wear) too (much|many)\b/i, 'do $1 too $2'],
   [/^(?:i want |i need |looking for )?(?:a |an |some )?([a-z ]+?),? (?:for|under|around) \$(\d+)(?: or (?:less|under))?[?.! ]*$/i, 'find me $1 under $$$2'],
+  [/^(?:show me |i want |give me |how about |maybe )?something (?:more |a bit |a little |really )?(?:elegant|classy|fancy|chic|dressy|smart|sophisticated)[?.! ]*$/i, 'smart outfit, dressier'],
+  [/^(?:show me |i want |give me |how about |maybe )?something (?:weird|funky|quirky|different and fun)[?.! ]*$/i, 'i am bored of my clothes'],
   [/\b(should|do|can|could|to) (i |we )?(?:put|throw|toss) on\b(?! top| the| my| a )/i, '$1 $2wear'],
   [/^(?:and |ok )*with (?:what|which) (shoes|bag|jacket|coat|belt)[?.! ]*$/i, 'which $1'],
   [/^(?:is|isn'?t) (?:that|this|it) (?:too |a bit |kinda |kind of )*(?:boring|plain|basic|bland|dull)[?.! ]*$/i, 'more colorful'],

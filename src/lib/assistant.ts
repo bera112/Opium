@@ -1582,6 +1582,11 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
   // A short follow-up that means nothing alone: answer it about what's on screen.
   if (!photo && (LOST.test(a.content) || /^Good to know/.test(a.content))) a = aboutThat(question, history, ctx) ?? a;
+  // "Something relaxed" with nothing on screen to change: start one.
+  if (!photo && LOST.test(a.content) && /^(?:show me |i want |give me |how about |maybe )?(?:something|anything|an outfit|a look) (?:more |a bit |a little )?[a-z]+(?: please)?[\s.!?]*$/i.test(question)) {
+    const b = answerTo(/\b(?:else|new|different|other)\b/i.test(question) ? 'what should i wear today' : `what should i wear today, ${question.replace(/relaxed|chill|comfier/i, 'casual')}`, ctx);
+    if (b.outfits?.length) a = b;
+  }
   // "No boots" holds until they ask about something new or ask for boots again.
   const no = a.outfits?.length ? standing(question, history, ctx.wardrobe) : [];
   if (no.length && a.outfits!.some((o) => o.itemIds.some((id) => ctx.wardrobe.some((i) => i.id === id && no.some((x) => x.hit(i)))))) {
