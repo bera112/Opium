@@ -1355,7 +1355,11 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const weather = day ? ctx.forecast?.[day] : undefined;
   sky = skyOf(weather);
   skyUsed = false;
-  const a = answerTo(question, ctx, photo, history);
+  let a = answerTo(question, ctx, photo, history);
+  // "Which tie with the navy blazer?" when there is no tie: say so before showing the blazer.
+  const which = a.outfits?.length ? /^(?:which|what) ((?:[a-z]+ )?[a-z]+?) (?:goes |go |should i wear |do i wear |looks? (?:good|best) |to wear )?(?:with|for|under|over) /.exec(question.toLowerCase())?.[1] : undefined;
+  const kind = which && shapeIn(which) ? meant(which, ctx.wardrobe) : undefined;
+  if (kind && !ctx.wardrobe.some(kind.hit) && !/don’t own|don’t have|^You have /.test(a.content)) a = { ...a, content: `You don’t own ${aOr(kind.word)} yet. ${a.content}` };
   if (!skyUsed || !weather || !a.outfits?.length) return a;
   // Say it once in a talk, not on every answer.
   const says = day === dayKey() ? `It’s ${inWords(weather)} today. ` : `It’ll be ${inWords(weather)} ${/\btomorrow\b/.test(lately) ? 'tomorrow' : `on ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`}. `;

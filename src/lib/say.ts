@@ -11,6 +11,7 @@ const SAY: [RegExp, string[]][] = [
   [/^Cohesive casual/, ['It’s easy to wear all day', 'It’s relaxed without looking lazy', 'It’s simple in a good way']],
   [/^Mostly (.+)/, ['It’s mostly $1']],
   [/^A touch of (.+)/, ['The $1 gives it some life', 'The bit of $1 is what people will notice']],
+  [/^(Forest|Burgundy|Navy|Olive|Brown|Rust|Indigo|Teal|Sage)(?: green)? as the statement/i, ['The $1 is a quiet bit of color', 'Just enough color in the $1']],
   [/^(.+) as the statement/, ['The $1 does the talking', 'All eyes go to the $1']],
   [/^Neutral palette/, ['The colors all go together', 'The colors are calm and easy to mix', 'Nothing in it fights for attention']],
   [/^Matching (.+) leather/, ['The $1 leather matches', 'Matching $1 leather ties it together']],
@@ -96,7 +97,7 @@ export function remark(items: Item[]): string | undefined {
   if (scarf && partner) say.push(`The ${/hijab/i.test(scarf.name) ? 'hijab' : 'scarf'} picks up the ${noun(partner)}`);
   if (top?.shape === 'knit' && trousers?.shape === 'jeans') say.push('A good sweater and jeans never needs explaining');
   if (top?.shape === 'shirt' && trousers?.shape === 'jeans') say.push('The shirt sharpens the jeans, the jeans relax the shirt');
-  if ((top?.shape === 'shirt' || top?.shape === 'blouse') && trousers?.shape === 'trousers') say.push(`Tuck the ${noun(top)} in and it looks twice as sharp`);
+  if ((top?.shape === 'shirt' || top?.shape === 'blouse') && !/polo|overshirt|flannel|linen/i.test(top.name) && trousers?.shape === 'trousers') say.push(`Tuck the ${noun(top)} in and it looks twice as sharp`);
   const fresh = say.filter((x) => !told.includes(x.toLowerCase()));
   if (!fresh.length) return undefined;
   if (fresh.length < say.length) return fresh[0];

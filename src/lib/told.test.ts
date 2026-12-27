@@ -172,3 +172,14 @@ it('dresses for the forecast when it knows the city, and only for today', async 
   expect(localAnswer('whats the weather', wet).content).toMatch(/rainy today/);
   expect(localAnswer('do i need a jacket', hot).content).toMatch(/^Not today/);
 });
+
+it('says when the piece you ask about is missing, once and without contradicting itself', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'navy blazer, white shirt, grey trousers, chinos, brown loafers, white sneakers, grey tee'.split(', ').map((n, k) => pieceFrom(n, `m${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  expect(localAnswer('which tie with the navy blazer', ctx).content).toMatch(/^You don’t own a tie yet/);
+  expect(localAnswer('which shoes with the grey trousers', ctx).content).not.toMatch(/don’t own/);
+  expect(localAnswer('which coat for work', ctx).content).not.toMatch(/don’t own.*You have one/);
+  expect(localAnswer('do i need an umbrella', ctx).content).toMatch(/forecast/);
+});
