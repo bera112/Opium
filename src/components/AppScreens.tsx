@@ -355,7 +355,7 @@ function WeatherSetting({ place, onPlace }: { place?: Place; onPlace: (p: Place 
           </button>
         </p>
       ) : (
-        <p className="muted tiny">Add your city and today’s outfit takes the forecast into account. Only the city is used, never your location.</p>
+        <p className="muted tiny">Add your city and your outfits follow the forecast, here and in Ask. Only the city is used, never your location.</p>
       )}
       <form className="place-form" onSubmit={search}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={place ? 'Change city' : 'City, e.g. Istanbul'} aria-label="City" />

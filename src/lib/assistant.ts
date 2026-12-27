@@ -1,3 +1,4 @@
+import { dressFor, inWords, temp, weatherAvailable, type Weather } from './weather';
 import { tasteOf } from './looks';
 import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
@@ -68,6 +69,8 @@ export interface AssistantContext {
   wearLog: { day: string; itemIds: string[] }[];
   styleName?: string;
   lookup: (id: string) => Item | undefined;
+  /** Today's forecast, when they gave a city in Settings. */
+  weather?: Weather;
   /** Store search is possible (server with web search). */
   canSearch: boolean;
   maxPrice?: number;
@@ -156,6 +159,7 @@ function contextFor(ctx: AssistantContext) {
       away: i.away || undefined,
     })),
     wornLately: ctx.wearLog.slice(0, 7).map((e) => ({ day: e.day, ids: e.itemIds })),
+    weatherToday: ctx.weather && { high: ctx.weather.high, low: ctx.weather.low, unit: 'C', sky: ctx.weather.label },
     planned: Object.fromEntries(next7.filter((d) => ctx.plans[d]?.length).map((d) => [d, ctx.plans[d]])),
     wishlist: ctx.wishlist.map((i) => i.name),
     buyLess: ctx.shopNudges === false || undefined,
@@ -470,7 +474,21 @@ function varied(ranked: { o: ScoredOutfit; r: number }[], n: number, accessories
 }
 
 /** Looks for an occasion, relaxing step by step (formal → smart → anything) so there is always an answer. */
+/** Today's forecast, for outfits meant for today. Set for each question; whether an outfit used it is `skyUsed`. */
+let sky: Scene | undefined;
+let skyUsed = false;
+const ELSEWHEN = /\b(?:tomorrow|yesterday|week|weekend|weekday|month|trip|vacation|holiday|pack|packing|travel\w*|next|later this|spring|summer|autumn|fall|winter|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december)\b/;
+function skyOf(w: Weather | undefined): Scene | undefined {
+  if (!w) return undefined;
+  const { season } = dressFor(w);
+  return { season, cool: w.high < 20 || undefined, frozen: w.high <= 1 || undefined, rain: (w.rainChance >= 50 && w.label !== 'Snow') || /Rain|Drizzle|Thunder/.test(w.label) || undefined, snow: w.label === 'Snow' || undefined };
+}
+
 function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wish = NO_WISH, lock: Item[] = [], shown: string[][] = [], scene: Scene = {}): { looks: ScoredOutfit[]; relaxed?: Style | 'any' } {
+  if (sky && !scene.season && !scene.rain && !scene.snow && !scene.frozen && !scene.indoors && !scene.gym) {
+    scene = { ...scene, ...sky };
+    skyUsed = true;
+  }
   const season = scene.season ?? currentSeason();
   const fancy = occasion === 'formal' || w.dress > 0;
   const dressed = fancy ? dressedUp(all) : all;
@@ -962,6 +980,8 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     const has = on.find((i) => i.category === 'outerwear');
     const when = new Date().toLocaleDateString('en-US', { month: 'long' });
     if (has && now !== 'summer') return { ...base, content: `It has one: the ${has.name.toLowerCase()}. In ${when} I’d keep it on.`, followUps: ['Without the coat', 'Something warmer'] };
+    const mild = ctx.weather && !dressFor(ctx.weather).needsLayer;
+    if (mild) return { ...base, content: `Not today: it’s ${inWords(ctx.weather!)}, and no colder than ${temp(ctx.weather!.low)}.`, followUps: ['What should I wear today?'] };
     if (now === 'summer') return { ...base, content: 'Probably not. Bring a light layer if you’ll be out late or somewhere with strong air conditioning.', followUps: ['What should I wear today?'] };
     const mine = ctx.wardrobe.filter((i) => !i.away && i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes(now)));
     const layer = mine.sort((a, b) => warmth([b]) - warmth([a]))[now === 'winter' ? 0 : mine.length - 1];
@@ -1034,7 +1054,9 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     return { ...base, content: kept ? 'Good choice. It’s already in Saved.' : 'Good choice.', outfits: [{ title: 'Your pick', itemIds: chosen }], actions: kept ? [wear] : /^(?:keep|save)$/.test(verb ?? '') ? [save, wear] : [wear, save] };
   }
   if (/\b(what'?s|how'?s|what is|how is) the (weather|temperature)|will it (rain|snow)/.test(q))
-    return { ...base, content: 'I can’t see the forecast in here. Tell me how it is, like “50 degrees and rainy”, and I’ll dress you for it.' };
+    return ctx.weather
+      ? { ...base, content: `${inWords(ctx.weather).replace(/^./, (l) => l.toUpperCase())} today, down to ${temp(ctx.weather.low)}. ${dressFor(ctx.weather).tip}.`, followUps: ['What should I wear today?'] }
+      : { ...base, content: `Tell me how it is, like “50 degrees and rainy”, and I’ll dress you for it.${weatherAvailable ? ' Or add your city in Settings and I’ll check every day.' : ''}` };
   if (/\btrend(s|y|ing)?\b|\bin style\b|\bin fashion\b/.test(q))
     return { ...base, content: 'I can’t follow trends without the AI connection. What never dates: clothes that fit, two or three colors, and one piece you love.', followUps: ['What should I wear today?'] };
   return undefined;
@@ -1255,7 +1277,7 @@ function aboutPicks(q: string, asked: string, ctx: AssistantContext, history: As
   }
   if (/^(show me |ok |any )?(something|anything|what|others?|other ones|more|different( ones?)?|another( one)?|no|nah|next)( else| ones| options)?$/.test(q)) {
     const shown = new Set(history.flatMap((t) => t.picks?.map((p) => p.itemId) ?? []));
-    const next = localAnswer(asked, { ...ctx, shop: ctx.shop.filter((i) => !shown.has(i.id)) }, undefined, []);
+    const next = answerTo(asked, { ...ctx, shop: ctx.shop.filter((i) => !shown.has(i.id)) }, undefined, []);
     return next.picks?.length ? next : { ...base, content: 'That’s everything like it in Shop right now.', actions: [{ type: 'go', label: 'See all in Shop', to: 'shop' }] };
   }
   return undefined;
@@ -1302,6 +1324,17 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 }
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
+  const lately = [...history.filter((t) => t.role === 'user').slice(-2).map((t) => t.content), question].join(' ').toLowerCase();
+  sky = ELSEWHEN.test(lately) ? undefined : skyOf(ctx.weather);
+  skyUsed = false;
+  const a = answerTo(question, ctx, photo, history);
+  if (!skyUsed || !ctx.weather || !a.outfits?.length) return a;
+  // Say it once in a talk, not on every answer.
+  const says = `It’s ${inWords(ctx.weather)} today. `;
+  return a.content.startsWith('It’s ') || history.slice(-8).some((t) => t.content.startsWith(says)) ? a : { ...a, content: says + a.content };
+}
+
+function answerTo(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   question = tidy(question);
   alreadySaid(history.filter((t) => t.role === 'assistant').slice(-5).map((t) => t.content));
   const hang = photo ? undefined : hanging(question, ctx, history);
@@ -1311,7 +1344,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     if (out?.type !== 'away' || !history[history.length - 1]?.outfits?.length) return hang;
     const gone = new Set(out.itemIds);
     const asked = [...history].reverse().find((t) => t.role === 'user')?.content ?? 'what should i wear';
-    const next = localAnswer(asked, { ...ctx, wardrobe: ctx.wardrobe.filter((i) => !gone.has(i.id)) });
+    const next = answerTo(asked, { ...ctx, wardrobe: ctx.wardrobe.filter((i) => !gone.has(i.id)) });
     return next.outfits?.length ? { ...next, content: hang.content, actions: [out], followUps: next.followUps } : hang;
   }
   // Only the recent talk matters, and a long one would be slow to go over.
@@ -1354,7 +1387,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       // "What if it rains" keeps what they already ruled out: no sweater stays no sweater.
       const left = so?.wish.without.length ? ctx.wardrobe.filter((i) => !so.wish.without.some((x) => x.hit(i))) : ctx.wardrobe;
       const tone = so?.wish.dress ? (so.wish.dress < 0 ? ', but not too formal' : ', but dressier') : '';
-      return localAnswer(`${whole}${tone}`, canDress(left.filter((i) => !i.away)) ? { ...ctx, wardrobe: left } : ctx, undefined, []);
+      return answerTo(`${whole}${tone}`, canDress(left.filter((i) => !i.away)) ? { ...ctx, wardrobe: left } : ctx, undefined, []);
     }
   }
   const q = question.toLowerCase();

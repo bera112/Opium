@@ -148,3 +148,21 @@ it('knows the looks people ask for by name', async () => {
   expect(first('streetwear')).toContain('s4');
   expect(localAnswer('dark academia', ctx).content).toMatch(/^Dark academia/);
 });
+
+it('dresses for the forecast when it knows the city, and only for today', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'cream sweater, white tee, black trousers, olive shorts, white sneakers, brown boots, camel coat, white shirt'.split(', ').map((n, k) => pieceFrom(n, `s${k}`)!);
+  const base = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false };
+  const hot = { ...base, weather: { high: 31, low: 24, code: 0, rainChance: 0, label: 'Clear' } } as never;
+  const wet = { ...base, weather: { high: 6, low: 2, code: 61, rainChance: 90, label: 'Rain' } } as never;
+  const q = 'what should i wear';
+  const a = localAnswer(q, hot);
+  expect(a.content).toMatch(/^It’s (88|31)° and clear today/);
+  expect(a.outfits![0].itemIds).not.toContain('s6');
+  expect(localAnswer('and for dinner', hot, undefined, [{ role: 'user', content: q }, a] as never).content).not.toMatch(/and clear today/);
+  expect(localAnswer(q, wet).outfits![0].itemIds).toContain('s6');
+  expect(localAnswer('what should i wear on friday', hot).content).not.toMatch(/today/);
+  expect(localAnswer('whats the weather', wet).content).toMatch(/rainy today/);
+  expect(localAnswer('do i need a jacket', hot).content).toMatch(/^Not today/);
+});

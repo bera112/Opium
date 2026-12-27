@@ -92,6 +92,10 @@ export function dressFor(w: Weather): { season: Season; needsLayer: boolean; wet
   return { season, needsLayer, wet, tip };
 }
 
+const FEELS: Record<string, string> = { Clear: 'clear', 'Partly cloudy': 'partly cloudy', Cloudy: 'cloudy', Fog: 'foggy', Drizzle: 'drizzly', Rain: 'rainy', Snow: 'snowy', Thunderstorms: 'stormy' };
+/** "41° and rainy". */
+export const inWords = (w: Weather) => `${temp(w.high)}${FEELS[w.label] ? ` and ${FEELS[w.label]}` : ''}`;
+
 /** Celsius or Fahrenheit by the device's region. */
 export function temp(c: number): string {
   const us = /^en-US|^en-LR|^my/.test(navigator.language);
