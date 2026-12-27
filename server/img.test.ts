@@ -9,3 +9,8 @@ describe('image relay address check', () => {
     for (const ip of ['151.101.1.1', '8.8.8.8', '2606:4700::1111']) expect(isPrivateAddress(ip)).toBe(false);
   });
 });
+
+it('sees through IPv4 addresses written as IPv6', () => {
+  for (const ip of ['::ffff:7f00:1', '::ffff:127.0.0.1', '::ffff:a9fe:a9fe', '::ffff:c0a8:101', '64:ff9b::a00:1', 'fe90::1', 'febf::1', 'ff02::1', '198.18.0.1']) expect(isPrivateAddress(ip), ip).toBe(true);
+  for (const ip of ['::ffff:808:808', '2606:4700::6810:84e5', '64:ff9b::808:808', '151.101.1.1']) expect(isPrivateAddress(ip), ip).toBe(false);
+});
