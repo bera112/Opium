@@ -1,3 +1,4 @@
+import { pieceFrom } from './owned';
 import { expect, it } from 'vitest';
 import type { Item, Season, Shape, Style } from '../types';
 import { SHAPES } from '../types';
@@ -22,4 +23,13 @@ it('plans every trip for every closet, with shoes on every day', () => {
 it('leaves hoodies home in July and brings the warm coat in winter', () => {
   expect(planTrip(plain, { days: 4, occasions: ['casual'], season: 'summer', light: true })!.pieces.some((i) => i.shape === 'hoodie')).toBe(false);
   expect(planTrip(STARTER.wardrobe, { days: 5, occasions: ['casual'], season: 'winter', light: true })!.pieces.some((i) => i.shape === 'coat')).toBe(true);
+});
+
+it('packs for every occasion, a coat for winter and trunks for summer', () => {
+  const own = 'white linen shirt, black tee, blue swim trunks, black jeans, white sneakers, black loafers, rain boots, wedding dress, navy coat, grey hoodie, beige chinos, wool sweater, white oxford shirt, blue shorts, silk tie, navy blazer, pajama pants, christmas sweater'.split(', ').flatMap((n, k) => pieceFrom(n, `k${k}`) ?? []);
+  const bag = (season: 'summer' | 'winter', occasions: ('casual' | 'smart' | 'formal')[]) => planTrip(own, { days: 5, occasions, season, light: true })!.pieces.map((i) => i.name).join();
+  expect(bag('summer', ['casual', 'smart'])).toMatch(/loafers/);
+  expect(bag('summer', ['casual'])).toMatch(/swim trunks/);
+  expect(bag('winter', ['formal'])).toMatch(/Navy coat/);
+  for (const s of ['summer', 'winter'] as const) expect(bag(s, ['casual', 'smart'])).not.toMatch(/Rain boots|Wedding|Pajama|Christmas/);
 });

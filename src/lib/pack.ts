@@ -54,7 +54,8 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   const heavy = (i: Item) => ['knit', 'hoodie', 'cardigan', 'coat'].includes(i.shape);
   const lighter = o.season === 'summer' && wardrobe.some((i) => (i.category === 'top' && !heavy(i)) || i.category === 'dress');
   // Trunks for a summer trip, ski clothes for a winter one; the rain boots and the wedding dress stay home.
-  const comes: Purpose[] = [...(o.season === 'summer' ? (['swim', 'sun', 'gym'] as const) : o.season === 'winter' ? (['ski'] as const) : (['sun'] as const)), ...(occasions.includes('sporty') ? (['gym'] as const) : [])];
+  const comes: Purpose[] = [...(o.season === 'summer' ? (['sun'] as const) : o.season === 'winter' ? (['ski'] as const) : (['sun'] as const)), ...(occasions.includes('sporty') ? (['gym'] as const) : [])];
+  const closet = wardrobe;
   const leaves = (i: Item) => !!purposeOf(i) && !comes.includes(purposeOf(i)!);
   const kinds = new Set(wardrobe.filter((i) => !leaves(i)).map((i) => i.category));
   wardrobe = wardrobe.filter((i) => !leaves(i) || (!kinds.has(i.category) && purposeOf(i) !== 'bride'));
@@ -62,7 +63,7 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   const ready = clothes.filter((i) => inSeason(i, o.season));
   const missing = (['shoes', 'top', 'bottom'] as const).filter((c) => !ready.some((i) => i.category === c) && !(c !== 'shoes' && ready.some((i) => i.category === 'dress')));
   const own = [...ready, ...clothes.filter((i) => missing.includes(i.category as 'shoes') && !ready.includes(i))];
-  const right = new Map([...need.keys()].map((x) => [x, new Set(rightFor(own, x).map((i) => i.id))]));
+  const right = new Map([...need.keys()].map((x) => [x, new Set([...rightFor(own, x), ...(x === 'sporty' && need.get(x)! > 1 ? own.filter((i) => i.shape === 'tee') : [])].map((i) => i.id))]));
   const pool = own.filter((i) => [...right.values()].some((ids) => ids.has(i.id)));
   const complete = (x: ScoredOutfit) => x.items.some((i) => i.category === 'shoes');
   const shod = own.some((i) => i.category === 'shoes');
@@ -78,6 +79,17 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   const start = occasions.map((x) => all(pool, x)[0]).find(Boolean);
   if (!start) return null;
   const picked = new Map(start.items.map((i) => [i.id, i]));
+
+  // One whole outfit for every other occasion too, sharing what's already in the bag where it can.
+  for (const x of need.keys()) {
+    const those = all(pool, x);
+    const fits = those.filter((y) => {
+      const next = new Map([...picked, ...y.items.map((i) => [i.id, i] as const)]);
+      return next.size <= max && (Object.keys(caps) as Category[]).every((c) => count(next, c) <= caps[c]!);
+    });
+    const best = fits.filter((y) => y.score >= (fits[0]?.score ?? 0) - 0.08).reduce<ScoredOutfit | undefined>((a, b) => (!a || b.items.filter((i) => !picked.has(i.id)).length < a.items.filter((i) => !picked.has(i.id)).length ? b : a), undefined);
+    best?.items.forEach((i) => picked.set(i.id, i));
+  }
 
   /** How well a set of pieces covers the trip: covered days, then total good outfits. */
   const coverage = (pieces: Item[]) => {
@@ -173,6 +185,14 @@ export function planTrip(wardrobe: Item[], o: PackOptions): PackPlan | null {
   // Only pack what the days actually use.
   const usedIds = new Set(days.flatMap((d) => d.items.map((i) => i.id)));
   const packed = pieces.filter((i) => usedIds.has(i.id));
+  // Not part of a day's outfit, but missed when they're home: something to swim in, and a coat for the way there.
+  const swim = o.season === 'summer' ? closet.find((i) => purposeOf(i) === 'swim' && !usedIds.has(i.id)) : undefined;
+  if (swim) packed.push(swim);
+  if (o.season === 'winter' && !packed.some((i) => i.category === 'outerwear' && i.shape !== 'blazer')) {
+    const warm = closet.filter((i) => i.category === 'outerwear' && i.shape !== 'blazer' && inSeason(i, 'winter') && !(purposeOf(i) === 'ski' && !occasions.includes('sporty')));
+    const coat = warm.find((i) => i.shape === 'coat') ?? warm[0];
+    if (coat) packed.push(coat);
+  }
   const combos = [...byOcc.values()].reduce((a, list) => a + list.length, 0);
   return { pieces: packed, days, combos };
 }
