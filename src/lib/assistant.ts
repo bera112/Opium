@@ -2052,9 +2052,12 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
   const scene = /\bmonochrom|\btonal\b|\bone colou?r\b/.test(q) && !colorsIn(q).length ? oneColor(pool, sceneIn(question)) : sceneIn(question);
   let keep = first.keep.filter((i) => pool.includes(i));
   // "What color goes with olive?" is about the color, whether or not anything here is olive.
-  const next = colorsWith(question);
+  // "What colors go with my chinos?" is about their color, and then about them.
+  const asked1 = /\b(?:what|which) (?:other )?colou?rs?\b/.test(q) ? keep[0] : undefined;
+  const itsColor = asked1 && (asked1.shape === 'jeans' ? 'denim' : colorName(asked1.color).toLowerCase().split(' ').pop()!);
+  const next = colorsWith(question) ?? (itsColor ? colorsWith(`what goes with ${itsColor}`) : undefined);
   if (next) {
-    const mine = pool.filter(meant(next.color, [])?.hit ?? (() => false));
+    const mine = asked1 ? [asked1] : pool.filter(meant(next.color, [])?.hit ?? (() => false));
     const { looks } = mine.length ? looksFor(pool, undefined, seed, first, [mine[0]], [], scene) : { looks: [] };
     return { ...base, content: `${next.say}${looks.length ? ` Like this, with your ${mine[0].name.toLowerCase()}.` : ''}`, outfits: looks.slice(0, 2).map((o, n) => ({ title: n ? 'Or this' : 'My pick', itemIds: o.items.map((i) => i.id) })), followUps: ['What should I wear today?'] };
   }
