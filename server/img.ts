@@ -50,15 +50,20 @@ export async function imageRelay(req: IncomingMessage, res: ServerResponse) {
   // Follow redirects by hand so every hop is checked.
   let upstream: Response | null = null;
   for (let hop = 0; hop < 4 && url; hop++) {
-    try {
-      upstream = await fetch(url, {
+    const from: URL = url;
+    const get = () =>
+      fetch(from, {
         redirect: 'manual',
         headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HangerBot/1.0)', Accept: 'image/avif,image/webp,image/*' },
-        signal: AbortSignal.timeout(8000),
-      });
-    } catch {
-      return fail(502, 'Could not load the image');
+        signal: AbortSignal.timeout(6000),
+      }).catch(() => null);
+    upstream = await get();
+    // Stores hiccup now and then: one more try, after a moment.
+    if (!upstream || upstream.status >= 500 || upstream.status === 429) {
+      await new Promise((r) => setTimeout(r, 400));
+      upstream = await get();
     }
+    if (!upstream) return fail(502, 'Could not load the image');
     if (upstream.status < 300 || upstream.status >= 400) break;
     const next = upstream.headers.get('location');
     url = next ? await safeUrl(new URL(next, url).href) : null;
