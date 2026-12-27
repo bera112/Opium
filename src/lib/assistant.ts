@@ -308,6 +308,9 @@ const OCCASIONS: [RegExp, Style][] = [
   [/(?<!tennis |ball |basketball |volleyball |food |the ball )\bcourt(?:house)?\b(?! ?(?:shoes?|side))/, 'formal'],
   [/\bbachelorette\b|\bhen (?:do|party|night)\b|\bbachelor party\b|\bstag (?:do|party|night)\b|\bjury\b|\bgalentine|\brecital\b|\bschool play\b|\bmatinee\b|\b(?:look|feel) (?:more )?(?:powerful|in charge|important|like a boss)\b|\bboss (?:lady|babe|outfit|look)\b/, 'smart'],
   [/\b(?:girls'?|guys'?|boys'?|ladies'?) (?:night|trip|dinner)\b/, 'smart'],
+  [/\bspeed dating\b|\bhappy hour\b|\bmixer\b|\bfundraiser\b|\bauction\b|\bspeech\b|\bawards?\b/, 'smart'],
+  [/\bspin class\b|\bspinning class\b|\bpilates\b|\bmarathon\b|\b(?:half|5k|10k)\b(?= ?(?:marathon|run|race|$))|\brock climbing\b|\bbouldering\b|\bclimbing gym\b|\bpickleball\b|\bkayak|\bcanoe|\bpaddle ?board|\bcrossfit\b|\bzumba\b|\bdance class\b|\bboxing\b|\bkickboxing\b|\bmartial arts\b|\bkarate\b|\bjiu ?jitsu\b|\bsoccer practice\b/, 'sporty'],
+  [/\bsail(?:ing)?\b|\bhaunted house\b|\bretreat\b|\bcorn maze\b|\bcarnival\b|\bfairs?\b(?! ?(?:enough|skin|hair|isle))|\bcircus\b|\bparade\b|\bplanetarium\b|\bbotanical\b|\blaser tag\b|\bmini ?golf\b|\bgo.?kart/, 'casual'],
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\boff-?site\b|\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
@@ -1272,7 +1275,7 @@ function chat(q: string, history: AssistantTurn[], ctx: AssistantContext, base: 
     return { ...base, content: 'I’m Hanger, the stylist in this app. Not a person, but I know every piece in your closet.', followUps: ['What should I wear today?', 'What’s my style?'] };
   if (/\bjoke\b|make me laugh/.test(q)) return { ...base, content: 'Why did the jeans break up with the belt? It was always holding them back. Now, what are we wearing?', followUps: ['What should I wear today?'] };
   if (/\b(love you|you'?re (the best|great|amazing|awesome|good)|good job|well done)\b/.test(q)) return { ...base, content: 'You make it easy. Good clothes.' };
-  if (/\b(how do i look(?! (?:taller|slimmer|thinner|expensive|rich|classy|put|more|older|younger|better))|do i look (good|ok|okay|nice))\b/.test(q)) return { ...base, content: 'I can’t see you, but tell me what you have on, like “rate jeans and a grey sweater”, and I’ll tell you what I think.' };
+  if (/\b(how do i look(?! (?:less|not|awake|healthy|cool|taller|slimmer|thinner|expensive|rich|classy|put|more|older|younger|better))|do i look (good|ok|okay|nice))\b/.test(q)) return { ...base, content: 'I can’t see you, but tell me what you have on, like “rate jeans and a grey sweater”, and I’ll tell you what I think.' };
   if (/^(?:so |hey )*(?:how|why) (?:do|did|does|are) (?:you|this|it|hanger|the app) (?:pick|choose|decide|picking|choosing|make|work)\b/.test(q) && !last?.length)
     return { ...base, content: 'I try every mix of what you own and score it: colors that go together, the same level of dressy, warm enough for the day. Then I leave out what you wore lately, and learn from what you save and skip.', followUps: ['What should I wear today?', 'Surprise me'] };
   if (/\b(?:is|are) (?:this|it|the|hanger|you)(?: app)? (?:really |actually )?free\b|\bhow much (?:is|does) (?:(?:this|the) app|hanger)(?: cost)?[ ?]*$|\bdo i have to pay\b|\bsubscription\b/.test(q))

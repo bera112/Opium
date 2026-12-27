@@ -76,7 +76,7 @@ export function told(question: string, ctx: AssistantContext, history: Assistant
       return it ? { ...base, content: `Good. The ${it} ${plural([it]) ? 'were' : 'was'} never marked as in the laundry, so nothing changes.` } : undefined;
     }
     // A piece it never saw: nothing to take out.
-    return meant(q, ctx.wardrobe) && /\b(?:my|the)\b/.test(q) ? { ...base, content: 'That one isn’t in your closet, so there’s nothing to change.' } : undefined;
+    return meant(q, ctx.wardrobe) && /\b(?:my|the)\b/.test(q) ? { ...base, content: kind === 'shrunk' ? (/\b(?:big|loose|baggy|huge|long)\b/.test(q) ? 'A tailor can take it in, usually for $15 to $30, as long as the shoulders fit. Until then, tuck it in or wear it open over a tee.' : 'If it only pulls a little, a tailor can sometimes let out a seam. If the shoulders or hips are tight, pass it on and get the next size.') : 'That one isn’t in your closet, so there’s nothing to change.' } : undefined;
   }
   const names = items.map((i) => i.name.toLowerCase());
   const ids = items.map((i) => i.id);
