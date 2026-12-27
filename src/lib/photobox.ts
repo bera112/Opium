@@ -117,11 +117,40 @@ export async function openPhotos(saved: string | null): Promise<void> {
   }
 }
 
+/** Phones drop the database while an app sleeps, so one failure means: connect again, then retry once. */
+async function transact(mode: IDBTransactionMode): Promise<IDBTransaction> {
+  if (!db) throw new Error('no photo storage');
+  try {
+    return db.transaction('photos', mode, { durability: 'strict' });
+  } catch {
+    db = await open();
+    db.onversionchange = () => db?.close();
+    return db.transaction('photos', mode, { durability: 'strict' });
+  }
+}
+
+/** Reads photos another tab stored after this one started. */
+export async function fetchPhotos(state: State): Promise<void> {
+  const want = [...state.wardrobe, ...state.wishlist].map((i) => i.image).concat(state.body?.photo).filter(isHeld).map((p) => p!.slice(PREFIX.length)).filter((k) => !held.has(k));
+  if (!want.length) return;
+  try {
+    const tx = await transact('readonly');
+    const box = tx.objectStore('photos');
+    for (const k of want) {
+      const req = box.get(k);
+      req.onsuccess = () => req.result && held.set(k, (req.result as Row).data);
+    }
+    await finished(tx);
+  } catch (e) {
+    console.warn('Could not read photos', e);
+  }
+}
+
 /** Stores photos; true once they are safely written. */
 export async function keepPhotos(photos: Map<string, string>): Promise<boolean> {
   if (!db) return false;
   try {
-    const tx = db.transaction('photos', 'readwrite', { durability: 'strict' });
+    const tx = await transact('readwrite');
     const box = tx.objectStore('photos');
     for (const [k, data] of photos) box.put({ data, at: Date.now() } satisfies Row, k);
     await finished(tx);

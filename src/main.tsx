@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { savedCloset } from './lib/store';
+import { savedPointers } from './lib/store';
 import './styles.css';
 import './stage.css';
 import './scene.css';
@@ -17,7 +17,7 @@ void followTextSize();
 // The old web address sends people (and their closet) to the new one before the app starts.
 void settle().then(async (leaving) => {
   if (leaving) return;
-  await openPhotos(savedCloset());
+  await openPhotos(savedPointers());
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

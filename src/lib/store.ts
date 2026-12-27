@@ -6,7 +6,7 @@ import { STARTER_WARDROBE } from './data';
 import type { AssistantTurn } from './assistant';
 import { currentSeason, dayKey } from './outfits';
 import { styled } from './styles';
-import { fill, keepPhotos, slim } from './photobox';
+import { fetchPhotos, fill, keepPhotos, slim } from './photobox';
 
 export interface State {
   wardrobe: Item[];
@@ -317,6 +317,15 @@ export function savedCloset(): string | null {
   }
 }
 
+/** Everything on this device that may still point at a photo, a closet set aside as unreadable included. */
+export function savedPointers(): string | null {
+  try {
+    return `${localStorage.getItem(KEY) ?? ''}${localStorage.getItem(KEY + '.unreadable') ?? ''}`;
+  } catch {
+    return null;
+  }
+}
+
 const listOf = <T,>(v: unknown, ok: (one: any) => boolean): T[] => (Array.isArray(v) ? v.filter((one) => one && typeof one === 'object' && ok(one)) : []);
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 
@@ -397,11 +406,48 @@ export function useStore() {
   const [unsaved, setUnsaved] = useState(false);
   const latest = useRef(state);
   latest.current = state;
+  /** The saved text this tab last wrote or read, to notice when another tab has saved since. */
+  const seen = useRef(savedCloset());
+  /** A closet taken over from another tab: already saved, so not written back. */
+  const taken = useRef<State>();
   useEffect(() => {
+    if (state === taken.current) return;
+    const write = (light: State) => {
+      setUnsaved(!save(light));
+      seen.current = savedCloset();
+    };
     const { light, missing } = slim(state);
-    if (!missing.size) return setUnsaved(!save(light));
+    if (!missing.size) return write(light);
     // New photos go into the database first; the closet that points at them follows.
-    void keepPhotos(missing).then(() => setUnsaved(!save(slim(latest.current).light)));
+    void keepPhotos(missing).then(() => write(slim(latest.current).light));
   }, [state]);
+  // Open in two tabs: take over what the other one saved, or this one would later save its older closet on top.
+  useEffect(() => {
+    const catchUp = async () => {
+      const raw = savedCloset();
+      if (!raw || raw === seen.current) return;
+      seen.current = raw;
+      try {
+        const saved = mend(JSON.parse(raw));
+        await fetchPhotos(saved);
+        if (seen.current !== raw) return;
+        taken.current = fill(saved);
+        dispatch({ type: 'replace', state: taken.current });
+      } catch {
+        /* unreadable: keep this tab's closet */
+      }
+    };
+    const heard = (e: StorageEvent) => void (e.key === KEY && catchUp());
+    // A sleeping tab may never hear about it, so look again when it comes back.
+    const back = () => void (document.visibilityState === 'visible' && catchUp());
+    window.addEventListener('storage', heard);
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('pageshow', back);
+    return () => {
+      window.removeEventListener('storage', heard);
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('pageshow', back);
+    };
+  }, []);
   return [state, dispatch, unsaved] as const;
 }
