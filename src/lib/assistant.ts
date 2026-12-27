@@ -5,7 +5,7 @@ import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
 import { colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
-import { listIn, namesIn, saidToOwn } from './owned';
+import { pieceFrom, listIn, namesIn, saidToOwn } from './owned';
 import { told } from './told';
 import { displayCurrency, money, price, priceValue, total } from './money';
 import { planTrip } from './pack';
@@ -15,7 +15,7 @@ import { gapsIn } from './gaps';
 import { carry, lastAsked, tidy, writtenOut } from './talk';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
-import { countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
+import { plural, similarOwned, countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
 import { localStyleProfile } from './style';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { learnTaste, recommend, wants, type RecPick } from './recommend';
@@ -1439,7 +1439,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   }
 
   // Shopping questions, including a budget.
-  if (/^(show|find|get) me (?!.*\bmy\b|.*\boutfit|.*\blook)|\bbest .* for me\b|\bbuy|(?<!coffee |barber )\bshop(s|ping)?\b|\bneed\b(?! (help|an outfit|something to wear|to))|recommend|missing|get next|add to my|new piece|\bgift|purchase|budget|cheap|afford|\bhave (?:only |like |about )?\$?\d+ ?(?:dollars|bucks|\$)|\bhave (?:only |like |about )?\$\d+|worth getting|piece would|under \$?\d|\bfind me\b|looking for|where can i (get|find)/.test(q)) {
+  if (/^(show|find|get) me (?!.*\bmy\b|.*\boutfit|.*\blook)|\bbest .* for me\b|\bbuy|(?<!coffee |barber )\bshop(s|ping)?\b|\bneed\b(?! (help|an outfit|something to wear|to))|recommend|missing|get next|add to my|new piece|\bgift|purchase|budget|cheap|afford|\bhave (?:only |like |about )?\$?\d+ ?(?:dollars|bucks|\$)|\bhave (?:only |like |about )?\$\d+|worth (?:getting|it|the money)|\bshould i get (?!dressed|changed|ready|my\b|rid|a hair|out)|piece would|under \$?\d|\bfind me\b|looking for|where can i (get|find)/.test(q)) {
     if (!nudges) {
       const found = rediscover(pool, 1)[0];
       return {
@@ -1457,7 +1457,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     const kind = meant(q.replace(/\b(go(es)?|wear|pair|match(es)?|work) with .*/, ''), []);
     if (kind) {
       const rain = /\brain|waterproof/.test(q);
-      const fits = (i: Item) => (rain && i.category === 'outerwear' ? /rain|trench|waterproof|parka|anorak|shell/i.test(i.name) : kind.hit(i) && !rain);
+      // A trench is a coat, but not for January.
+      const warm = /\b(?:winter|warm|warmer|heavy|snow)\b[a-z ]*\b(?:coat|jacket)s?\b/.test(q);
+      const fits = (i: Item) => (rain && i.category === 'outerwear' ? /rain|trench|waterproof|parka|anorak|shell/i.test(i.name) : warm && i.category === 'outerwear' ? /puffer|parka|wool|overcoat|down|shearling|quilted/i.test(i.name) && i.shape !== 'blazer' : kind.hit(i) && !rain && !warm);
       // The recommender knows their taste, so its order wins.
       const pickBy = (ok: (i: Item) => boolean) => shopPicks({ ...ctx, maxPrice: budget ?? ctx.maxPrice }, ctx.shop.length)
         .filter((p) => ok(p.item) && !owned.has(p.item.id) && (budget == null || (priceValue(p.item) != null && priceValue(p.item)! <= budget)))
@@ -1472,9 +1474,40 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
       const any = tint ? meant(q.replace(new RegExp(`\\b${tint}\\b`, 'g'), ''), []) : undefined;
       if (any) found = pickBy(any.hit);
       const limit = budget != null ? ` under ${money0(budget)}` : '';
+      // Nothing in the budget: say what the closest one costs.
+      const over = !found.length && budget != null
+        ? shopPicks({ ...ctx, maxPrice: undefined }, ctx.shop.length).filter((p) => fits(p.item) && !owned.has(p.item.id) && priceValue(p.item) != null).sort((a, b) => priceValue(a.item)! - priceValue(b.item)!)[0]
+        : undefined;
+      if (over) found = [{ i: over.item, n: over.outfits }];
+      const one = found[0]?.i;
+      const does = one && matchStats(one, ctx.wardrobe);
+      // "Is it worth buying a blazer?" wants a yes or a no.
+      const unsure = /\bshould i (?:buy|get)\b|\bworth (?:it|buying|getting|the money)\b|\bdo i (?:really )?need (?:a|an|another|new)\b/.test(q);
+      const verdict = one && does && !over && unsure;
+      const same = unsure && (colorsIn(q).length || /\banother\b|\bnew\b/.test(q) || !found.length) ? ctx.wardrobe.find(kind.hit) : undefined;
+      if (same) return { ...base, content: `I’d skip ${many(kind.word) ? 'them' : 'it'}. Your ${same.name.toLowerCase()} already ${many(same.name) ? 'do' : 'does'} that job. Something different would give you more outfits.`, followUps: ['What should I buy next?'] };
+      const them = one && many(one.name);
+      // Not in Shop, or not in that color: judge the piece they have in mind.
+      if (unsure && (!found.length || any) && ctx.wardrobe.length >= 8) {
+        const idea = pieceFrom(kind.word, 'idea');
+        const s = idea && matchStats(idea, ctx.wardrobe);
+        if (idea && s) {
+          const p = many(kind.word);
+          return { ...base, content: s.outfits >= 8 ? `Yes, if you like ${p ? 'them' : 'it'}. ${p ? `${kind.word[0].toUpperCase()}${kind.word.slice(1)} go` : `${aOr(kind.word).replace(/^a/, 'A')} goes`} with ${plural(s.partners, 'piece')} you own and ${p ? 'make' : 'makes'} ${countOutfits(s.outfits, 'new outfit')}.` : s.outfits ? `Only if you love ${p ? 'them. They make' : 'it. It makes'} just ${countOutfits(s.outfits, 'outfit')} with what you own.` : `I’d skip ${p ? 'them. They don’t' : 'it. It doesn’t'} go with much of what you own.`, actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for it', query: kind.word }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }] };
+        }
+      }
+      const twin = one && (verdict || warm) ? (warm ? ctx.wardrobe.find(fits) : similarOwned(one, ctx.wardrobe)[0] ?? ctx.wardrobe.find((i) => i.shape === one.shape && colorName(i.color) === colorName(one.color))) : undefined;
+      const count = does ? `${plural(does.partners, 'piece')} you own` : '';
+      const said =
+        over ? `Nothing like that${limit} right now. The closest is the ${one!.name.toLowerCase()} at ${money0(priceValue(one!)!)}.`
+        : twin ? (verdict ? `I’d skip it. Your ${twin.name.toLowerCase()} already ${many(twin.name) ? 'do' : 'does'} that job.` : `Your ${twin.name.toLowerCase()} already ${many(twin.name) ? 'cover' : 'covers'} that. If you want another, this one is warm too.`)
+        : verdict && ctx.wardrobe.length < 8 ? `${does.partners ? `${them ? 'They go' : 'It goes'} with ${count}. ` : ''}Add more of your clothes and I can give you a real yes or no.`
+        : verdict ? (does.outfits >= 8 ? `Yes, if you like ${them ? 'them. They go' : 'it. It goes'} with ${count} and ${them ? 'make' : 'makes'} ${countOutfits(does.outfits, 'new outfit')}.` : does.outfits ? `Only if you love ${them ? 'them. They make' : 'it. It makes'} just ${countOutfits(does.outfits, 'outfit')} with what you own.` : `I’d skip ${them ? 'them. They don’t' : 'it. It doesn’t'} go with much of what you own.`)
+        : found.length === 1 && does?.partners ? `The ${one.name.toLowerCase()} ${many(one.name) ? 'go' : 'goes'} with ${count}.`
+        : undefined;
       return {
         ...base,
-        content: any && found.length ? `Not in ${tint} right now, but ${found.length === 1 ? 'this one works' : 'these work'} with your clothes.` : found.length ? `${found.length === 1 ? 'This' : 'These'} would work hardest with your clothes${limit}.` : `Nothing like that${limit} in Shop right now.`,
+        content: said && !any ? said : any && found.length ? `Not in ${tint} right now, but ${found.length === 1 ? 'this one works' : 'these work'} with your clothes.` : found.length ? `${found.length === 1 ? 'This' : 'These'} would work hardest with your clothes${limit}.` : `Nothing like that${limit} in Shop right now.`,
         picks: found.map(({ i, n }) => ({ itemId: i.id, reason: n ? `${countOutfits(n, 'new outfit')} with your clothes` : 'A new direction for your closet' })),
         actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: question }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
       };

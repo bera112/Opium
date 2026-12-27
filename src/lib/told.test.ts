@@ -110,3 +110,12 @@ it('says something about these pieces, and not the same line twice in a row', as
   }
   expect(new Set(heard).size).toBe(4);
 });
+
+it('gives a straight yes or no on buying something', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'cream sweater, white tee, black trousers, blue jeans, white sneakers, black loafers, camel coat, white shirt, grey hoodie'.split(', ').map((n, k) => pieceFrom(n, `s${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  expect(localAnswer('do i need another white tee', ctx).content).toMatch(/skip it. Your white tee/);
+  expect(localAnswer('should i buy green trousers', ctx).content).toMatch(/^(Yes|Only if)/);
+});
