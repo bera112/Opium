@@ -32,6 +32,11 @@ const CALLED: [RegExp, Shape][] = [
   [/\bbeanies?\b|\bberets?\b|\bkufis?\b/g, 'beanie'],
   [/\bscar(?:f|ves)\b|\bhijabs?\b|\bshawls?\b|\bpashminas?\b|\bbandanas?\b|\bkeffiyehs?\b/g, 'scarf'],
   [/\bbelts?\b/g, 'belt'],
+  [/\b(?:neck|bow|bolo) ?ties?\b|\bties?\b(?![- ]?dye)|\bcravats?\b/g, 'tie'],
+  [/\bsun ?glasses\b|\bshades\b|\beye ?glasses\b|\bglasses\b|\bray[- ]?bans?\b|\baviators?\b|\bwayfarers?\b/g, 'sunglasses'],
+  [/\bwatch(?:es)?\b|\brolex\b|\bg[- ]?shock\b|\bcasio\b/g, 'watch'],
+  [/\bnecklaces?\b|\bbracelets?\b|\bbangles?\b|\bear ?rings?\b|\brings?\b|\bjewel(?:le)?ry\b|\bpendants?\b|\bchokers?\b|\bchains?\b|\bhoops\b|\bpearls\b|\bbrooch(?:es)?\b|\banklets?\b/g, 'jewelry'],
+  [/\bgloves?\b|\bmittens?\b/g, 'gloves'],
 ];
 
 export function shapeIn(name: string): Shape | undefined {
@@ -44,7 +49,7 @@ export function shapeIn(name: string): Shape | undefined {
 
 /** Things people own that Hanger has no place for yet, so the form can say so. */
 export const notClothes = (name: string): string | undefined =>
-  shapeIn(name) ? undefined : /\b(sunglasses|glasses|watch|necklace|bracelet|earrings?|rings?|jewelry|jewellery|ties?|bow ?ties?|socks?|gloves|mittens|umbrella|perfume|underwear|bras?|boxers|bikini|swimsuit|pajamas|pyjamas)\b/.exec(name.toLowerCase())?.[1];
+  shapeIn(name) ? undefined : /\b(socks?|umbrella|perfume|underwear|bras?|boxers|bikini|swimsuit|pajamas|pyjamas)\b/.exec(name.toLowerCase())?.[1];
 
 /** Shop words for colors, as the palette knows them. */
 const SHADES: [RegExp, string][] = [

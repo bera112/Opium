@@ -105,18 +105,22 @@ export function spread(pool: ScoredOutfit[], n: number): ScoredOutfit[] {
   return out;
 }
 
+/** Too small for their color to matter: gold goes with everything. */
+const TINY = new Set<Shape>(['jewelry', 'watch', 'sunglasses']);
+
 export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: Style | 'any'): { score: number; reasons: string[] } {
   const reasons: string[] = [];
   /** Things that pull the score down; shown first so the score explains itself. */
   const bad: string[] = [];
 
   // 1. Color harmony across every pair of pieces.
+  const cloth = items.filter((i) => !TINY.has(i.shape));
   let sum = 0;
   let pairs = 0;
   let worst = 1;
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      const h = harmony(items[i].color, items[j].color);
+  for (let i = 0; i < cloth.length; i++) {
+    for (let j = i + 1; j < cloth.length; j++) {
+      const h = harmony(cloth[i].color, cloth[j].color);
       sum += h.score;
       pairs++;
       worst = Math.min(worst, h.score);
@@ -125,7 +129,7 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   const color = pairs ? sum / pairs : 0.8;
 
   // 2. How many "loud" colors are competing.
-  const chroma = items.filter((i) => !isNeutral(i.color));
+  const chroma = cloth.filter((i) => !isNeutral(i.color));
   // A statement is a piece of clothing. A red beanie on a grey outfit is a nice touch, not
   // a reason to put that beanie on every outfit.
   const statement = chroma.filter((i) => i.category !== 'accessory');

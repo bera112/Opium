@@ -14,6 +14,7 @@ const SAY: [RegExp, string[]][] = [
   [/^Neutral palette/, ['The colors all go together', 'The colors are calm and easy to mix', 'Nothing in it fights for attention']],
   [/^Matching (.+) leather/, ['The $1 leather matches', 'Matching $1 leather ties it together']],
   [/^Shoes echo the (.+)/, ['The shoes pick up the color of the $1', 'The shoes match the $1']],
+  [/^Shirt and tie/, ['The tie makes it look planned', 'The tie finishes it']],
   [/^One print: (.+)/, ['The $1 get to stand out', 'The $1 give it some character']],
   [/^Tonal/, ['It’s all shades of one color']],
   [/^Analogous/, ['The colors sit close to each other']],
@@ -31,7 +32,7 @@ export function plainly(reason: string, n = 0): string {
 export const pickOf = (ids: string) => [...ids].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 
 /** The one thing worth saying about a look, most particular first. */
-const TELLING = [/^One print/, /^Matching/, /^Shoes echo/, /as the statement/, /^A touch of/, /^Complementary|^Tonal|^Analogous/, /^Crisp/, /^Cohesive/, /^Neutral/];
+const TELLING = [/^Shirt and tie/, /^One print/, /^Matching/, /^Shoes echo/, /as the statement/, /^A touch of/, /^Complementary|^Tonal|^Analogous/, /^Crisp/, /^Cohesive/, /^Neutral/];
 export function caption(items: Item[]): string {
   const { reasons } = scoreOutfit(items);
   const n = pickOf(outfitKey(items));

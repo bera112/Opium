@@ -27,9 +27,11 @@ export function boardLayout(cats: Set<Category>): Partial<Record<Category, Box>>
   };
 }
 
-/** Shoes, hats, belts and clutches sit on a shelf. Everything else, bags and scarves too, hangs from the rail. */
+/** Shoes, hats, belts and small things sit on a shelf. Everything else, bags, ties and scarves too, hangs from the rail. */
 export const isClutch = (name = '') => /\bclutch|\bpouch\b|\bwallet\b/i.test(name);
-export const sits = (i: Pick<Item, 'category' | 'shape'> & { name?: string }) => i.category === 'shoes' || ['cap', 'beanie', 'belt'].includes(i.shape) || (i.shape === 'bag' && isClutch(i.name));
+/** Rings and earrings lie on the shelf; a necklace hangs from the hook. */
+const isSmall = (name = '') => /ear ?ring|\bring|bracelet|bangle|\bcuff|\bstud|\bhoop|anklet|brooch/i.test(name);
+export const sits = (i: Pick<Item, 'category' | 'shape'> & { name?: string }) => i.category === 'shoes' || ['cap', 'beanie', 'belt', 'sunglasses', 'watch', 'gloves'].includes(i.shape) || (i.shape === 'jewelry' && isSmall(i.name)) || (i.shape === 'tie' && /\bbow/i.test(i.name ?? '')) || (i.shape === 'bag' && isClutch(i.name));
 
 export interface Wardrobe {
   boxes: Partial<Record<Category, Box>>;

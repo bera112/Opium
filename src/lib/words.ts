@@ -45,6 +45,11 @@ export const WORDS: [RegExp, string, (i: Item) => boolean][] = [
   [/\bhats?\b/, 'hat', (i) => i.shape === 'beanie' || i.shape === 'cap'],
   [/\bscarf|\bscarves/, 'scarf', (i) => i.shape === 'scarf'],
   [/\bbelts?\b/, 'belt', (i) => i.shape === 'belt'],
+  [/\b(?:bow ?|neck ?)?ties?\b(?![- ]?dye)(?! (?:up|a|the|my|your|it|in|back|together)\b)/, 'tie', (i) => i.shape === 'tie'],
+  [/\bsun ?glasses\b|\bshades\b/, 'sunglasses', (i) => i.shape === 'sunglasses'],
+  [/\b(?:my|a|the|which|what|wrist) watch(?:es)?\b|^watch$/, 'watch', (i) => i.shape === 'watch'],
+  [/\bjewel(?:le)?ry\b|\bnecklaces?\b|\bbracelets?\b|\bear ?rings?\b/, 'jewelry', (i) => i.shape === 'jewelry'],
+  [/\bgloves?\b|\bmittens\b/, 'gloves', (i) => i.shape === 'gloves'],
   [/\bbags?\b|\btote\b|\bpurse\b/, 'bag', (i) => i.shape === 'bag'],
   [/\baccessor/, 'accessory', (i) => i.category === 'accessory'],
 ];

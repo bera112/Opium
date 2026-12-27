@@ -31,6 +31,6 @@ it('knows what people call their clothes', () => {
   expect(colorName(colorIn('wine red dress')!)).toBe('Burgundy');
   expect(colorName(colorIn('light blue jeans')!)).toBe('Light denim');
   expect(colorName(colorIn('off-white hoodie')!)).toBe('Cream');
-  expect(notClothes('black sunglasses')).toBe('sunglasses');
+  expect(notClothes('black socks')).toBe('socks');
   expect(notClothes('black tee')).toBeUndefined();
 });

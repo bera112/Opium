@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { hexToHsl, shade } from '../lib/colors';
+import type { Shape } from '../types';
 import type { Print } from '../lib/prints';
 
 /** The repeating part of a print, in ink that shows up on the cloth. */
-export function PrintPattern({ id, print, color, diamonds }: { id: string; print: Print; color: string; diamonds?: boolean }) {
+export function PrintPattern({ id, print, color, shape }: { id: string; print: Print; color: string; shape: Shape }) {
   const { l } = hexToHsl(color);
   const ink = l > 0.62 ? '#22304f' : '#f6f1e6';
   const box = (w: number, h: number, body: ReactNode, turn?: number) => (
@@ -13,7 +14,7 @@ export function PrintPattern({ id, print, color, diamonds }: { id: string; print
   );
   switch (print) {
     case 'stripes':
-      return box(10, 6.4, <rect width="10" height="2.2" y="2" fill={ink} fillOpacity="0.88" />);
+      return box(10, 6.4, <rect width="10" height="2.2" y="2" fill={ink} fillOpacity="0.88" />, shape === 'tie' ? -38 : 0);
     case 'pinstripes':
       return box(4, 10, <rect width="0.45" height="10" x="1.8" fill={ink} fillOpacity="0.55" />);
     case 'checks':
@@ -68,7 +69,7 @@ export function PrintPattern({ id, print, color, diamonds }: { id: string; print
         12,
       );
     case 'quilt':
-      if (diamonds)
+      if (shape === 'bag')
         return box(
           7,
           7,

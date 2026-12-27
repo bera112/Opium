@@ -8,6 +8,7 @@ export const DEFAULT_STYLES: Record<Shape, Style[]> = {
   dress: ['casual', 'smart'], jumpsuit: ['casual', 'smart'], sneakers: ['casual', 'street'], boots: ['casual', 'smart'], dressShoes: ['smart', 'formal'],
   heels: ['smart', 'formal'], flats: ['casual', 'smart'], sandals: ['casual'],
   bag: ['casual', 'smart'], cap: ['casual', 'sporty'], beanie: ['casual', 'street'], scarf: ['casual', 'smart'], belt: ['casual', 'smart'],
+  tie: ['smart', 'formal'], sunglasses: ['casual', 'smart', 'street', 'sporty'], watch: ['casual', 'smart', 'formal'], jewelry: ['casual', 'smart', 'formal'], gloves: ['casual', 'smart'],
 };
 
 const SPORTY = /\btrack ?(?:pants?|suit|top|jacket)|\bjoggers?\b|\bsweat ?pants?\b|\bleggings?\b|\bgym\b|\brunning\b|\brunners?\b|\btraining\b|\bathletic|\bsports?\b|\byoga\b|\bjersey (?:top|shorts)|\bbasketball\b|\bfootball\b|\bsoccer\b|\btennis\b|\bworkout\b|\bcycling\b|\bbike shorts\b|\bcompression\b/;

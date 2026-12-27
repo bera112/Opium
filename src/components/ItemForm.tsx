@@ -207,7 +207,7 @@ export function ItemForm({ mode, initial, onSubmit, onSubmitAnother, autoFill, w
             Name
             <input value={name} onChange={(e) => onName(e.target.value)} placeholder={draft.name} />
           </label>
-          {notClothes(name) && !shapeTouched && <p className="muted no-place">Hanger only dresses you in clothes, shoes and bags for now, so there’s no place for {notClothes(name)} yet.</p>}
+          {notClothes(name) && !shapeTouched && <p className="muted no-place">Hanger dresses you in what people see, so there’s no place for {notClothes(name)}.</p>}
           <label>
             Type
             <select

@@ -7,7 +7,7 @@ export type Shape =
   | 'jeans' | 'trousers' | 'shorts' | 'skirt'
   | 'dress' | 'jumpsuit'
   | 'sneakers' | 'boots' | 'dressShoes' | 'heels' | 'flats' | 'sandals'
-  | 'bag' | 'cap' | 'beanie' | 'scarf' | 'belt';
+  | 'bag' | 'cap' | 'beanie' | 'scarf' | 'belt' | 'tie' | 'sunglasses' | 'watch' | 'jewelry' | 'gloves';
 
 export interface Item {
   id: string;
@@ -96,6 +96,11 @@ export const SHAPES: Record<Shape, { label: string; category: Category }> = {
   beanie: { label: 'Beanie', category: 'accessory' },
   scarf: { label: 'Scarf', category: 'accessory' },
   belt: { label: 'Belt', category: 'accessory' },
+  tie: { label: 'Tie', category: 'accessory' },
+  sunglasses: { label: 'Sunglasses', category: 'accessory' },
+  watch: { label: 'Watch', category: 'accessory' },
+  jewelry: { label: 'Jewelry', category: 'accessory' },
+  gloves: { label: 'Gloves', category: 'accessory' },
 };
 
 export interface StyleProfile {

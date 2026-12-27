@@ -366,8 +366,8 @@ const share = (o: { items: Item[] }, color: NonNullable<Scene['color']>) => {
 
 /** Leaves the wrong weather in the closet, as long as something is left to wear. */
 function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): Item[] {
-  const hot = new Set<Shape>(['coat', 'jacket', 'knit', 'hoodie', 'cardigan', 'boots', 'beanie', 'scarf']);
-  const cold = new Set<Shape>(['shorts', 'sandals', 'cap']);
+  const hot = new Set<Shape>(['coat', 'jacket', 'knit', 'hoodie', 'cardigan', 'boots', 'beanie', 'scarf', 'gloves']);
+  const cold = new Set<Shape>(['shorts', 'sandals', 'cap', 'sunglasses']);
   const wrong = scene.season === 'summer' && !warmer ? hot : scene.season === 'winter' ? cold : undefined;
   let pool = all;
   const drop = (bad: (i: Item) => boolean) => {
@@ -377,7 +377,7 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
     }
   };
   if (wrong) drop((i) => wrong.has(i.shape));
-  if (scene.indoors) drop((i) => i.shape === 'coat' || i.shape === 'jacket' || i.category === 'accessory');
+  if (scene.indoors) drop((i) => i.shape === 'coat' || i.shape === 'jacket' || (i.category === 'accessory' && !['tie', 'watch', 'jewelry'].includes(i.shape)));
   if (scene.rain) drop((i) => i.shape === 'sandals' || i.shape === 'flats' || i.shape === 'heels' || /suede|canvas|satin|silk/i.test(i.name));
   if (scene.cool) drop((i) => i.shape === 'shorts' || i.shape === 'sandals');
   if (scene.snow) drop((i) => i.category === 'shoes' && i.shape !== 'boots');
@@ -1218,7 +1218,9 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
 
   const straight = chat(q, history, ctx, base) ?? closetAnswer(q, ctx, base) ?? choose(question, pool, base, seed);
   if (straight) return straight;
-  const known = knowHow(question);
+  // Asked about the necklace they own, not about necklaces.
+  const mineToo = (pool.some((i) => i.shape === 'jewelry') && /\b(?:what|which) (?:necklace|jewel(?:le)?ry|earrings|bracelet|ring)\b/.test(q)) || first.keep.some((i) => i.shape === 'jewelry' || i.shape === 'tie') && !/\bhow (?:do|to|can)\b/.test(q);
+  const known = mineToo ? undefined : knowHow(question);
   // "I'm short, what should I wear?" gets the advice and outfits that go with it.
   if (known && ((/\bi'?m\b/.test(q) && /\bwear\b|\boutfit|\bdress\b/.test(q)) || /^(smart|business) casual\b/.test(q)) && canDress(pool)) {
     const { looks } = looksFor(pool, occasionIn(q), seed, first, [], [], sceneIn(q));
@@ -1444,7 +1446,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     return { ...base, content: `${next.say}${looks.length ? ` Like this, with your ${mine[0].name.toLowerCase()}.` : ''}`, outfits: looks.slice(0, 2).map((o, n) => ({ title: n ? 'Or this' : 'My pick', itemIds: o.items.map((i) => i.id) })), followUps: ['What should I wear today?'] };
   }
   // "What goes with a pink shirt?" when there is none: show it with one from Shop.
-  const wanted = !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
+  const wanted = !first.keep.length && (/\b(?:go(?:es)?|wear|pair|style|what|which|something|anything|outfits?|looks?)\b.*\b(?:with|over|under) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\bhow (?:do|should|can|would) (?:i|you) (?:style|wear|pair|rock) (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest) ?? /\b(?:what|which)\b.*\bmatch(?:es)? (?:a |an |my |the )?([a-z' -]+)/.exec(first.rest))?.[1];
   const kindOf = wanted ? meant(wanted, ctx.wardrobe) : undefined;
   if (kindOf) keep = pool.filter(kindOf.hit).slice(0, 1);
   // "Something with jeans and boots" means both.
@@ -1493,7 +1495,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   // Somewhere it has never heard of ("I'm going to a quilting bee"): still get them dressed, and say what it assumed.
   const strange = !occasion && !scene.season && /^(?:so |hey |ok )*(?:i'?m |we'?re |i am |we are )?(?:going|off|headed|heading|invited)(?: out)? (?:to|for|on) (?:the|a|an|my|our|some) [a-z' -]{3,40}[.!?]*$/.test(q);
   const mood = MOODS.find(([re]) => re.test(q))?.[1] ?? (strange ? 'I don’t know how dressed up that is, so this works most places. ' : undefined);
-  const wearish = occasion || mood || scene.season || scene.rain || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|tomorrow|style me|fit\b|put together|goe?s? with|pair with|\bsurprise me|\b(you|u) (choose|pick|decide)|(pick|choose|decide) for me|\bwhatever\b|\b(idk|i don.?t know|no idea|not sure)\b|\bdealer.?s choice|^(anything|something|go|start|random)[\s!.]*$/.test(q);
+  const wearish = occasion || mood || scene.season || scene.rain || scene.color || (first.any && !first.other) || /wear|outfit|dress|look|today|tonight|\bsunny\b|\bnice (?:day|out|outside|weather)\b|tomorrow|style me|fit\b|put together|goe?s? with|pair with|\bsurprise me|\b(you|u) (choose|pick|decide)|(pick|choose|decide) for me|\bwhatever\b|\b(idk|i don.?t know|no idea|not sure)\b|\bdealer.?s choice|^(anything|something|go|start|random)[\s!.]*$/.test(q);
   // A remark about the plan ("it's outside"), not a question: keep the outfits and ask what to change.
   if (!wearish && history[history.length - 1]?.outfits?.length && !/\?|^(what|why|how|who|when|where|is|are|can|do|does|should|could|would)\b/.test(q) && q.trim().split(/\s+/).length > 1)
     return { ...base, content: 'Good to know. What should change? Say “warmer”, “dressier” or “no boots”, or keep it as it is.', followUps: ['Something warmer', 'Something dressier', 'Something else'] };

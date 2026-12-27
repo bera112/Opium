@@ -92,6 +92,12 @@ const clutch: Drawing = { parts: [{ d: 'M12 36 Q50 38 88 36 L90 74 Q50 77 10 74 
 /** Fedoras, bucket and straw hats: a crown with a brim all the way around. */
 const brimmed: Drawing = { parts: [{ d: 'M7 66 Q26 58 50 58 Q74 58 93 66 Q90 73.6 50 75 Q10 73.6 7 66 Z' }, { d: 'M27 64 Q28 34 38 31 Q50 36 62 31 Q72 34 73 64 Q50 70 27 64 Z', tone: 0.02 }, { d: 'M27.4 56 Q50 62 72.6 56 L73 64 Q50 70 27 64 Z', tone: -0.2, flat: true }], folds: ['M50 36 Q49 46 50 56'] };
 
+const ring = (cx: number, cy: number, out: number, wide: number) => `M${cx} ${cy - out} A${out} ${out} 0 1 1 ${cx - 0.01} ${cy - out} Z M${cx} ${cy - out + wide} A${out - wide} ${out - wide} 0 1 1 ${cx - 0.01} ${cy - out + wide} Z`;
+const hoops: Drawing = { span: 190, parts: [{ d: ring(28, 56, 20, 4), both: true }, { d: 'M27 30 L29 30 L29 38 L27 38 Z', both: true, tone: -0.1, flat: true }] };
+const oneRing: Drawing = { span: 170, parts: [{ d: ring(50, 62, 26, 5) }, { d: 'M50 20 L60 28 L50 40 L40 28 Z', fill: '#e6f1f2' }] };
+const bracelet: Drawing = { span: 150, parts: [{ d: 'M50 34 A40 22 0 1 1 49.99 34 Z M50 39 A35 16 0 1 1 49.99 39 Z' }] };
+const bowTie: Drawing = { span: 130, parts: [{ d: 'M46 44 Q24 30 10 34 Q14 50 10 66 Q24 70 46 56 Z', both: true }, { d: 'M44 42 Q50 40 56 42 L56 58 Q50 60 44 58 Z', tone: 0.05 }], folds: ['M44 49 Q32 46 22 48', 'M56 49 Q68 46 78 48'] };
+
 /** First match wins. */
 const KINDS: Partial<Record<Shape, [RegExp, Drawing][]>> = {
   tee: [[/\bcami|\btube|\bhalter|\bbustier/, cami], [/\btank\b|\bsleeveless\b|\bsports? bra|\bsinglet/, tank], [/\blong[- ]sleeve|\bthermal\b/, { ...D.knit, parts: without(D.knit, [5]) }]],
@@ -105,6 +111,8 @@ const KINDS: Partial<Record<Shape, [RegExp, Drawing][]>> = {
   dress: [[/\babaya|\bkaftan|\bcaftan|\bthobe|\bthawb|\bjubba|\bsweater\b|\bknit\b|\blong[- ]sleeve|\bshirt ?dress/, sleeved], [/\bslip\b|\bsatin\b|\bsilk\b|\bbodycon\b/, slip], [/\bmaxi\b|\bmidi\b|\bgown|\blong\b|\bevening\b/, maxi]],
   boots: [[/\bknee|\btall\b|\bover[- ]the[- ]knee|\briding\b|\bwelling|\brain ?boots?/, tall], [/\bchelsea|\bankle|\bugg/, chelsea]],
   bag: [[/\bbackpack|\brucksack/, backpack], [/\bclutch|\bpouch\b|\bwallet\b/, clutch]],
+  jewelry: [[/ear ?ring|\bhoop|\bstud/, hoops], [/bracelet|bangle|\bcuff|anklet/, bracelet], [/\brings?\b/, oneRing]],
+  tie: [[/\bbow/, bowTie]],
   cap: [[/\bfedora|\bbucket\b|\bstraw\b|\bsun ?hat|\bpanama\b|\bcowboy\b|\bwide[- ]brim|^(?!.*\bcap\b).*\bhat\b/, brimmed]],
 };
 

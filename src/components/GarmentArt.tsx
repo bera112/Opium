@@ -1,15 +1,13 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Item, Shape } from '../types';
+import { SHAPES, type Item, type Shape } from '../types';
 import { relayed } from '../lib/ai';
 import { hexToHsl, shade } from '../lib/colors';
 import { drawingOf } from './variants';
 import { PrintPattern } from './prints';
 import { type Print, printOf } from '../lib/prints';
-import { isClutch } from '../lib/board';
+import { sits } from '../lib/board';
 import { inCatalog, useStoreCut } from '../lib/storeCut';
 
-const SHOES = new Set<Shape>(['sneakers', 'boots', 'dressShoes', 'heels', 'flats', 'sandals']);
-const STANDS = (shape: Shape) => shape === 'cap' || shape === 'beanie' || shape === 'belt' || SHOES.has(shape);
 
 /** A piece without a photo: drawn in its own color, with light from the front. */
 export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { shape: Shape; color: string; size?: string | number; tight?: 'hung' | 'laid'; name?: string }) {
@@ -18,7 +16,12 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
   // Hanging and standing pieces end at their own edge, not at the drawing's empty margin.
   useLayoutEffect(() => {
     const b = tight && svg.current?.getBBox();
-    if (b && b.width) svg.current!.setAttribute('viewBox', `${b.x - 0.5} ${b.y - 0.5} ${b.width + 1} ${b.height + 1}`);
+    if (!b || !b.width) return;
+    const span = drawingOf(shape, name).span ?? 0;
+    const w = Math.max(b.width + 1, span);
+    const h = Math.max(b.height + 1, span);
+    // Room is left at the sides and on top, so it still stands on the shelf.
+    svg.current!.setAttribute('viewBox', `${b.x + b.width / 2 - w / 2} ${b.y + b.height + 0.5 - h} ${w} ${h}`);
   }, [shape, tight, name]);
   const { parts, seams = [], folds = [], faded = [], buttons = [] } = drawingOf(shape, name);
   const print: Print | undefined = printOf(name);
@@ -28,7 +31,7 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
   const ink = dark ? '#fff' : '#000';
   const edge = dark ? 0.2 : l > 0.85 ? 0.2 : 0.26;
   return (
-    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight === 'hung' ? (STANDS(shape) || isClutch(name) ? 'xMidYMax meet' : 'xMidYMin meet') : undefined} width={size} height={size} role="img" aria-hidden="true">
+    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio={tight === 'hung' ? (sits({ shape, name, category: SHAPES[shape].category }) ? 'xMidYMax meet' : 'xMidYMin meet') : undefined} width={size} height={size} role="img" aria-hidden="true">
       <linearGradient id={`${id}s`}>
         <stop offset="0" stopColor="#000" stopOpacity={dark ? 0.3 : 0.17} />
         <stop offset="0.24" stopColor="#000" stopOpacity="0.02" />
@@ -40,7 +43,7 @@ export function GarmentSvg({ shape, color, size = '100%', tight, name = '' }: { 
         <stop offset="0.35" stopColor="#000" stopOpacity="0" />
         <stop offset="1" stopColor="#000" stopOpacity="0.1" />
       </linearGradient>
-      {print && <PrintPattern id={`${id}p`} print={print} color={color} diamonds={shape === 'bag'} />}
+      {print && <PrintPattern id={`${id}p`} print={print} color={color} shape={shape} />}
       {parts.map((p, n) => {
         const fill = p.fill ?? (p.tone ? shade(color, dark && p.tone > 0 ? p.tone * 1.4 : p.tone) : color);
         const one = (
