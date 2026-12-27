@@ -27,10 +27,12 @@ interface Props {
   autoFill: boolean;
   onAdd: (items: Item[]) => void;
   onCancel: () => void;
+  /** Closed with pieces still on the rail: hands them over, so a slip of the thumb loses nothing. */
+  onLeft?: (items: Item[]) => void;
 }
 
 /** Adding photos: each piece is cut out and hung up in front of you. Tap one to correct it. */
-export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
+export function BulkAdd({ files, autoFill, onAdd, onCancel, onLeft }: Props) {
   const total = Math.min(files.length, MOST);
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [done, setDone] = useState(0);
@@ -38,6 +40,9 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
   const [openId, setOpenId] = useState<string>();
   const alive = useRef(true);
   const started = useRef(false);
+  const added = useRef(false);
+  const ready = useRef<Item[]>([]);
+  ready.current = pieces.map(({ guesses: _g, named: _n, touched: _t, reading: _r, ...item }) => ({ ...item, name: item.name.trim() || pieceName(item.color, SHAPES[item.shape].label) }));
   const working = done < total;
   const perRow = total === 1 ? 1 : total <= 4 ? 2 : 3;
   const open = pieces.find((p) => p.id === openId);
@@ -48,7 +53,11 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
       started.current = true;
       void run();
     }
-    return () => void (alive.current = false);
+    return () => {
+      alive.current = false;
+      // A development double-mount also lands here, with nothing hung up yet.
+      if (!added.current && ready.current.length) onLeft?.(ready.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -100,7 +109,8 @@ export function BulkAdd({ files, autoFill, onAdd, onCancel }: Props) {
   const leaveOut = (id: string) => (setPieces((ps) => ps.filter((p) => p.id !== id)), setOpenId(undefined));
 
   function submit() {
-    onAdd(pieces.map(({ guesses: _g, named: _n, touched: _t, reading: _r, ...item }) => ({ ...item, name: item.name.trim() || pieceName(item.color, SHAPES[item.shape].label) })));
+    added.current = true;
+    onAdd(ready.current);
   }
 
   const left = files.length - total;

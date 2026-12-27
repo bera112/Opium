@@ -41,7 +41,7 @@ import { LiveFinds } from './components/LiveFinds';
 import { StoreSearch } from './components/StoreSearch';
 import { keepStorePhoto } from './lib/image';
 import { notify } from './lib/notify';
-import { dayKey, generateOutfits, matchStats } from './lib/outfits';
+import { plural, dayKey, generateOutfits, matchStats } from './lib/outfits';
 import { useCloudSync } from './lib/cloud';
 import { deleteBackup } from './lib/remote';
 import { ConsentDialog, Settings, Welcome } from './components/AppScreens';
@@ -872,10 +872,19 @@ export default function App() {
             files={modal.files}
             autoFill={!!caps.describe && hasAiConsent()}
             onCancel={close}
+            onLeft={(items) =>
+              flash(`${plural(items.length, 'piece')} not added`, undefined, {
+                label: items.length === 1 ? 'Add it' : 'Add them',
+                run: () => {
+                  dispatch({ type: 'addItems', items });
+                  flash(`Added ${plural(items.length, 'piece')}`);
+                },
+              })
+            }
             onAdd={(items) => {
               dispatch({ type: 'addItems', items });
               close();
-              flash(`Added ${items.length} ${items.length === 1 ? 'piece' : 'pieces'}`);
+              flash(`Added ${plural(items.length, 'piece')}`);
             }}
           />
         </Modal>
