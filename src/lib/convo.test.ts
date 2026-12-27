@@ -192,3 +192,9 @@ it('keeps packing when more plans come up, and swaps a jumpsuit for separates', 
   expect(t[1].content).toMatch(/pieces for 4 days, smart/);
   expect(t[2].content).toMatch(/anything to swim in/);
 });
+
+it('listens to sore feet and says what a dress code means', () => {
+  const t = talk('no heels today my feet hurt')[0];
+  expect(t.outfits![0].itemIds.map((id) => by.get(id)!.shape)).not.toContain('heels');
+  expect(talk('smart casual meaning')[0].content).toMatch(/mixes one dressy piece/);
+});

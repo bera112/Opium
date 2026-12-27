@@ -318,7 +318,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\boff-?site\b|\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b(?! flats?)|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
-  [/\beid\b|\biftar\b|\bramadan\b|\bsuhoor\b|\bhanukkah\b|\bpassover\b|\bdiwali\b|\bseder\b|\blunar new year\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
+  [/\beid\b|\biftar\b|\bramadan\b|\bsuhoor\b|\bhanukkah\b|\bpassover\b|\bdiwali\b|\bseder\b|\blunar new year\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bchristening\b|\bfirst communion\b|\bquincea[nñ]era\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
   [MOURNING, 'formal'],
   [/\bred carpet\b/, 'formal'],
   [/wedding|formal|interview|gala|black tie|ceremony|graduation|\bprom\b/, 'formal'],
@@ -446,7 +446,7 @@ function forWeather(all: Item[], scene: Scene, warmer: boolean, lock: Item[]): I
   }
   if (scene.wind) drop((i) => i.shape === 'skirt' || i.shape === 'cap');
   if (scene.cool) drop((i) => i.shape === 'shorts' || i.shape === 'sandals');
-  if (scene.frozen) drop((i) => i.shape === 'heels' || i.shape === 'flats' || i.shape === 'sandals');
+  if (scene.frozen) for (const shoe of ['sandals', 'heels', 'flats']) drop((i) => i.shape === shoe);
   if (scene.snow) drop((i) => i.category === 'shoes' && i.shape !== 'boots');
   return pool;
 }
@@ -472,6 +472,8 @@ function mannered(all: Item[], scene: Scene, occasion: Style | undefined, lock: 
     if (scene.proper) drop((i) => LOUD.test(i.name));
   }
   if (scene.season === 'summer') drop((i) => /\b(?:wool|cable|fleece|velvet|corduroy|leather pants|fur|flannel|turtleneck)\b/i.test(i.name));
+  // Bare legs at 20 degrees only for something dressy.
+  if ((scene.snow || scene.frozen) && occasion !== 'formal') drop((i) => i.shape === 'skirt' || i.shape === 'dress');
   if (scene.snow || scene.frozen) drop((i) => /\b(?:sun ?dress|linen|sandals|crop|tube|tank|mini)\b/i.test(i.name));
   return pool;
 }
@@ -715,7 +717,7 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   const other = !swap && /\b(something|anything|someone|what) else\b|\banother\b|\bdifferent\b|\bother (options?|ideas?|looks?|outfits?)\b|\bmore (options|ideas|looks|outfits)\b|^(and |just )?one more( please)?$|\bnot (this|that|these|those|it)\b|don't like|\bnone of (them|those|these)\b|hate (it|them|those|these|that|this)|try again|^(?:so |ok |and )?(?:what|now what)(?: then| now)?[\s!.?]*$|^(again|next|more|nah|nope|no)[\s!.]*$/.test(rest);
   const withIt = rest.match(/\b(?:with|wear|style|around|using|use|pair) (?:my|the|some|a )\s*([a-z' -]+)/) ?? rest.match(/\b(?:what|how) about (?:my |the |some |a )?(?!shoes\b|tops?\b|bottoms?\b)([a-z' -]+)/) ?? rest.match(/\b(?:want to|wanna|like to|gonna|going to) wear ([a-z' -]+)/);
   const bareWith = withIt ? undefined : rest.match(/^\s*(?:and |ok |but |now )?(?:with|add|and|plus) (?:an? |some |my |the )([a-z' -]+?)[.!? ]*$/) ?? rest.match(/^\s*(?:and |ok |but |now )?(?:with|add) ([a-z' -]+)$/);
-  if (/\b(?:flat|flatter|comfortable|comfier|comfy|sensible|walking) shoes\b|\bmy feet hurt\b/.test(rest) && closet.some((i) => i.category === 'shoes' && i.shape !== 'heels')) without.push(meant('heels', [])!);
+  if (/\b(?:flat|flatter|comfortable|comfier|comfy|sensible|walking) shoes\b|\bmy feet hurt\b|\bwalk(?:ing)? (?:to|home|there|everywhere|around|a lot)\b|\bon foot\b/.test(rest) && closet.some((i) => i.category === 'shoes' && i.shape !== 'heels')) without.push(meant('heels', [])!);
   if (/\bfewer (pieces|things|items)\b|\bsimpler\b|\bless stuff\b|\bminimal\b|\btoo many (pieces|things)\b/.test(rest)) without.push(meant('accessories', [])!);
   const many = /\b([2-6]|two|three|four|five|six) (?:different |new |more |good )?(?:outfits|looks|ideas|options|fits)\b/.exec(rest)?.[1];
   const named = [...closet].sort((a, b) => b.name.length - a.name.length).find((i) => rest.includes(i.name.toLowerCase()) && !without.some((x) => x.hit(i)));
