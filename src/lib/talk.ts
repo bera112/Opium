@@ -187,6 +187,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:it'?s |its )?at (?:my |his |her |their |the )?(?:boss|parents|in[- ]laws|client)(?:'?s'?)?(?: (?:house|place|home))?[?.! ]*$/i, 'a bit dressier'],
   [/^(?:something |an outfit |what )?(?:to impress |to wear (?:for|around) |for )?(?:my crush|a (?:guy|girl|boy) i like)(?: (?:will|would) (?:notice|like))?[?.! ]*$/i, 'a first date'],
   [/^(?:drip me(?: out)?|give me drip|make me drippy|i want drip)[?.! ]*$/i, 'streetwear'],
+  [/^(?:clean|wash|dry ?clean|iron|steam|press) (?:my |the |a )?suit[?.! ]*$/i, 'how do i clean my suit'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

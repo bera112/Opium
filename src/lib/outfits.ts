@@ -221,7 +221,8 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   // 5. Contrast: everything at the same lightness looks flat; one light/dark break helps.
   const ls = core.map((i) => hexToHsl(i.color).l);
   const range = ls.length > 1 ? Math.max(...ls) - Math.min(...ls) : 1;
-  if (range < 0.12) {
+  // A suit is meant to match itself.
+  if (range < 0.12 && !suitOf(items)) {
     penalty += 0.05;
     bad.push('Little contrast');
   } else if (range > 0.45 && chroma.length <= 1) reasons.push('Crisp light-dark contrast');
@@ -241,6 +242,16 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   return { score, reasons: [...bad, ...reasons] };
 }
 
+/** The two halves of one suit, and whether they're together here. */
+export const suitOf = (items: Item[]): [Item, Item] | undefined => {
+  for (const jacket of items) {
+    if (jacket.shape !== 'blazer' || !/\b(?:suit|tux)/i.test(jacket.name)) continue;
+    const legs = items.find((i) => i.category === 'bottom' && /\b(?:suit|tux)/i.test(i.name) && i.color === jacket.color);
+    if (legs) return [jacket, legs];
+  }
+  return undefined;
+};
+
 export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): ScoredOutfit[] {
   const { occasion = 'any', season = 'any', lock = [], limit = 12, seed = 1, includeAccessories = true, diverse = true, nearSeason = false, tries = MAX_COMBOS, purposes = [] } = opts;
   const lockIds = new Set(lock.map((i) => i.id));
@@ -256,11 +267,13 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   };
   // No winter coat: a fall one over a sweater beats going out without.
   const coatless = season === 'winter' && !pool.some((i) => i.category === 'outerwear' && (!i.seasons.length || i.seasons.includes('winter')));
+  // Under a suit jacket, a plain oxford shirt is formal enough.
+  const jacketed = pool.some((i) => i.shape === 'blazer' && i.styles.includes('formal'));
   const fits = (i: Item) =>
     lockIds.has(i.id) ||
     worn(i) ||
     ((season === 'any' || i.seasons.length === 0 || allYear(i) || i.seasons.includes(season) || ((nearSeason || (coatless && i.category === 'outerwear')) && NEXT_TO[season].some((s) => i.seasons.includes(s)))) &&
-      (occasion === 'any' || suitsStyle(i, occasion)));
+      (occasion === 'any' || suitsStyle(i, occasion) || (occasion === 'formal' && jacketed && i.shape === 'shirt' && i.styles.includes('smart'))));
 
   // Photos used to be saved for all four seasons: a coat in July and shorts in January still stay home.
   const off = (i: Item) => i.seasons.length === 4 && ((season === 'summer' && ['coat', 'gloves', 'beanie', 'hoodie', 'knit', 'boots'].includes(i.shape)) || (season === 'winter' && (i.shape === 'sandals' || /\b(?:crop(?:ped)? (?:top|tee|tank)|bralette|tube top)\b/i.test(i.name) || (i.shape === 'shorts' && occasion !== 'sporty')))) && !worn(i) && (i.category === 'outerwear' || i.category === 'accessory' || pool.some((o) => o !== i && o.category === i.category && o.shape !== i.shape));
@@ -307,6 +320,7 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
   const rand = mulberry32(seed);
   const results = new Map<string, ScoredOutfit>();
 
+  const suited = suitOf(pool);
   const consider = (b: Item[], o: Item | null, s: Item | null, a: Item | null) => {
     // A tie needs a collar, and a dress its own waist.
     if (a && !lockIds.has(a.id) && ((a.shape === 'tie' && !b.some((i) => i.shape === 'shirt' || i.shape === 'blouse')) || (a.shape === 'belt' && b[0].category === 'dress'))) return;
@@ -315,7 +329,9 @@ export function generateOutfits(pool: Item[], opts: GenerateOptions = {}): Score
     const key = outfitKey(items);
     if (results.has(key)) return;
     const { score, reasons } = scoreOutfit(items, season, occasion);
-    results.set(key, { key, items, score, reasons });
+    // Half a suit wears out faster than the other half, and looks like a mistake.
+    const half = suited && !suitOf(items) && suited.some((i) => !lockIds.has(i.id) && items.includes(i)) ? 0.2 : 0;
+    results.set(key, { key, items, score: Math.max(0, score - half), reasons });
   };
 
   if (total <= tries) {

@@ -322,3 +322,18 @@ it('keeps a named look true to its name', () => {
   }
   expect(talk('barbie')[0].content).toMatch(/don’t have anything pink/);
 });
+
+it('treats a suit as one thing', () => {
+  const two = ['navy suit jacket', 'navy suit trousers'].map((n, k) => ({ ...pieceFrom(n, `suit-${k}`)! }));
+  const wardrobe = [...own, ...two];
+  const all = new Map([...CATALOG, ...wardrobe].map((i) => [i.id, i]));
+  const ask = (q: string) => localAnswer(q, { ...ctx, wardrobe, lookup: (id: string) => all.get(id) });
+  for (const q of ['job interview at a bank', 'what should i wear to a wedding', 'wear my suit']) {
+    const a = ask(q);
+    expect(a.outfits![0].itemIds, q).toEqual(expect.arrayContaining(['suit-0', 'suit-1']));
+    expect(a.content, q).not.toMatch(/full formal|close in tone/);
+  }
+  // Never half of it on an ordinary day.
+  for (const q of ['what should i wear today', 'plan my week', 'date night'])
+    for (const o of ask(q).outfits ?? []) expect(o.itemIds.filter((id) => id.startsWith('suit-')).length, q).not.toBe(1);
+});

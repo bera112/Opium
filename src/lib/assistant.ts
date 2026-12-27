@@ -20,7 +20,7 @@ import { gapsIn } from './gaps';
 import { carry, lastAsked, PRICE, tidy, writtenOut } from './talk';
 import { NotConfigured, post } from './ai';
 import { requireAiConsent } from './consent';
-import { plural, similarOwned, countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit } from './outfits';
+import { plural, similarOwned, countOutfits, currentSeason, dayKey, generateOutfits, GOOD, matchStats, outfitKey, scoreOutfit, stillNeeds, warmth, type GenerateOptions, type ScoredOutfit, suitOf } from './outfits';
 import { localStyleProfile } from './style';
 import { capability, dataUrlToBlob, IS_ARTIFACT } from './platform';
 import { DRESSY, dressiness, dressy, shopPicks, weekOf } from './ahead';
@@ -596,6 +596,7 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
   const before = new Set(shown.map((ids) => [...ids].sort().join('|')));
   // Changing one piece: the rest already sets the style.
   // A white party is about the white: a white tee beats a smart grey sweater.
+  const suited = suitOf(pool);
   const steps: (Style | 'any')[] = occasion && !w.swap && !(scene.color?.all && occasion === 'smart') ? [occasion, ...NEXT_BEST[occasion], 'any'] : ['any'];
   for (const step of steps) {
     const must = w.swap ?? (pool.some((i) => i.category === 'shoes') ? 'shoes' : undefined);
@@ -651,6 +652,8 @@ function looksFor(all: Item[], occasion: Style | undefined, seed: number, w: Wis
       if (fancy) r += 0.25 * dressiness(o) + (o.items.some((i) => i.shape === 'shirt' || i.shape === 'blouse' || i.category === 'dress') ? 0.12 : 0);
       else if (occasion && step === 'any') r -= 0.2 * Math.abs(dressiness(o) - DRESSY[occasion]);
       // Properly dressed up means all of it: a suit jacket over a polo is only halfway there.
+      // Own a suit, and an interview or a wedding is what it's for.
+      if (suited && (occasion === 'formal' || (occasion === 'smart' && scene.proper)) && suitOf(o.items)) r += 0.25;
       if (occasion === 'formal' && !scene.festive) r -= 0.07 * o.items.filter((i) => i.category !== 'accessory' && !i.styles.includes('formal')).length;
       if (occasion === 'formal' && scene.festive) r -= 0.04 * o.items.filter((i) => ['top', 'bottom', 'shoes'].includes(i.category) && !i.styles.includes('formal')).length;
       // Something to move in, even when nothing was made for it.
@@ -1672,9 +1675,13 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
   if (pieces[0] && pieces[1] && /\bwear\b|\bgo\b|\bwork\b|\bmatch/.test(q) && WORDS.some(([re]) => re.test(withIt![1])) && WORDS.some(([re]) => re.test(withIt![2]))) {
     const [a, b] = pieces.map((m) => pool.find(m!.hit));
     if (a && b && a.id !== b.id && a.category !== b.category) {
-      const o = looksFor(pool, occasion, seed, NO_WISH, [a, b], [], scene).looks[0];
+      // "My suit jacket and my suit trousers with sneakers": the third counts too.
+      const last = /\bwith (?:my |the |a |an )?((?:[a-z]+ )?[a-z]+)[\s.!?]*$/.exec(q)?.[1];
+      const m = last ? meant(last, pool) : undefined;
+      const c = m && pool.find((i) => m.hit(i) && i.category !== a.category && i.category !== b.category);
+      const o = looksFor(pool, occasion, seed, NO_WISH, c ? [a, b, c] : [a, b], [], scene).looks[0];
       if (o) {
-        const fine = !scoreOutfit([a, b]).reasons.some((r) => BAD.test(r));
+        const fine = !scoreOutfit(c ? [a, b, c] : [a, b]).reasons.some((r) => BAD.test(r));
         return { ...base, content: `${fine ? 'Yes, they work together.' : 'You can, if the rest stays simple.'} ${describe(o, true)}`, outfits: [{ title: 'Together', itemIds: ids(o) }], actions: [{ type: 'wear', label: 'Wearing this today', itemIds: ids(o) }] };
       }
     }
@@ -1772,6 +1779,19 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const care = careFor(question) ?? (ctx.wardrobe.length ? early(question) : undefined) ?? meaningOf(question);
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   const typed = question;
+  // "My suit" is two pieces on the rail.
+  const suit = suitOf(ctx.wardrobe);
+  const MY_SUIT = /\b(?:my|the|a) (?:[a-z]+ )?suit\b(?! (?:jacket|trousers|pants|case))/i;
+  if (suit && /\b(?:buy|need|get) (?:a|another|a new) suit\b/i.test(question))
+    return { role: 'assistant', at: Date.now(), source: 'device', content: `You already have the ${suit[0].name.toLowerCase().replace(/ jacket$/, '')}, and one good suit covers weddings, interviews and funerals. A second shirt or tie changes it more than a second suit would.`, followUps: ['What goes with my suit?'] };
+  if (suit && MY_SUIT.test(question) && !/\b(?:buy|need|get|rent|worth|invest)\b/i.test(question)) {
+    const halves = suit.map((i) => i.name.toLowerCase());
+    // Dressed for something smart, unless they say where.
+    const where = occasionIn(question.toLowerCase()) || /\bwith\b.*\b(?:sneakers|tee|t-?shirt|hoodie)\b/i.test(question) ? '' : ' somewhere formal';
+    const a = localAnswer(`${question.replace(MY_SUIT, `my ${halves[0]} and my ${halves[1]}`).replace(/[?.! ]+$/, '')}${where}`, ctx, photo, history);
+    const whole = halves[0].replace(/ jacket$/, '');
+    return { ...a, content: a.content.replace(`${halves[0]} and ${halves[1]}`, whole).replace(`${halves[1]} and ${halves[0]}`, whole).replace(/until they’re ready/, 'until it’s ready').replace(/they’re gone from/, 'it’s gone from').replace(/\b(the|Your|your|The) (?:[a-z]+ )?suit (?:trousers|pants) work\b/, `$1 ${whole} works`) };
+  }
   // "I want new shoes" is shopping; under an outfit, "I want a jacket" is about that outfit.
   const wanted = photo ? undefined : /^(?:i |we )(?:really |just )*(?:want|need|would like|wanna get)(?: to (?:buy|get))? (?:an? |some )?(new )?((?:(?!to |my |the |outfit|look|something|anything)[a-z'-]+ ?){1,3}?)[\s.!?]*$/i.exec(question.replace(/’/g, "'"));
   if (wanted && meant(wanted[2], []) && !/\b(?:outfits?|looks?|for|with|and|or|but|no|not)\b/i.test(wanted[2])) {
