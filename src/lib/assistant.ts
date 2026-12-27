@@ -1671,7 +1671,7 @@ function choose(question: string, pool: Item[], base: AssistantTurn, seed: numbe
 
   if (!/^(is|are|can|could|would|does|do|should|will)\b/.test(q)) return undefined;
   const withIt = /\b(?:wear |do )?(.+?) (?:with|and) (?:a |an |my |the )?(.+)/.exec(q);
-  const pieces = withIt ? [withIt[1], withIt[2]].map((w) => meant(w, pool)) : [];
+  const pieces = withIt ? [withIt[1], withIt[2].split(' with ')[0]].map((w) => meant(w, pool)) : [];
   if (pieces[0] && pieces[1] && /\bwear\b|\bgo\b|\bwork\b|\bmatch/.test(q) && WORDS.some(([re]) => re.test(withIt![1])) && WORDS.some(([re]) => re.test(withIt![2]))) {
     const [a, b] = pieces.map((m) => pool.find(m!.hit));
     if (a && b && a.id !== b.id && a.category !== b.category) {
@@ -1780,17 +1780,24 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   if (care) return { role: 'assistant', at: Date.now(), source: 'device', content: care };
   const typed = question;
   // "My suit" is two pieces on the rail.
-  const suit = suitOf(ctx.wardrobe);
-  const MY_SUIT = /\b(?:my|the|a) (?:[a-z]+ )?suit\b(?! (?:jacket|trousers|pants|case))/i;
+  const jacket = ctx.wardrobe.find((i) => i.shape === 'blazer' && ctx.wardrobe.some((x) => x.shape === 'trousers' && x.color === i.color));
+  const suit = suitOf(ctx.wardrobe) ?? (jacket ? ([jacket, ctx.wardrobe.find((x) => x.shape === 'trousers' && x.color === jacket.color)!] as [Item, Item]) : undefined);
+  const MY_SUIT = /(?:\b(?:my|the)|\bwear a) (?:[a-z]+ )?suit\b(?! (?:jacket|trousers|pants|case))/i;
+  if (suit && /^(?:where(?:'s| is)|find|show(?: me)?|do i (?:have|own)) (?:my |a )?(?:[a-z]+ )?suit[?.! ]*$/i.test(question))
+    return { role: 'assistant', at: Date.now(), source: 'device', content: `It hangs as two pieces in Closet: the ${suit[0].name.toLowerCase()} and the ${suit[1].name.toLowerCase()}.`, followUps: ['What goes with my suit?'] };
+  if (!suit && !photo && /^(?:(?:can i|should i|i want to|let me|how do i) )?(?:wear|style) (?:my|a|the) (?:[a-z]+ )?suit(?: today| tonight| tomorrow)?[?.! ]*$/i.test(question) && ctx.wardrobe.length) {
+    const near = localAnswer('what should i wear to a wedding', ctx);
+    return { ...near, content: 'There’s no suit in your closet yet. If you own one, say “I have a navy suit” and I’ll hang it. Until then, this is the smartest you have.' };
+  }
   if (suit && /\b(?:buy|need|get) (?:a|another|a new) suit\b/i.test(question))
-    return { role: 'assistant', at: Date.now(), source: 'device', content: `You already have the ${suit[0].name.toLowerCase().replace(/ jacket$/, '')}, and one good suit covers weddings, interviews and funerals. A second shirt or tie changes it more than a second suit would.`, followUps: ['What goes with my suit?'] };
+    return { role: 'assistant', at: Date.now(), source: 'device', content: `You already have the ${suit[0].name.toLowerCase().replace(/ jacket$/, '').replace(/ blazer$/, ' suit')}, and one good suit covers weddings, interviews and funerals. A second shirt or tie changes it more than a second suit would.`, followUps: ['What goes with my suit?'] };
   if (suit && MY_SUIT.test(question) && !/\b(?:buy|need|get|rent|worth|invest)\b/i.test(question)) {
     const halves = suit.map((i) => i.name.toLowerCase());
     // Dressed for something smart, unless they say where.
     const where = occasionIn(question.toLowerCase()) || /\bwith\b.*\b(?:sneakers|tee|t-?shirt|hoodie)\b/i.test(question) ? '' : ' somewhere formal';
-    const a = localAnswer(`${question.replace(MY_SUIT, `my ${halves[0]} and my ${halves[1]}`).replace(/[?.! ]+$/, '')}${where}`, ctx, photo, history);
-    const whole = halves[0].replace(/ jacket$/, '');
-    return { ...a, content: a.content.replace(`${halves[0]} and ${halves[1]}`, whole).replace(`${halves[1]} and ${halves[0]}`, whole).replace(/until they’re ready/, 'until it’s ready').replace(/they’re gone from/, 'it’s gone from').replace(/\b(the|Your|your|The) (?:[a-z]+ )?suit (?:trousers|pants) work\b/, `$1 ${whole} works`) };
+    const a = localAnswer(`${question.replace(MY_SUIT, `${/\bwear a /i.test(question) ? 'wear ' : ''}my ${halves[0]} and my ${halves[1]}`).replace(/[?.! ]+$/, '')}${where}`, ctx, photo, history);
+    const whole = /suit/.test(halves[0]) ? halves[0].replace(/ jacket$/, '') : halves[0].replace(/ blazer$/, ' suit');
+    return { ...a, content: a.content.replace(`${halves[0]} and ${halves[1]}`, whole).replace(`${halves[1]} and ${halves[0]}`, whole).replace(/until they’re ready/, 'until it’s ready').replace(/they’re gone from/, 'it’s gone from').replace(/take them out so I stop picking them/, 'take it out so I stop picking it').replace(/\b(the|Your|your|The) (?:[a-z]+ )?suit (?:trousers|pants) work\b/, `$1 ${whole} works`) };
   }
   // "I want new shoes" is shopping; under an outfit, "I want a jacket" is about that outfit.
   const wanted = photo ? undefined : /^(?:i |we )(?:really |just )*(?:want|need|would like|wanna get)(?: to (?:buy|get))? (?:an? |some )?(new )?((?:(?!to |my |the |outfit|look|something|anything)[a-z'-]+ ?){1,3}?)[\s.!?]*$/i.exec(question.replace(/’/g, "'"));

@@ -222,7 +222,7 @@ export function scoreOutfit(items: Item[], season?: Season | 'any', occasion?: S
   const ls = core.map((i) => hexToHsl(i.color).l);
   const range = ls.length > 1 ? Math.max(...ls) - Math.min(...ls) : 1;
   // A suit is meant to match itself.
-  if (range < 0.12 && !suitOf(items)) {
+  if (range < 0.12 && !items.some((i) => i.shape === 'blazer' && items.some((x) => x.shape === 'trousers' && x.color === i.color))) {
     penalty += 0.05;
     bad.push('Little contrast');
   } else if (range > 0.45 && chroma.length <= 1) reasons.push('Crisp light-dark contrast');
