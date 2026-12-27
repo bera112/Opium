@@ -9,6 +9,8 @@ describe('telling Hanger what you own', () => {
     expect(namesIn('Add a red scarf to my closet')).toEqual(['red scarf']);
     expect(namesIn('i have a black and white shirt and two pairs of grey sweatpants')).toEqual(['black and white shirt', 'grey sweatpants']);
     expect(namesIn('I’ve got a green dress + gold heels')).toEqual(['green dress', 'gold heels']);
+    expect(namesIn('my mom gave me a green sweater for christmas')).toEqual(['green sweater']);
+    expect(namesIn('i own a black suit')).toEqual(['black suit jacket', 'black suit trousers']);
   });
   it('leaves plans, questions and stories alone', () => {
     for (const q of ['i have a date tonight', 'i have a wedding on saturday', 'i have nothing to wear', 'i have black boots, what goes with them', 'do i have a white tee', 'i have a hole in my jeans', 'i have to buy a coat', 'i got a stain on my shirt', 'what do i have', 'i have big feet', 'add a pop of color', 'i have a red dress and need shoes', 'i got a job'])

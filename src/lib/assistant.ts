@@ -270,7 +270,7 @@ const OCCASIONS: [RegExp, Style][] = [
   [/\brave\b|\bmosh|\bcomic ?con\b/, 'street'],
   [/\bconference\b|\bwine (?:tasting|bar)\b|\bwinery\b|\bvineyard\b|\b(?:horse )?races\b|\bhorse rac|\bderby\b|\bvegas\b|\bcasino\b|\bcruise\b|\bnetworking\b|\bjob fair\b|\bgallery\b|\breunion\b|\bballet\b|\bsymphony\b|\bcomedy (?:show|club)\b|\brehearsal\b|\bbig day\b/, 'smart'],
   [/\bprofessional\b|\bcorporate\b|\bbusiness[- ]casual\b|\bpolished\b|\b(?:boy|girl)friend would (?:like|love)\b/, 'smart'],
-  [/\beid\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
+  [/\beid\b|\biftar\b|\bramadan\b|\bsuhoor\b|\bhanukkah\b|\bpassover\b|\bdiwali\b|\bseder\b|\blunar new year\b|\bjumm?u?'?ah\b|\bmosque\b|\bmasjid\b|\bsynagogue\b|\btemple\b|\beaster\b|\bbaptism\b|\bvalentine|\banniversary\b|\bphoto ?shoot|\bheadshot|\bpicture day\b|\b(?:family|graduation) (?:pictures|photos)\b/, 'smart'],
   [/wedding|formal|interview|gala|funeral|black tie|ceremony|graduation|\bprom\b/, 'formal'],
   [/\b(?:her|his|their|the) (?:parents|family|mom|mum|dad|folks)\b|\bwork\b|\bjob\b|in[- ]laws|thanksgiving|christmas|\bclub(bing)?\b|night out|\bgoing out\b|cocktail|\bbirthday\b|\bbar\b|old money|quiet luxury|preppy|\bclassy\b|\bsexy\b|\bhot girl\b|office|meeting|presentation|smart|dinner|\bdate\b|restaurant|\bpart(y|ies)\b|brunch|business|client|church|theat(er|re)|opera|engagement|shower|\b(italian|french|sushi|steak|nice|fancy) (place|spot)\b|\b(rich|expensive|sophisticated|elegant|put together)\b|zoom|video call|new year/, 'smart'],
   [/gym|\brun\b|running|sport|\bhik(e|ing)\b|workout|yoga|active|tennis|\bgolf/, 'sporty'],
@@ -817,11 +817,16 @@ function change(t: NonNullable<ReturnType<typeof thread>>, all: Item[], base: As
 }
 
 /** How someone feels or how much time they have changes the first sentence, not the clothes. */
+const MESSY = /\b(?:paint(?:ing)? (?:my|the|a|our)|moving (?:day|house|apartments?|furniture)|gardening|yard ?work|clean(?:ing)? (?:the|my|out the) (?:house|garage|apartment|kitchen|car)|deep clean|fixing (?:my|the) car|cooking class|pottery|barbecue ribs|mud(?:dy)?)\b/;
+/** Not for a messy day: hard to wash, or shows everything. */
+const PRECIOUS = (i: Item) => (i.category !== 'shoes' && /leather/i.test(i.name)) || /silk|satin|cashmere|wool|cable|suede|linen|velvet/i.test(i.name) || ['blazer', 'coat', 'dress', 'heels', 'dressShoes', 'blouse', 'jewelry', 'watch', 'scarf', 'tie'].includes(i.shape) || (i.category === 'top' && /white|cream|ivory/i.test(`${i.name} ${colorName(i.color)}`));
 const MOODS: [RegExp, string][] = [
+  [MESSY, 'It’ll get messy, so nothing you’d miss. '],
+  [/\bmatch(?:ing)?\b.*\bwith my (?:girl|boy)friend|\bmatching (?:outfits?|with my (?:wife|husband|partner|mom|dad|sister|brother|friend|kid|son|daughter))|\bcouples? outfits?\b/, 'Share one color between you rather than the same clothes. '],
   [/\bmy ex\b/, 'Wear what makes you stand up straight. '],
   [/\bhurry|\b(i'?m|running|am) late\b|\b\d+ minutes\b|\bquick(ly)?\b/, 'No thinking needed, just put this on. '],
   [/\blook (so |really |too )?(fat|ugly|bad|awful|terrible)\b/, 'That’s the clothes, not you. This one is easy to feel good in. '],
-  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired|insecure|awful|sick|meh)\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick|hungover)\b|\blazy day\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
+  [/\bfeel(ing)? (fat|ugly|bloated|gross|bad|sad|tired|insecure|awful|sick|meh)\b|\bi'?m (?:so |really |very |just )?(?:tired(?! of)|exhausted|lazy|bloated|sad|sick|hungover)\b|\blazy day\b|\bi have (?:a |the )?(?:cold|fever|flu|headache|cramps)\b|\bunder the weather\b|\bcomfy|\bcomfortable|\bcozy/, 'Comfortable first, and you’ll still look put together. '],
   [/\blike (?:an? )?(?!that|this|these|those|it\b|wearing\b|to\b)[a-z]+ [a-z]+$|\b(?:like|dress like) an? (?!that|this)[a-z]+$|\binspired by|\baesthetic\b|\b[a-z]+core\b/, 'I can’t copy a style without the AI connection, so this is the best of your own. '],
   [/\b(?:too|so|feel(?:ing)?|kinda|a bit) (?:boring|plain|basic)\b/, 'Let’s try something else. '],
   [/\bphoto ?shoot|\b(?:family|graduation) (?:pictures|photos)\b|\bpicture day\b|\bheadshot/, 'Plain colors photograph best, so nothing busy. '],
@@ -1219,7 +1224,7 @@ export function hanging(question: string, ctx: AssistantContext, history: Assist
   if (!(said.add.length || said.other.length)) return undefined;
   const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
   const { add, have, other, guessed } = said;
-  const no = other.length ? ` There’s no place for ${list(other)} yet.` : '';
+  const no = other.length ? ` There’s no place for ${list(other.map((x) => (/s$/.test(x) ? x : `a ${x}`)))} yet.` : '';
   if (!add.length) return { ...base, content: no.trim() };
   const got = have.length ? ` You already have ${have.length > 1 ? 'the others' : `the ${have[0]}`}.` : '';
   const color = guessed.length ? ` I’ll guess ${guessed.length > 1 ? 'the colors you didn’t say' : `the color of the ${guessed[0]}`}. Tap a piece in Closet to change it.` : ` You can swap in ${add.length > 1 ? 'photos' : 'a photo'} any time.`;
@@ -1262,6 +1267,15 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const all = ctx.wardrobe.filter((i) => !i.away);
   const first = wishIn(question, ctx.wardrobe);
   let pool = first.without.length ? all.filter((i) => !first.without.some((x) => x.hit(i))) : all;
+  if (MESSY.test(q)) {
+    // Leave the good things hanging, one kind at a time, as long as an outfit is left.
+    const plain = pool.filter((i) => !PRECIOUS(i));
+    if (canDress(plain)) pool = plain;
+    else for (const c of ['outerwear', 'accessory', 'top', 'shoes'] as const) {
+      const fewer = pool.filter((i) => i.category !== c || !PRECIOUS(i));
+      if (canDress(fewer)) pool = fewer;
+    }
+  }
   const base: AssistantTurn = { role: 'assistant', content: '', source: 'device', at: Date.now() };
   const nudges = ctx.shopNudges !== false;
   const seed = Date.now() % 997;
@@ -1419,14 +1433,14 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
     }
     // "What am I missing?" is about holes, not about the piece with the biggest number.
     const asksGaps = /\bmissing\b|\bgaps?\b|\bessentials?\b|\bbasics\b|\bwhat do i (still |really )?need\b|\bcomplete my\b/.test(q);
-    const gaps = asksGaps && budget == null ? gapsIn(ctx.wardrobe).slice(0, 3) : [];
+    const gaps = asksGaps && budget == null ? gapsIn(ctx.wardrobe, sceneIn(q).season).slice(0, 3) : [];
     if (gaps.length) {
       const ranked = shopPicks({ ...ctx }, ctx.shop.length);
       const found = gaps.map((g) => ranked.find((p) => g.hit(p.item))).filter((p, n, l): p is RecPick => !!p && l.indexOf(p) === n);
       const what = list(gaps.map((g) => g.say));
       return {
         ...base,
-        content: `${what.charAt(0).toUpperCase()}${what.slice(1)}. ${gaps.length > 1 ? 'With those' : 'With that'} you’d be ready for most things.${ctx.shopNudges !== false && found.length ? ' Shop has these.' : ''}`,
+        content: `${what.charAt(0).toUpperCase()}${what.slice(1)}. ${gaps.length > 1 ? 'With those' : 'With that'} you’d be ready for ${sceneIn(q).season ?? 'most things'}.${ctx.shopNudges !== false && found.length ? ' Shop has these.' : ''}`,
         picks: ctx.shopNudges === false ? [] : found.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
         actions: ctx.canSearch ? [{ type: 'search', label: 'Search stores for more', query: gaps[0].say.replace(/^a (few |pair of )?/, '') }] : [{ type: 'go', label: 'See all in Shop', to: 'shop' }],
         followUps: ['Something cheaper', 'What would it go with?'],
@@ -1450,7 +1464,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
         : value && top && priceValue(top.item) != null
           ? `Best value${budget != null ? ` under ${money0(budget)}` : ''}: the ${top.item.name.toLowerCase()} adds ${countOutfits(top.outfits)} for ${money0(priceValue(top.item)!)}.`
           : asksGaps && budget == null
-            ? 'Nothing big is missing. These would add the most outfits.'
+            ? `Nothing big is missing${when ? ` for ${when}` : ''}. These would add the most outfits.`
             : 'These add the most outfits to what you own.',
       picks: picks.map((p) => ({ itemId: p.item.id, reason: p.reasons.join('. ') })),
       actions: ctx.canSearch

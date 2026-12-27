@@ -6,7 +6,7 @@ import { stylesFor } from './styles';
 
 /** Reading "I own a white tee, blue jeans and black boots" as pieces for the closet. */
 
-const TELLS = /^(?:(?:hi|hey|so|ok|okay|well|oh|and|also|yes|yeah)[ ,]+)*(?:(?:i|we)(?:'ve| have| also| just| recently| already| only)* (?:own|have|got|bought|ordered|picked up|thrifted)(?: got)?|i've got|my (?:closet|wardrobe) (?:has|is)|in my closet(?: i have)?[ ,]*|(?:please |can you |could you )?(?:add|put|hang))\b:? */;
+const TELLS = /^(?:(?:hi|hey|so|ok|okay|well|oh|and|also|yes|yeah)[ ,]+)*(?:(?:i|we)(?:'ve| have| also| just| recently| already| only)* (?:own|have|got|bought|ordered|picked up|thrifted)(?: got)?|i've got|(?:my [a-z]+|someone|she|he|they|santa)(?: just)? (?:gave|got|bought|knitted|knit|made) me|my (?:closet|wardrobe) (?:has|is)|in my closet(?: i have)?[ ,]*|(?:please |can you |could you )?(?:add|put|hang))\b:? */;
 /** The rest of these sentences is a plan or a question, not a list. */
 const ASKS = /\?|\b(?:to|what|which|how|should|would|does|do i|can i|could i|wear|goes?|match|outfits?|looks?|want|need|today|tonight|tomorrow|weekend|on (?:it|my|the)|no|not|don't|never|nothing|only one|wedding|party|date|work|interview|stain|hole|too (?:big|small|tight)|wishlist)\b/;
 const HUES = /^(?:(?:light|dark|off|navy|sky)[- ])?[a-z]+$/;
@@ -27,7 +27,7 @@ export function namesIn(question: string): string[] | undefined {
   const q = question.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[.! ]+$/, '');
   const start = TELLS.exec(q);
   if (!start) return undefined;
-  const rest = q.slice(start[0].length).replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '');
+  const rest = q.slice(start[0].length).replace(/ (?:for|as) (?:my birthday|christmas|xmas|eid|hanukkah|a (?:gift|present))$/, '').replace(/ (?:to|in|into) (?:my|the) (?:closet|wardrobe)$/, '');
   if (!rest || ASKS.test(rest)) return undefined;
   const names: string[] = [];
   let hue = '';
@@ -40,8 +40,10 @@ export function namesIn(question: string): string[] | undefined {
     const name = hue + part;
     hue = '';
     // Every part has to be a piece, or this is some other story.
-    if (name.split(' ').length > 7 || !(shapeIn(name) || notClothes(name))) return undefined;
-    names.push(name);
+    if (name.split(' ').length > 7 || !(shapeIn(name) || notClothes(name) || /(?:^| )(?:suit|tux(?:edo)?)$/.test(name))) return undefined;
+    // A suit is two pieces here.
+    if (/(?:^| )(?:suit|tux(?:edo)?)$/.test(name) && !/(?:jump|swim|track|sweat|bathing) ?suit$/.test(name)) names.push(`${name} jacket`, name.replace(/(?:suit|tux(?:edo)?)$/, 'suit trousers'));
+    else names.push(name);
   }
   return names.length && !hue ? names : undefined;
 }
