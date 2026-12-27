@@ -165,7 +165,6 @@ export function Outfits({ wardrobe, wishlist, owned, lock, setLock, savedKeys, o
             <OutfitCard
               key={o.key}
               items={o.items}
-              score={o.score}
               owned={owned}
               onLook={() => onTryOn(o.items)}
               saved={savedKeys.has(o.key)}

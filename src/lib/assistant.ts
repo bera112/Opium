@@ -1,6 +1,7 @@
 import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
 import { colorName } from './colors';
+import { pickOf, plainly } from './say';
 import { knowHow } from './knowhow';
 import { meant, sceneIn, WORDS, type Meant, type Scene } from './words';
 import { NotConfigured, post } from './ai';
@@ -306,33 +307,6 @@ export function budgetIn(q: string): number | undefined {
 const BAD = /Mixes dressy|Little contrast|compete|Mixed seasons|is more for/;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
-
-/** A score's reason, the way you'd say it. `n` picks one of a few phrasings, the same one for the same outfit. */
-const SAY: [RegExp, string[]][] = [
-  [/^Cohesive smart/, ['It’s polished all the way through', 'It’s smart without trying too hard', 'It looks dressed up but not stiff']],
-  [/^Cohesive formal/, ['It’s properly dressed up', 'Every piece is dressy enough']],
-  [/^Cohesive sporty/, ['It’s easy to move in', 'Nothing in it gets in the way']],
-  [/^Cohesive street/, ['It has some edge', 'It’s relaxed, with some edge']],
-  [/^Cohesive casual/, ['It’s easy to wear all day', 'It’s relaxed without looking lazy', 'It’s simple in a good way']],
-  [/^Mostly (.+)/, ['It’s mostly $1']],
-  [/^A touch of (.+)/, ['The $1 gives it some life', 'The bit of $1 is what people will notice']],
-  [/^(.+) as the statement/, ['The $1 does the talking', 'All eyes go to the $1']],
-  [/^Neutral palette/, ['The colors all go together', 'The colors are calm and easy to mix', 'Nothing in it fights for attention']],
-  [/^Matching (.+) leather/, ['The $1 leather matches', 'Matching $1 leather ties it together']],
-  [/^Shoes echo the (.+)/, ['The shoes pick up the color of the $1', 'The shoes match the $1']],
-  [/^Tonal/, ['It’s all shades of one color']],
-  [/^Analogous/, ['The colors sit close to each other']],
-  [/^Complementary/, ['The colors bring each other out']],
-  [/^Layered/, ['It’s layered for the cold']],
-  [/^Crisp/, ['The light and dark set each other off']],
-];
-function plainly(reason: string, n = 0): string {
-  const hit = SAY.find(([re]) => re.test(reason));
-  if (!hit) return reason;
-  const m = hit[0].exec(reason)!;
-  return hit[1][n % hit[1].length].replace('$1', (m[1] ?? '').toLowerCase());
-}
-const pickOf = (ids: string) => [...ids].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 
 /** "The camel wool coat, cream knit and indigo jeans, with the chelsea boots. Tonal color story." */
 export function describe(o: ScoredOutfit, brief = false): string {

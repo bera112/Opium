@@ -173,7 +173,6 @@ export function Stylist(p: Props) {
               <OutfitCard
                 key={o.title}
                 items={o.items}
-                score={o.score}
                 owned={owned}
                 title={<span className="look-why"><b>{o.title}</b>{o.why}</span>}
                 onLook={() => p.onTryOn(o.items)}

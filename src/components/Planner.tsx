@@ -4,6 +4,7 @@ import { dayKey, sortBySlot, todaysOutfit } from '../lib/outfits';
 import { OutfitCard } from './OutfitCard';
 import { reducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
+import { ItemArt } from './GarmentArt';
 import { More } from './More';
 import { OutfitBoard } from './OutfitBoard';
 
@@ -88,7 +89,10 @@ const [choosing, setChoosing] = useState(false);
   const about = (k: string) => {
     const w = items(worn.get(k));
     const pl = items(p.plans[k]);
-    return { colors: (w.length ? w : pl).slice(0, 3), planned: !w.length && pl.length > 0, label: `${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}` };
+    const on = w.length ? w : pl;
+    // The piece you'd remember the day by.
+    const face = on.find((i) => i.category === 'dress') ?? on.find((i) => i.category === 'top') ?? on[0];
+    return { face, colors: on.slice(0, 3), planned: !w.length && pl.length > 0, label: `${k === today ? 'Today, ' : ''}${LONG.format(parse(k))}${w.length ? ', outfit logged' : pl.length ? ', outfit planned' : ''}` };
   };
   const look = wornItems.length ? wornItems : planItems.length && !isPast ? planItems : !isPast ? (suggestion?.items ?? []) : [];
   const status = wornItems.length ? 'You wore this' : isPast ? '' : planItems.length ? 'Planned' : 'An idea';
@@ -181,7 +185,7 @@ const [choosing, setChoosing] = useState(false);
           </div>
           <div className="outfit-grid compact">
             {p.outfits.map((o) => (
-              <OutfitCard key={o.id} items={items(o.itemIds)} score={o.score} owned={p.owned} title={<span>{o.name ?? 'Saved look'}</span>} onLook={() => (p.onPlan(selected, o.itemIds), setChoosing(false))} />
+              <OutfitCard key={o.id} items={items(o.itemIds)} owned={p.owned} title={<span>{o.name ?? 'Saved look'}</span>} onLook={() => (p.onPlan(selected, o.itemIds), setChoosing(false))} />
             ))}
           </div>
         </section>
@@ -192,16 +196,22 @@ const [choosing, setChoosing] = useState(false);
 
 const shift = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-function Day({ k, colors, planned, label, letter, on, today, onPick }: { k: string; colors: Item[]; planned: boolean; label: string; letter?: boolean; on: boolean; today: boolean; onPick: () => void }) {
+function Day({ k, face, colors, planned, label, letter, on, today, onPick }: { k: string; face?: Item; colors: Item[]; planned: boolean; label: string; letter?: boolean; on: boolean; today: boolean; onPick: () => void }) {
   return (
     <button className={`cal-day ${on ? 'on' : ''} ${today ? 'is-today' : ''} ${planned ? 'planned' : ''}`} onClick={onPick} aria-label={label} aria-current={today ? 'date' : undefined} aria-pressed={on}>
       {letter && <small>{LETTER.format(parse(k))}</small>}
       <span className="n">{parse(k).getDate()}</span>
-      <span className="cal-dots">
-        {colors.map((it) => (
-          <i key={it.id} style={{ background: it.color }} />
-        ))}
-      </span>
+      {letter ? (
+        <span className="cal-dots">
+          {colors.map((it) => (
+            <i key={it.id} style={{ background: it.color }} />
+          ))}
+        </span>
+      ) : (
+        <span className="cal-face" aria-hidden="true">
+          {face && <ItemArt item={face} />}
+        </span>
+      )}
     </button>
   );
 }

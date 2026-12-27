@@ -41,7 +41,6 @@ export function SavedLooks({ outfits, owned, resolve, onTryOn, onWear, onRemove,
           <div key={o.id} className="saved-look">
             <OutfitCard
               items={its}
-              score={o.score}
               owned={owned}
               onLook={() => onTryOn(its)}
               title={

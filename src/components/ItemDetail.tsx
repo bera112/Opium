@@ -142,7 +142,6 @@ export function ItemDetail(p: Props) {
             <OutfitCard
               key={o.key}
               items={o.items}
-              score={o.score}
               owned={owned}
               onLook={() => p.onTryOn(o.items)}
               saved={p.savedKeys.has(o.key)}
