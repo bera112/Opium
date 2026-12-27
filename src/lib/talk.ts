@@ -120,7 +120,7 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:i want |i need |looking for )?(?:a |an |some )?([a-z ]+?),? (?:for|under|around) \$(\d+)(?: or (?:less|under))?[?.! ]*$/i, 'find me $1 under $$$2'],
   [/^(?:show me |i want |give me |how about |maybe )?something (?:more |a bit |a little |really )?(?:elegant|classy|fancy|chic|dressy|smart|sophisticated)[?.! ]*$/i, 'smart outfit, dressier'],
   [/^(?:show me |i want |give me |how about |maybe )?something (?:weird|funky|quirky|different and fun)[?.! ]*$/i, 'i am bored of my clothes'],
-  [/^how to (style|wear|match|pair) (?:a |an |my |the )?(?=[a-z]+ )(?!my\b)/i, 'how do i $1 my '],
+  [/^how to (style|wear|match|pair) (?:a |an |my |the )?(?=[a-z]+)(?!colou?rs?\b|socks?\b|patterns?\b|prints?\b)/i, 'how do i $1 my '],
   [/^what'?s the (?:thing |piece |one )?(?:i wear (?:the )?most|most i wear)\b.*/i, 'what do i wear most'],
   [/\b(?:help me |i (?:want|need) to |how do i )?(?:downsiz(?:e|ing)|purge|thin out)\b(?: my (?:closet|wardrobe|clothes))?/i, 'what should i get rid of'],
   [/^i (?:look|dress) like (?:a|an|my) (?:dad|mom|grandpa|grandma|kid|child|slob|mess|bum|teenager)\b[?.! ]*$/i, 'i want to start dressing better'],
