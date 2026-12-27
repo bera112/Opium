@@ -109,6 +109,13 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:and |but |ok )*with (boots|heels|sneakers|flats|loafers|sandals|tights)[?.! ]*$/i, 'with $1'],
   [/^(?:thanks?|thank you|thx|ty)\b.{0,30}$/i, 'thanks'],
   [/^(?:and |maybe |ok )*(?:something|make it|a bit)? ?(?:stretchy|comfy|loose|loose[- ]fitting|soft|cozy|cosy)[?.! ]*$/i, 'something comfortable'],
+  [/^(?:help me (?:choose|decide|pick) )?between (?:my |the )?(.+?) (?:and|or) (?:my |the )?(.+)$/i, '$1 or $2'],
+  [/^(?:show me |give me |make me |is there )?(?:one|an outfit|a look|something) (?:that )?i(?:'?ve| have) (?:never|not) (?:worn|tried)(?: before| yet)?[?.! ]*$/i, 'i am bored of my clothes'],
+  [/^(?:and |so |ok )*what(?:'?s| is) (?:the )?(?:one|best|single) (?:thing|piece|item) (?:i should|to|should i) (?:get|buy|own)[?.! ]*$/i, 'what should i buy first'],
+  [/^it'?s (?:friday|saturday|sunday|monday|tuesday|wednesday|thursday) night[?.! ]*$/i, 'what should i wear tonight'],
+  [/^(?:(?:i'?m |we'?re )?(?:staying|stay) in(?: tonight)?)[?.! ]*$/i, 'what should i wear at home tonight'],
+  [/^whats? (?:is |are )?in (?:style )?(?:for|this) (spring|summer|fall|autumn|winter)[?.! ]*$/i, 'what is in style for $1'],
+  [/^(?:i (?:love|like) it|love it|perfect)[ ,]+(save|keep|wear|plan) it[!. ]*$/i, '$1 it'],
   [/^(?:and |ok )*with (?:what|which) (shoes|bag|jacket|coat|belt)[?.! ]*$/i, 'which $1'],
   [/^(?:is|isn'?t) (?:that|this|it) (?:too |a bit |kinda |kind of )*(?:boring|plain|basic|bland|dull)[?.! ]*$/i, 'more colorful'],
   [/^(?:and |but |just |something )*not (?:too |so )(?:try[- ]?hard|much|extra|over the top|fancy)[?.! ]*$/i, 'more relaxed'],
@@ -145,6 +152,8 @@ export function carry(question: string, before: string, had: Had): string | unde
   // "Can I wear white to a wedding", then "what about red".
   const tint = /\b(?:can|could|should) i wear\b.*\bwedding\b|\bokay for a wedding\b/.test(prev) ? /^(?:and |or |ok |what about |how about |but )*([a-z]+)$/.exec(q)?.[1] : undefined;
   if (tint && SHADE.test(tint)) return `can i wear ${tint} to a wedding`;
+  // "The black tee or the white one", then "for a first date".
+  if (had.outfits && /^[a-z' -]+ or [a-z' -]+$/.test(prev) && /^(?:it'?s |its )?for (?:a |an |the |my )?[a-z]+(?: [a-z]+){0,2}$/.test(q)) return `${prev} ${q.replace(/^it'?s /, '')}`;
   // An interview tomorrow, then "brown shoes or black".
   const place = had.outfits && !/\bor\b/.test(prev) ? /\b((?:job )?interview|wedding|funeral|date|party|office|work|graduation|church|dinner|gala)\b/.exec(prev)?.[1] : undefined;
   if (place && /^(?:and |so )*(?:should i wear )?(?:the |my )?[a-z' -]+ or (?:the |my )?[a-z' -]+$/.test(q) && q.split(' ').length <= 8 && (kindOf(q) || SHADE.test(q))) return `${q} for ${/date|party|wedding|funeral|interview|gala|dinner/.test(place) ? 'a ' : ''}${place}`.replace('a interview', 'an interview');
