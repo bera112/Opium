@@ -1,7 +1,7 @@
 import type { Item, SavedOutfit, Shape, Signal, Style } from '../types';
 import { SHAPES } from '../types';
 import { colorName, isNeutral, PALETTE } from './colors';
-import { pickOf, plainly } from './say';
+import { alreadySaid, freshOf, wasSaid, remark, pickOf, plainly } from './say';
 import { colorsWith, knowHow } from './knowhow';
 import { appHelp } from './help';
 import { shapeIn } from './names';
@@ -355,7 +355,15 @@ export function describe(o: ScoredOutfit, brief = false, skip?: RegExp): string 
   let text = `The ${list(main)}`;
   if (shoes) text += `, with the ${shoes.name.toLowerCase()}`;
   if (shoes && acc) text += ` and ${acc.name.toLowerCase()}`;
-  const why = o.reasons.filter((r) => !BAD.test(r) && !skip?.test(r)).slice(0, 2).map((r, i) => plainly(r, pickOf(o.key) + i));
+  const own = remark(o.items);
+  const reasons = o.reasons.filter((r) => !BAD.test(r) && !skip?.test(r));
+  // Said about these pieces beats said about any outfit, so the general lines only fill in.
+  const why = [
+    ...(own ? [own] : []),
+    ...(own ? reasons.filter((r) => !/^(?:Neutral|Cohesive|Mostly|Crisp|Layered|Shoes echo)/.test(r)) : reasons).map((r, i) => plainly(r, pickOf(o.key) + i)),
+  ]
+    .filter((w, n) => !n || !wasSaid(w))
+    .slice(0, 2);
   // The picture right below shows the pieces, so an answer that already said something only adds why.
   if (brief) return why.length ? `${why.map((w, n) => (n ? lower(w) : w)).join(', and ')}.` : '';
   return `${text}.${why.length ? ` ${why.map((w, n) => (n ? lower(w) : w)).join(', and ')}.` : ''}`;
@@ -1265,6 +1273,7 @@ function justNamed(question: string): { name: string; color?: boolean } | undefi
 
 export function localAnswer(question: string, ctx: AssistantContext, photo?: string, history: AssistantTurn[] = []): AssistantTurn {
   question = tidy(question);
+  alreadySaid(history.filter((t) => t.role === 'assistant').slice(-5).map((t) => t.content));
   const hang = photo ? undefined : hanging(question, ctx, history);
   if (hang) {
     // "The jeans are in the wash" under an outfit: a new outfit without them, too.
@@ -1674,7 +1683,7 @@ export function localAnswer(question: string, ctx: AssistantContext, photo?: str
   const opening = `${absent}${note}${mood ?? ''}${setting(scene, looks[0], first.warm > 0)}`;
   return {
     ...base,
-    content: looks[0] ? `${opening || LEAD[pickOf(looks[0].key) % LEAD.length]}${describe(looks[0], true, tone)}`.trim() : opening,
+    content: looks[0] ? `${opening || freshOf(LEAD, pickOf(looks[0].key))}${describe(looks[0], true, tone)}`.trim() : opening,
     outfits: looks.map((o, n) => ({ title: n === 0 ? 'My pick' : `Option ${n + 1}`, itemIds: o.items.map((i) => i.id) })),
     actions: pick.length
       ? [day ? { type: 'plan', label: `Plan the first for ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' })}`, day, itemIds: pick } : { type: 'wear', label: 'Wearing the first today', itemIds: pick }]

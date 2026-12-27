@@ -95,3 +95,18 @@ it('knows errands from exercise and a book club from a night club', async () => 
   const black = localAnswer('all black party', ctx).outfits![0].itemIds;
   for (const n of ['b0', 'b1', 'b2']) expect(black).toContain(n);
 });
+
+it('says something about these pieces, and not the same line twice in a row', async () => {
+  const { localAnswer } = await import('./assistant');
+  const { pieceFrom } = await import('./owned');
+  const own = 'cream sweater, black trousers, blue jeans, white sneakers, black loafers, camel coat, white shirt'.split(', ').map((n, k) => pieceFrom(n, `s${k}`)!);
+  const ctx = { wardrobe: own, shop: [], wishlist: [], saved: [], signals: [], plans: {}, wearLog: [], lookup: (id: string) => own.find((i) => i.id === id), canSearch: false } as never;
+  const history: never[] = [];
+  const heard: string[] = [];
+  for (const q of ['what should i wear', 'date tonight', 'brunch tomorrow', 'dinner with friends']) {
+    const a = localAnswer(q, ctx, undefined, history);
+    history.push({ role: 'user', content: q } as never, a as never);
+    heard.push(a.content);
+  }
+  expect(new Set(heard).size).toBe(4);
+});
