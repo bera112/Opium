@@ -111,6 +111,9 @@ const SLIPS: [RegExp, string][] = [
   [/^(?:everything|all) (?:i own|my clothes) (?:is|are|sucks?|looks?)(?: so| all)? ?(?:ugly|boring|bad|trash|old|the same|awful|terrible)?[?.! ]*$/i, 'i hate all my clothes'],
   [/^(?:something|anything) (?:that isn'?t|that'?s not|not|less) (?:so |too )?(?:boring|basic|plain)[?.! ]*$/i, 'surprise me'],
   [/^(?:its|it'?s|it is) (?:like |about |around |maybe )(-?\d{1,3})(?: out(?:side)?)?[?.! ]*$/i, 'it is $1 degrees outside'],
+  [/\broadtrip(s?)\b/gi, 'road trip$1'],
+  [/\bday ?trips?\b/gi, 'walking around all day'],
+  [/^(?:(?:an? |my )?(?:outfit|look)s? (?:for|on) (?:a |the |my |our )?(?:long )?road trip|(?:long )?road trip (?:outfit|look|fit)s?)[?.! ]*$/i, 'outfit for a long car ride'],
   // Every way of ruling something out.
   [/\b(?:with|that has|that'?s got|has|have|wear|wearing) nothing (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],
   [/\bwithout any(?:thing)? (?:in )?(black|white|gr[ae]y|navy|blue|brown|tan|beige|camel|cream|green|olive|red|burgundy|pink|purple|yellow|orange|denim|leather|wool|stripes|prints|patterns)\b/gi, 'no $1'],

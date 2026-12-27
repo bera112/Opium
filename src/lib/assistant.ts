@@ -683,6 +683,25 @@ interface Wish {
   /** "Give me five outfits." */
   count?: number;
 }
+/** What "no X" leaves out. "No heels" is every pair, also when one is simply called "Heels", and "no prints" goes by the names. */
+const PRINTS: [RegExp, string, RegExp][] = [
+  [/\bstrip(?:es?|ed|y)\b/, 'stripes', /\bstrip|\bbreton/i],
+  [/\b(?:prints?|printed|patterns?|patterned|busy)\b/, 'prints', /\bstrip|\bbreton|\bplaid|\bcheck|\bfloral|\bprint|\bgraphic|\bband (?:tee|t)|\bhawaiian|\bleopard|\bcamo|\bpolka|\btie[- ]?dye|\bpaisley|\btartan|\bgingham|\bargyle/i],
+  [/\bflorals?\b|\bflowers\b/, 'florals', /\bfloral|\bflower|\bhawaiian/i],
+  [/\b(?:plaid|checks|checked|tartan)\b/, 'plaid', /\bplaid|\bcheck|\btartan|\bgingham|\bflannel/i],
+  [/\blogos?\b|\bgraphics?\b/, 'logos', /\blogo|\bgraphic|\bband (?:tee|t)|\bjersey/i],
+];
+const ruledOut = (said: string, closet: Item[]) => {
+  const x = said.replace(/ (?:please|today|tonight|this time|thanks)$/, '');
+  const print = PRINTS.find(([re]) => re.test(x));
+  if (print && x.trim().split(' ').length <= 4) return { word: print[1], hit: (i: Item) => print[2].test(i.name) };
+  const kind = /^(?:any |more |the )*([a-z]+s)$/.exec(x.trim())?.[1];
+  const all = kind && WORDS.find(([re]) => re.test(kind));
+  // "No wool" is worth hearing from someone who owns none, too.
+  const cloth = /^(?:any |more |the )*(wool|leather|suede|silk|satin|linen|velvet|denim|polyester|cashmere|fur|lace|corduroy|sequins)$/.exec(x.trim())?.[1];
+  return all ? { word: all[1], hit: all[2] } : meant(x, closet) ?? (cloth ? { word: cloth, hit: (i: Item) => i.name.toLowerCase().includes(cloth) } : undefined);
+};
+
 const NO_WISH: Wish = { without: [], warm: 0, dress: 0, other: false, keep: [] };
 
 const LEAVE_OUT = /\b(?:(?:can(?:'t|not| not)|won't|never|hate to|refuse to) (?:wear|stand|do)(?! a thing)|allergic to|allergy to|without|(?:anything|everything) but|no|not|minus|lose|drop|skip|except|hate|instead of|take off|remove|ditch|don.?t (?:like|want|have)(?: to wear)?)\s+((?:(?!\bbut\b|\bwith\b|\bsomething\b)[^.,;!?])+)/g;
@@ -695,7 +714,7 @@ export function wishIn(question: string, closet: Item[]): Wish & { any: boolean;
   const rest = q.replace(LEAVE_OUT, (all, phrase: string) => {
     // "Not sure which shoes" and "no idea what top" ask about a piece; they don't rule it out.
     if (/^(sure|idea|clue|certain)\b|\b(what|which|how|if|whether)\b/.test(phrase)) return all;
-    const found = phrase.split(/\s+(?:or|and)\s+/).map((x) => meant(x, closet)).filter((x): x is Wish['without'][number] => !!x).map((x) => (x.word === 'jacket' ? { ...x, hit: (i: Item) => i.category === 'outerwear' } : x.word === 'brown' ? { ...x, hit: (i: Item) => ['Brown', 'Tan', 'Rust'].includes(colorName(i.color)) || x.hit(i) } : x));
+    const found = phrase.split(/\s+(?:or|and)\s+/).map((x) => ruledOut(x, closet)).filter((x): x is Wish['without'][number] => !!x).map((x) => (x.word === 'jacket' ? { ...x, hit: (i: Item) => i.category === 'outerwear' } : x.word === 'brown' ? { ...x, hit: (i: Item) => ['Brown', 'Tan', 'Rust'].includes(colorName(i.color)) || x.hit(i) } : x));
     without.push(...found);
     return found.length ? ' ' : all;
   });
@@ -2103,7 +2122,7 @@ function answerTo(question: string, ctx: AssistantContext, photo?: string, histo
     };
   }
 
-  if (!/\bwear\b|\b(?:outfits?|look|clothes) (?:for|on) (?:a |the |my )?(?:\w+ )?(?:flight|plane|airport)\b/.test(q) && (/\b(going|go|flying|off|headed|heading) to\b/.test(q) && (tripDays(q) ?? 0) > 1 && !/work|school|gym/.test(q) || /pack|trip|travel|\b(on|for|my|our|summer|winter|beach|ski|city) holidays?\b(?! (party|dinner|outfit))|vacation|getaway|flying|flight/.test(q))) {
+  if (!/\bwear\b|\b(?:outfits?|look|clothes) (?:for|on) (?:a |the |my )?(?:\w+ )?(?:flight|plane|airport)\b/.test(q) && (/\b(going|go|flying|off|headed|heading) to\b/.test(q) && (tripDays(q) ?? 0) > 1 && !/work|school|gym/.test(q) || /\bpack(?!s?\b.{0,3}of)|\b(?:road|day)?trips?\b|\btravel|\b(on|for|my|our|summer|winter|beach|ski|city) holidays?\b(?! (party|dinner|outfit))|vacation|getaway|flying|flight/.test(q))) {
     const days = tripDays(q);
     const place = placeIn(question);
     const occ = OCCASIONS.find(([re]) => re.test(q))?.[1];

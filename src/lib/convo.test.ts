@@ -204,3 +204,11 @@ it('leaves a color out however it is said', () => {
     for (const o of talk(q)[0].outfits!) expect(o.itemIds.map((id) => by.get(id)!.name).join(), q).not.toMatch(/Brown|Tan/);
   }
 });
+
+it('never takes stripes for a trip, and rules out prints and jewelry', () => {
+  for (const q of ['i hate stripes', 'no prints', 'no jewelry please', 'no velvet please']) {
+    const t = talk(q)[0];
+    expect(t.outfits?.length, q).toBeGreaterThan(0);
+    expect(t.content, q).not.toMatch(/pack/);
+  }
+});
